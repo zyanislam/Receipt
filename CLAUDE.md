@@ -13,5 +13,6 @@ iOS app (SwiftUI + SwiftData) for splitting hangout costs. Read `docs/` before c
 - Commits: no AI co-author or attribution lines.
 
 ## Commands
+- The Xcode project is generated: edit `project.yml`, then `xcodegen generate`. Never hand-edit `Kitty.xcodeproj`.
 - Engine tests: `swift test --package-path Packages/SplitKit`
-- App tests: `xcodebuild test -scheme Kitty -destination 'platform=iOS Simulator,name=iPhone 17'`
+- App tests: `xcodebuild test -scheme Kitty -destination 'platform=iOS Simulator,name=iPhone 18 Pro'`

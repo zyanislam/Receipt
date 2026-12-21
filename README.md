@@ -17,5 +17,13 @@ A clean, personal iOS app for splitting hangout costs with friends: equal splits
 ## Stack
 SwiftUI · Observation · SwiftData · Swift 6 · iOS 18+ · local `SplitKit` package for all money maths · Swift Testing.
 
+## Getting started
+```bash
+brew install xcodegen
+xcodegen generate
+open Kitty.xcodeproj
+```
+Engine tests: `swift test --package-path Packages/SplitKit`
+
 ## Status
-Planning. Next: M0 (Xcode project + SplitKit package), then M1 (engine + tests).
+M0 done (project, SplitKit package, SwiftData schema v1). Next: M1, the split engine.

@@ -3,13 +3,14 @@
 Each milestone ends with something that works on a phone.
 
 ## M0 — Setup
-- [ ] Xcode project `Kitty` (SwiftUI, iOS 18, Swift 6 strict concurrency)
-- [ ] Local package `Packages/SplitKit` with a test target
-- [ ] Folder layout from ARCHITECTURE §3, placeholder `Tokens.swift`
-- [ ] SwiftData `VersionedSchema` v1 with the models in DATA_MODEL.md
+- [x] Xcode project `Kitty` (SwiftUI, iOS 18, Swift 6 strict concurrency)
+- [x] Local package `Packages/SplitKit` with a test target
+- [x] Folder layout from ARCHITECTURE §3, placeholder `Tokens.swift`
+- [x] SwiftData `VersionedSchema` v1 with the models in DATA_MODEL.md
 
 ## M1 — Split engine (no UI)
-- [ ] `Money`, parsing/formatting helpers
+- [x] `Money` type
+- [ ] Parsing/formatting helpers (`MoneyFormatter`)
 - [ ] Weighted split + rounding (SPLIT_RULES §5), E7 and E8
 - [ ] Expense splitter: equal, excluded, fixed, extra (E1–E4), validation (E13)
 - [ ] Coverage + chains/cycles (E5, E12), combined case E6

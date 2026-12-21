@@ -1,6 +1,6 @@
 # Data Model
 
-SwiftData models. Only facts are stored; shares, balances and transfers are computed (see [ARCHITECTURE.md](ARCHITECTURE.md) §2).
+SwiftData models, defined in `Persistence/` (nested in `KittySchemaV1`). Only facts are stored; shares, balances and transfers are computed (see [ARCHITECTURE.md](ARCHITECTURE.md) §2).
 
 ```
 Person ──< Membership >── Hangout ──< Expense ──< RuleRecord (scope: expense)
@@ -55,8 +55,8 @@ Person ──< Membership >── Hangout ──< Expense ──< RuleRecord (sc
 | id | UUID | |
 | title | String | "Dinner" |
 | totalMinor | Int64 | Final amount, tax/tip included |
-| subtotalMinor / taxPercent / tipPercent | Int64? / Decimal? | Only to remember the calculator inputs |
-| payer | Person | Default: Me |
+| subtotalMinor / taxBasisPoints / tipBasisPoints | Int64? / Int? / Int? | Only to remember the calculator inputs (1250 = 12.5%) |
+| payerID | UUID | Person id. Default: Me |
 | participantIDs | [UUID] | Members sharing it. Empty = everyone |
 | rules | [RuleRecord] | Expense scope |
 | sortIndex, createdAt | Int, Date | |
@@ -67,8 +67,8 @@ Flat so it's easy to query and migrate. Mapped to `SplitKit.Rule`.
 | Field | Type | Used by |
 |---|---|---|
 | id | UUID | |
-| kind | String | `excluded`, `fixed`, `fixedForHangout`, `extra`, `weight`, `coveredBy` |
-| scope | String | `hangout` / `expense` |
+| kindRaw | String | `excluded`, `fixed`, `fixedForHangout`, `extra`, `weight`, `coveredBy` |
+| scopeRaw | String | `hangout` / `expense` |
 | memberID | UUID | all |
 | amountMinor | Int64? | fixed, fixedForHangout, extra |
 | title | String? | extra |
@@ -82,7 +82,7 @@ Flat so it's easy to query and migrate. Mapped to `SplitKit.Rule`.
 | id | UUID | |
 | fromID / toID | UUID | Members |
 | amountMinor | Int64 | |
-| kind | String | `settlement` / `iou` |
+| kindRaw | String | `settlement` / `iou` |
 | method | String? | Cash, bKash, bank… (free text) |
 | paidAt | Date | |
 | note | String? | |
