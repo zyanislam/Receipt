@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Runs the app's unit tests (models, mapper, services, formatter) on macOS, without the simulator.
 # Builds a throwaway Swift package in a temp folder that links to the real source files.
-# Views aren't included: they need the simulator (`xcodebuild test`).
+# SwiftUI views aren't included: they need the simulator (`xcodebuild test`).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -11,6 +11,10 @@ mkdir -p "$PKG/Sources/Kitty" "$PKG/Tests/KittyTests"
 
 for f in "$ROOT"/Persistence/*.swift "$ROOT"/Persistence/*/*.swift "$ROOT"/Services/*.swift "$ROOT"/App/AppEnvironment.swift; do
   ln -s "$f" "$PKG/Sources/Kitty/$(basename "$f")"
+done
+# Screen logic that doesn't use SwiftUI (view models, form state) is tested too.
+for f in "$ROOT"/Features/**/*.swift(N); do
+  grep -q "^import SwiftUI" "$f" || ln -s "$f" "$PKG/Sources/Kitty/$(basename "$f")"
 done
 for f in "$ROOT"/KittyTests/*.swift; do
   ln -s "$f" "$PKG/Tests/KittyTests/$(basename "$f")"

@@ -73,7 +73,7 @@ Rules can be combined, e.g. *I pay fixed 600, Tia is excluded, Ana has an extra 
 1. **Hangouts (home)** — list grouped by Open / Settled, newest first. Each card: title, date, total, "3 of 5 paid". Button: New hangout.
 2. **New hangout** — title (auto "Hangout · 21 Dec"), date, pick people or a group.
 3. **Hangout detail** — members, expenses, totals per person, Settle button.
-4. **Expense editor** — amount (with calculator for subtotal + tax + tip), title, paid by, who shares it, per-member rules.
+4. **Expense editor** — amount (or subtotal + tax % + tip %, both worked out on the subtotal), title, paid by, who shares it, per-member rules.
 5. **Member rule sheet** — opened by tapping a member in an expense or hangout: Equal / Fixed / Excluded / Weight / Extra items / Covered by.
 6. **Breakdown** — tap a person's amount to see each line that makes it up.
 7. **Settle** — who pays whom, check-offs, partial payments, share summary.

@@ -9,6 +9,7 @@ iOS app (SwiftUI + SwiftData) for splitting hangout costs. Read `docs/` before c
 - Views use `DesignSystem` tokens/components only: no hard-coded colours, fonts or spacing.
 - Views go through `AppServices` (from the environment), not `ModelContext`. Reading with `@Query` is fine.
 - Anything in `Persistence/` and `Services/` must stay Foundation/SwiftData only (no SwiftUI), so it runs in the macOS test script.
+- Keep view models and form state in `Features/` free of SwiftUI where possible: the macOS test script picks up every `Features/` file that doesn't `import SwiftUI`.
 - SwiftData models stay CloudKit-compatible: optional/defaulted attributes, no `.unique`, optional relationships.
 - Archive people, don't delete them.
 - Commits: no AI co-author or attribution lines.

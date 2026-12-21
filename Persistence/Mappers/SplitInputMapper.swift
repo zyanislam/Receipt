@@ -4,8 +4,10 @@ import SplitKit
 /// Turns saved models into SplitKit input. The engine never sees SwiftData.
 @MainActor
 enum SplitInputMapper {
-    /// - Parameter draft: an expense being edited (same id replaces the saved one) or added (new id).
-    static func input(for hangout: Hangout, draft: ExpenseInput? = nil) -> HangoutInput {
+    /// - Parameters:
+    ///   - draft: an expense being edited (same id replaces the saved one) or added (new id).
+    ///   - hangoutRules: replaces the saved hangout-scope rules, for previewing a change.
+    static func input(for hangout: Hangout, draft: ExpenseInput? = nil, hangoutRules: [Rule]? = nil) -> HangoutInput {
         var expenses = hangout.orderedExpenses.map(expenseInput)
         if let draft {
             if let index = expenses.firstIndex(where: { $0.id == draft.id }) {
@@ -17,7 +19,7 @@ enum SplitInputMapper {
         return HangoutInput(
             members: hangout.memberIDs.map(MemberID.init),
             roundingUnit: hangout.roundingUnitMinor,
-            rules: (hangout.rules ?? []).compactMap(rule),
+            rules: hangoutRules ?? orderedRules(hangout.rules ?? [], in: hangout).compactMap(rule),
             expenses: expenses,
             payments: (hangout.payments ?? []).sorted { $0.paidAt < $1.paidAt }.map(paymentInput)
         )
@@ -29,8 +31,17 @@ enum SplitInputMapper {
             total: Money(minor: expense.totalMinor),
             payer: MemberID(expense.payerID),
             participants: Set(expense.participantIDs.map(MemberID.init)),
-            rules: (expense.rules ?? []).compactMap(rule)
+            rules: orderedRules(expense.rules ?? [], in: expense.hangout).compactMap(rule)
         )
+    }
+
+    /// Relationship arrays have no order; sort by member order so results are stable.
+    private static func orderedRules(_ records: [RuleRecord], in hangout: Hangout?) -> [RuleRecord] {
+        let order = Dictionary(uniqueKeysWithValues: (hangout?.memberIDs ?? []).enumerated().map { ($1, $0) })
+        return records.sorted {
+            let a = order[$0.memberID] ?? .max, b = order[$1.memberID] ?? .max
+            return a != b ? a < b : ($0.kindRaw, $0.id.uuidString) < ($1.kindRaw, $1.id.uuidString)
+        }
     }
 
     static func paymentInput(_ payment: Payment) -> PaymentInput {

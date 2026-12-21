@@ -10,6 +10,10 @@ struct ExpenseDraft {
     var payerID: UUID
     /// Who shares it. All members is saved as "everyone".
     var participantIDs: Set<UUID>
+    /// Exceptions for people sharing it. People without an entry split equally.
+    var memberRules: [UUID: MemberRules] = [:]
+    /// Calculator inputs, when the total came from subtotal + tax + tip.
+    var calculator: BillCalculator.Inputs?
 }
 
 /// One line for the hangouts list.
@@ -148,6 +152,16 @@ final class HangoutService {
         expense.totalMinor = draft.total.minor
         expense.payerID = draft.payerID
         expense.participantIDs = storedParticipants(draft.participantIDs, in: hangout)
+        expense.subtotalMinor = draft.calculator?.subtotal.minor
+        expense.taxBasisPoints = draft.calculator?.taxBasisPoints
+        expense.tipBasisPoints = draft.calculator?.tipBasisPoints
+
+        for record in expense.rules ?? [] { context.delete(record) }
+        for rule in expenseRules(draft) {
+            let record = RuleRecord(rule, scope: .expense)
+            record.expense = expense
+            context.insert(record)
+        }
         try touch(hangout)
         return expense
     }
@@ -156,6 +170,48 @@ final class HangoutService {
         let hangout = expense.hangout
         context.delete(expense)
         if let hangout { try touch(hangout) } else { try context.save() }
+    }
+
+    // MARK: Rules
+
+    /// Each person's exceptions for one expense (empty for a new one).
+    func memberRules(in expense: Expense?) -> [UUID: MemberRules] {
+        rulesByMember(expense?.rules ?? [])
+    }
+
+    /// Each person's exceptions for the whole night.
+    func hangoutRules(in hangout: Hangout) -> [UUID: MemberRules] {
+        rulesByMember(hangout.rules ?? [])
+    }
+
+    /// What the hangout would look like with one person's night-long rules changed.
+    func previewHangoutRules(_ rules: MemberRules, for personID: UUID, in hangout: Hangout) -> Result<HangoutResult, SplitError> {
+        var all = hangoutRules(in: hangout)
+        all[personID] = rules
+        let engineRules = hangout.memberIDs.flatMap { id in all[id]?.rules(for: id, scope: .hangout) ?? [] }
+        let input = SplitInputMapper.input(for: hangout, hangoutRules: engineRules)
+        return Result { () throws(SplitError) in try SplitEngine.calculate(input, style: style(of: hangout)) }
+    }
+
+    /// Replaces one person's night-long rules. Refuses rules the engine can't calculate.
+    func saveHangoutRules(_ rules: MemberRules, for personID: UUID, in hangout: Hangout) throws {
+        if case .failure(let error) = previewHangoutRules(rules, for: personID, in: hangout) {
+            throw ServiceError.split(SplitErrorText.message(for: error, in: hangout))
+        }
+        for record in hangout.rules ?? [] where record.memberID == personID {
+            context.delete(record)
+        }
+        for rule in rules.rules(for: personID, scope: .hangout) {
+            let record = RuleRecord(rule, scope: .hangout)
+            record.hangout = hangout
+            context.insert(record)
+        }
+        try touch(hangout)
+    }
+
+    private func rulesByMember(_ records: [RuleRecord]) -> [UUID: MemberRules] {
+        let members = Set(records.map(\.memberID))
+        return Dictionary(uniqueKeysWithValues: members.map { ($0, MemberRules(records: records, member: $0)) })
     }
 
     // MARK: Calculating and settling
@@ -205,14 +261,21 @@ final class HangoutService {
     // MARK: Helpers
 
     private func expenseInput(_ draft: ExpenseDraft, in hangout: Hangout) -> ExpenseInput {
-        let saved = (hangout.expenses ?? []).first { $0.id == draft.id }
-        return ExpenseInput(
+        ExpenseInput(
             id: ExpenseID(draft.id),
             total: draft.total,
             payer: MemberID(draft.payerID),
             participants: Set(storedParticipants(draft.participantIDs, in: hangout).map(MemberID.init)),
-            rules: (saved?.rules ?? []).compactMap(SplitInputMapper.rule)
+            rules: expenseRules(draft)
         )
+    }
+
+    /// Rules for the people sharing the draft, in a stable order.
+    private func expenseRules(_ draft: ExpenseDraft) -> [Rule] {
+        draft.memberRules
+            .filter { draft.participantIDs.contains($0.key) }
+            .sorted { $0.key.uuidString < $1.key.uuidString }
+            .flatMap { $0.value.rules(for: $0.key, scope: .expense) }
     }
 
     /// Everyone selected is stored as an empty list ("everyone").

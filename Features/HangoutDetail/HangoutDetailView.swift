@@ -100,18 +100,21 @@ struct HangoutDetailView: View {
     private func personRow(_ person: Person, result: HangoutResult?, formatter: MoneyFormatter) -> some View {
         let member = MemberID(person.id)
         let owes = result?.responsibility[member] ?? .zero
-        let settled = result.map { $0.isSettled(member) } ?? false
-        let detail: String? = if !(hangout.expenses ?? []).isEmpty, result != nil {
-            settled ? String(localized: "Square") : nil
-        } else {
-            nil
+        let nightRules = services.hangouts.hangoutRules(in: hangout)[person.id] ?? MemberRules()
+        let summary = RuleText(hangout: hangout).summary(nightRules, scope: .hangout)
+        let settled = !(hangout.expenses ?? []).isEmpty && result.map { $0.isSettled(member) } == true
+        let detail = [summary, settled ? String(localized: "Square") : nil].compactMap { $0 }.joined(separator: " · ")
+
+        return NavigationLink {
+            BreakdownView(hangout: hangout, person: person)
+        } label: {
+            HStack {
+                PersonLabel(person: person, detail: detail.isEmpty ? nil : detail)
+                Spacer()
+                AmountText(money: owes, formatter: formatter, tone: owes.isZero ? .muted : .neutral)
+            }
+            .accessibilityElement(children: .combine)
         }
-        return HStack {
-            PersonLabel(person: person, detail: detail)
-            Spacer()
-            AmountText(money: owes, formatter: formatter, tone: owes.isZero ? .muted : .neutral)
-        }
-        .accessibilityElement(children: .combine)
         .swipeActions {
             if services.hangouts.canRemove(person, from: hangout) {
                 Button("Remove", systemImage: "person.badge.minus", role: .destructive) {

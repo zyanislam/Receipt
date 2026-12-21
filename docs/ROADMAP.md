@@ -30,11 +30,11 @@ Each milestone ends with something that works on a phone.
 **Done when:** you can use it at a real hangout with an equal split.
 
 ## M3 — Exceptions
-- [ ] Member rule sheet: fixed, excluded, weight, extra items, covered by
-- [ ] Hangout-scope rules (excluded all night, covered all night, fixed for the night)
-- [ ] Live preview + inline validation errors in the expense editor
-- [ ] Breakdown view (explanation lines)
-- [ ] Amount calculator: subtotal + tax % + tip %
+- [x] Member rule sheet: fixed, excluded, weight, extra items, covered by
+- [x] Hangout-scope rules (excluded all night, covered all night, fixed for the night)
+- [x] Live preview + inline validation errors in the expense editor
+- [x] Breakdown view (explanation lines)
+- [x] Amount calculator: subtotal + tax % + tip %
 
 ## M4 — Memory and tracking
 - [ ] Home list: Open / Settled, "3 of 5 paid"
