@@ -8,6 +8,7 @@ struct SettleView: View {
     @Environment(AppServices.self) private var services
     @State private var error: Error?
     @State private var paying: PaymentTarget?
+    @State private var showingImage = false
 
     struct PaymentTarget: Identifiable {
         var transfer: Transfer
@@ -48,6 +49,7 @@ struct SettleView: View {
                         }
                     } header: {
                         Text("To pay · tick [ ] when it's all paid").receiptHeader()
+                            .accessibilityLabel("To pay. Mark each one when it's all paid.")
                     }
                 }
 
@@ -90,12 +92,19 @@ struct SettleView: View {
             ReceiptActionBar {
                 ShareLink(item: SummaryFormatter(hangout: hangout, instructions: services.settings.paymentInstructions)
                     .hangoutText(calculation)) {
-                    Text("Share summary ↗")
+                    Text("Text ↗")
                 }
-                .buttonStyle(.receipt)
+                .buttonStyle(.receiptOutline)
+                .accessibilityLabel("Share as text")
+                Button("Image ↗") { showingImage = true }
+                    .buttonStyle(.receipt)
+                    .accessibilityLabel("Share as image")
             }
         }
         .sensoryFeedback(.success, trigger: payments.count)
+        .sheet(isPresented: $showingImage) {
+            ShareImageSheet(hangout: hangout)
+        }
         .sheet(item: $paying) { target in
             PaymentSheet(hangout: hangout, transfer: target.transfer, kind: target.kind)
         }
@@ -121,17 +130,21 @@ struct SettleView: View {
 
     private func progressHeader(_ progress: SettleProgress, formatter: MoneyFormatter) -> some View {
         VStack(alignment: .leading, spacing: Theme.Space.s + 2) {
-            HStack(alignment: .firstTextBaseline) {
+            AdaptiveRow {
                 ReceiptCaption("Received")
-                Spacer()
-                AmountText(money: progress.received, formatter: formatter, tone: .positive, size: .large)
-                Text("/ \(formatter.string(progress.total))")
-                    .font(Theme.Font.subheadline)
-                    .foregroundStyle(Theme.Color.textSecondary)
+            } trailing: {
+                HStack(alignment: .firstTextBaseline, spacing: Theme.Space.s) {
+                    AmountText(money: progress.received, formatter: formatter, tone: .positive, size: .large)
+                    Text("/ \(formatter.string(progress.total))")
+                        .font(Theme.Font.subheadline)
+                        .foregroundStyle(Theme.Color.textSecondary)
+                }
             }
             ReceiptProgress(fraction: progress.fraction)
         }
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(SpokenText.received(progress, formatter: formatter))
+        .accessibilityValue(Text(progress.fraction, format: .percent.precision(.fractionLength(0))))
         .receiptRow(rule: false)
     }
 
@@ -148,7 +161,6 @@ struct SettleView: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Mark as paid in full")
 
             Button { paying = PaymentTarget(transfer: transfer, kind: kind) } label: {
                 TransferLabel(from: transfer.from.rawValue, to: transfer.to.rawValue, amount: transfer.amount,
@@ -156,7 +168,18 @@ struct SettleView: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityHint("Records a payment")
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(TransferLabel.spoken(from: transfer.from.rawValue, to: transfer.to.rawValue,
+                                                 amount: transfer.amount, hangout: hangout, formatter: formatter))
+        .accessibilityValue(paidSoFar.isPositive
+                            ? SpokenText.partlyPaid(paidSoFar, left: transfer.amount, formatter: formatter)
+                            : String(localized: "Not paid"))
+        .accessibilityAddTraits(.isButton)
+        .accessibilityHint("Records a payment")
+        .accessibilityAction { paying = PaymentTarget(transfer: transfer, kind: kind) }
+        .accessibilityAction(named: "Mark as paid in full") {
+            do { try services.hangouts.checkOff(transfer, kind: kind, in: hangout) } catch { self.error = error }
         }
         .receiptRow()
     }
@@ -191,7 +214,19 @@ struct TransferLabel: View {
                 ReceiptCaption(detail)
             }
         }
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel([Self.spoken(from: from, to: to, amount: amount, hangout: hangout, formatter: formatter,
+                                         done: payment != nil), detail]
+            .compactMap { $0 }.joined(separator: ", "))
+    }
+
+    /// "Rafi pays you ৳400", in words rather than an arrow.
+    static func spoken(from: UUID, to: UUID, amount: Money, hangout: Hangout, formatter: MoneyFormatter,
+                       done: Bool = false) -> String {
+        let payer = hangout.person(from)?.displayName ?? String(localized: "Someone")
+        let receiver = hangout.person(to)
+        let receiverName = receiver?.isMe == true ? String(localized: "you") : (receiver?.name ?? String(localized: "someone"))
+        return SpokenText.transfer(from: payer, to: receiverName, amount: amount, formatter: formatter, done: done)
     }
 
     private var payerName: String {

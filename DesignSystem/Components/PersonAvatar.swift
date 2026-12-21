@@ -4,6 +4,8 @@ import SwiftUI
 struct PersonAvatar: View {
     let person: Person
 
+    @ScaledMetric(relativeTo: .headline) private var size = Theme.Size.avatar
+
     var body: some View {
         ZStack {
             RoundedRectangle(cornerRadius: Theme.Radius.avatar)
@@ -16,7 +18,7 @@ struct PersonAvatar: View {
                     .foregroundStyle(Theme.Color.avatar(person.colorSeed))
             }
         }
-        .frame(width: Theme.Size.avatar, height: Theme.Size.avatar)
+        .frame(width: size, height: size)
         .accessibilityHidden(true)
     }
 

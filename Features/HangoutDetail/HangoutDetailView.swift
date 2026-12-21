@@ -8,6 +8,7 @@ struct HangoutDetailView: View {
     @State private var expenseSheet: ExpenseSheet?
     @State private var showingAddPeople = false
     @State private var showingSettings = false
+    @State private var showingImage = false
     @State private var error: Error?
 
     enum ExpenseSheet: Identifiable {
@@ -68,9 +69,9 @@ struct HangoutDetailView: View {
                 }
                 VStack(spacing: Theme.Space.s + 2) {
                     DoubleRule()
-                    HStack(alignment: .firstTextBaseline) {
+                    AdaptiveRow {
                         ReceiptCaption("Total", color: Theme.Color.textPrimary)
-                        Spacer()
+                    } trailing: {
                         AmountText(money: Money(minor: hangout.totalMinor), formatter: formatter, size: .large)
                     }
                     .accessibilityElement(children: .combine)
@@ -98,9 +99,15 @@ struct HangoutDetailView: View {
         .navigationBarTitleDisplayMode(.large)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                ShareLink(item: SummaryFormatter(hangout: hangout, instructions: services.settings.paymentInstructions)
-                    .hangoutText(calculation)) {
-                    Label("Share summary", systemImage: "square.and.arrow.up")
+                Menu {
+                    ShareLink(item: SummaryFormatter(hangout: hangout, instructions: services.settings.paymentInstructions)
+                        .hangoutText(calculation)) {
+                        Label("Share as text", systemImage: "text.alignleft")
+                    }
+                    Button("Share as image", systemImage: "photo") { showingImage = true }
+                        .disabled(!hasExpenses)
+                } label: {
+                    Label("Share", systemImage: "square.and.arrow.up")
                 }
             }
             ToolbarItem(placement: .secondaryAction) {
@@ -120,6 +127,9 @@ struct HangoutDetailView: View {
                     .buttonStyle(.receipt)
                 }
             }
+        }
+        .sheet(isPresented: $showingImage) {
+            ShareImageSheet(hangout: hangout)
         }
         .sheet(isPresented: $showingSettings) {
             HangoutSettingsView(hangout: hangout)
@@ -154,9 +164,9 @@ struct HangoutDetailView: View {
         return NavigationLink {
             BreakdownView(hangout: hangout, person: person)
         } label: {
-            HStack(alignment: .top) {
+            AdaptiveRow(alignment: .top) {
                 PersonLabel(person: person, detail: detail.isEmpty ? nil : detail)
-                Spacer()
+            } trailing: {
                 VStack(alignment: .trailing, spacing: 2) {
                     AmountText(money: owes, formatter: formatter, tone: owes.isZero ? .muted : .neutral)
                     if !net.isZero {
@@ -165,7 +175,14 @@ struct HangoutDetailView: View {
                     }
                 }
             }
-            .accessibilityElement(children: .combine)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(
+                [person.displayName,
+                 String(localized: "Share \(formatter.string(owes))"),
+                 SpokenText.memberNet(net, formatter),
+                 detail.isEmpty ? nil : detail]
+                    .compactMap { $0 }.joined(separator: ", ")
+            )
         }
         .receiptRow(rule: false)
         .swipeActions {
@@ -192,7 +209,10 @@ struct ExpenseRow: View {
             AmountText(money: Money(minor: expense.totalMinor), formatter: hangout.formatter)
         }
         .contentShape(Rectangle())
-        .accessibilityHint(detail)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(expense.title), \(hangout.formatter.string(Money(minor: expense.totalMinor)))")
+        .accessibilityValue(detail)
+        .accessibilityHint("Edits this expense")
     }
 
     private var payer: String {

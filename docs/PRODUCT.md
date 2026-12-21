@@ -1,10 +1,10 @@
-# Product Plan — Kitty
+# Product Plan — Receipt
 
 > Working name. A *kitty* is the shared pot of money a group puts in. Rename any time.
 
 ## 1. What it is
 
-A personal iOS app for splitting the cost of a hangout with friends. **You** are the only user: it's your ledger. Friends don't need the app. You add the people, the expenses and the exceptions, and Kitty tells everyone what they owe and keeps track of who has paid.
+A personal iOS app for splitting the cost of a hangout with friends. **You** are the only user: it's your ledger. Friends don't need the app. You add the people, the expenses and the exceptions, and Receipt tells everyone what they owe and keeps track of who has paid.
 
 ## 2. Principles
 
@@ -31,7 +31,7 @@ A personal iOS app for splitting the cost of a hangout with friends. **You** are
 
 ## 4. The exceptions (rules)
 
-These are the scenarios Kitty must handle. Exact maths is in [SPLIT_RULES.md](SPLIT_RULES.md).
+These are the scenarios Receipt must handle. Exact maths is in [SPLIT_RULES.md](SPLIT_RULES.md).
 
 | # | Scenario | Rule | Effect |
 |---|---|---|---|
@@ -119,7 +119,7 @@ App-wide defaults for new hangouts (each hangout can change its own in Hangout s
 ## 10. Out of scope for v1
 
 - Accounts, sign-in, friends using the app, sending payment requests.
-- Actually moving money (Kitty only *tracks* payments).
+- Actually moving money (Receipt only *tracks* payments).
 - Multi-currency inside one hangout.
 - Receipt scanning (planned for later).
 

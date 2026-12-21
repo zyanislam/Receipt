@@ -17,6 +17,10 @@ struct ExportFile: Transferable {
             try SentTransferredFile(file.write())
         }
         .exportingCondition { $0.type == .commaSeparatedText }
+        FileRepresentation(exportedContentType: .png) { file in
+            try SentTransferredFile(file.write())
+        }
+        .exportingCondition { $0.type == .png }
     }
 
     private func write() throws -> URL {

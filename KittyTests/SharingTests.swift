@@ -140,6 +140,29 @@ struct SharingTests {
         """)
     }
 
+    @Test func shareCard() {
+        let card = ShareCard(hangout: dinner, calculation: hangouts.calculate(dinner),
+                             instructions: " Pay by bank transfer. ", locale: locale)
+        #expect(card.title == "Dinner")
+        #expect(card.subtitle == "Dec 21, 2026 · 5 people")
+        #expect(card.items == [.init(label: "Dinner", note: "Alex", amount: "$2,000.00")])
+        #expect(card.total == "$2,000.00")
+        #expect(card.shares == [
+            .init(label: "Alex", amount: "$600.00"),
+            .init(label: "Ana", amount: "$600.00"),
+            .init(label: "Rafi", amount: "$800.00"),
+            .init(label: "Sam", note: "Covered by Rafi", amount: "$0.00"),
+            .init(label: "Tia", amount: "$0.00"),
+        ])
+        #expect(card.transfers == [
+            .init(label: "Rafi → Alex", amount: "$800.00"),
+            .init(label: "Ana → Alex", amount: "$600.00"),
+        ])
+        #expect(card.instructions == "Pay by bank transfer.")
+        #expect(!card.isSettled)
+        #expect(card.fileName == "Dinner receipt.png")
+    }
+
     @Test func personSummary() {
         #expect(summary.personText(ana, hangouts.calculate(dinner)) == """
         Hi Ana! For Dinner (Dec 21, 2026):

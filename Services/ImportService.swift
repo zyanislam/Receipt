@@ -26,9 +26,9 @@ final class ImportService {
         var errorDescription: String? {
             switch self {
             case .unreadable:
-                String(localized: "This file isn't a Kitty backup.")
+                String(localized: "This file isn't a Receipt backup.")
             case .unsupportedVersion(let version):
-                String(localized: "This backup is from a newer version of Kitty (format \(version)). Update the app first.")
+                String(localized: "This backup is from a newer version of Receipt (format \(version)). Update the app first.")
             case .broken(let reason):
                 String(localized: "This backup is damaged: \(reason)")
             }

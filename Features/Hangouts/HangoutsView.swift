@@ -153,23 +153,41 @@ struct HangoutRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.xs + 2) {
-            HStack(alignment: .firstTextBaseline) {
+            AdaptiveRow {
                 Text(hangout.title)
                     .font(Theme.Font.headline)
                     .strikethrough(status.isSettled)
                     .foregroundStyle(status.isSettled ? Theme.Color.textSecondary : Theme.Color.textPrimary)
-                Spacer()
+            } trailing: {
                 AmountText(money: status.total, formatter: hangout.formatter, tone: status.isSettled ? .muted : .neutral)
             }
-            HStack(alignment: .firstTextBaseline) {
+            AdaptiveRow {
                 ReceiptCaption(subtitle, color: status.hasError ? Theme.Color.negative : Theme.Color.textSecondary)
-                Spacer()
+            } trailing: {
                 if !status.isSettled && !status.mine.isZero {
                     ReceiptCaption(mine, color: status.mine.isPositive ? Theme.Color.positive : Theme.Color.negative)
                 }
             }
         }
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spoken)
+    }
+
+    /// "Dinner, $64.00, 21 Dec, 1 of 3 paid, You're owed $6.00".
+    private var spoken: String {
+        let date = hangout.date.formatted(.dateTime.day().month(.wide))
+        var parts = [hangout.title, hangout.formatter.string(status.total), date]
+        if status.hasError {
+            parts.append(String(localized: "Needs attention"))
+        } else if !status.hasExpenses {
+            parts.append(String(localized: "No expenses yet"))
+        } else if status.isSettled {
+            parts.append(String(localized: "Settled"))
+        } else {
+            parts.append(SpokenText.paidCount(paid: status.paid, of: status.owing))
+            if let mine = SpokenText.yourNet(status.mine, hangout.formatter) { parts.append(mine) }
+        }
+        return parts.joined(separator: ", ")
     }
 
     private var mine: String {

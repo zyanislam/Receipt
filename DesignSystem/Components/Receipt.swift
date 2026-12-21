@@ -36,11 +36,27 @@ private struct HorizontalLine: Shape {
 }
 
 /// A label, a dotted leader, then a value: `Dinner ........ 5,200`.
+/// At accessibility text sizes the value goes under the label instead.
 struct LeaderRow<Label: View, Value: View>: View {
     @ViewBuilder var label: Label
     @ViewBuilder var value: Value
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
+        if typeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: Theme.Space.xs) {
+                label
+                value
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
+        } else {
+            leadered
+        }
+    }
+
+    private var leadered: some View {
         HStack(alignment: .lastTextBaseline, spacing: Theme.Space.s) {
             label
             HorizontalLine()
@@ -52,6 +68,32 @@ struct LeaderRow<Label: View, Value: View>: View {
             value
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// Leading content and trailing content on one line, pushed apart; at accessibility
+/// text sizes the trailing content goes under the leading content.
+struct AdaptiveRow<Leading: View, Trailing: View>: View {
+    var alignment: VerticalAlignment = .firstTextBaseline
+    @ViewBuilder var leading: Leading
+    @ViewBuilder var trailing: Trailing
+
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        if typeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: Theme.Space.xs) {
+                leading
+                trailing
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            HStack(alignment: alignment, spacing: Theme.Space.s) {
+                leading
+                Spacer(minLength: Theme.Space.s)
+                trailing
+            }
+        }
     }
 }
 
@@ -81,39 +123,55 @@ struct ReceiptChoice<Value: Hashable>: View {
     @Binding var selection: Value
     let label: (Value) -> String
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
-        HStack(spacing: Theme.Space.s + 2) {
-            ReceiptCaption(title)
-            ForEach(options, id: \.self) { option in
-                let isOn = option == selection
-                Button { selection = option } label: {
-                    Text(label(option))
-                        .font(Theme.Font.label)
-                        .tracking(Theme.Tracking.label)
-                        .textCase(.uppercase)
-                        .lineLimit(1)
-                        .padding(.horizontal, Theme.Space.s + 2)
-                        .frame(minHeight: Theme.Size.chip)
-                        .foregroundStyle(isOn ? Theme.Color.buttonText : Theme.Color.textPrimary)
-                        .background {
-                            RoundedRectangle(cornerRadius: Theme.Radius.chip)
-                                .fill(isOn ? Theme.Color.buttonFill : Theme.Color.background)
-                        }
-                        .overlay {
-                            RoundedRectangle(cornerRadius: Theme.Radius.chip)
-                                .strokeBorder(isOn ? Theme.Color.textPrimary : Theme.Color.separator,
-                                              lineWidth: Theme.Stroke.button)
-                        }
-                        .frame(minHeight: Theme.Size.tapTarget)
-                        .contentShape(Rectangle())
+        Group {
+            if typeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: Theme.Space.xs) {
+                    ReceiptCaption(title)
+                    HStack(spacing: Theme.Space.s + 2) { chips }
                 }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(isOn ? .isSelected : [])
+            } else {
+                HStack(spacing: Theme.Space.s + 2) {
+                    ReceiptCaption(title)
+                    chips
+                    Spacer(minLength: 0)
+                }
             }
-            Spacer(minLength: 0)
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(title)
+    }
+
+    @ViewBuilder
+    private var chips: some View {
+        ForEach(options, id: \.self) { option in
+            let isOn = option == selection
+            Button { selection = option } label: {
+                Text(label(option))
+                    .font(Theme.Font.label)
+                    .tracking(Theme.Tracking.label)
+                    .textCase(.uppercase)
+                    .lineLimit(1)
+                    .padding(.horizontal, Theme.Space.s + 2)
+                    .frame(minHeight: Theme.Size.chip)
+                    .foregroundStyle(isOn ? Theme.Color.buttonText : Theme.Color.textPrimary)
+                    .background {
+                        RoundedRectangle(cornerRadius: Theme.Radius.chip)
+                            .fill(isOn ? Theme.Color.buttonFill : Theme.Color.background)
+                    }
+                    .overlay {
+                        RoundedRectangle(cornerRadius: Theme.Radius.chip)
+                            .strokeBorder(isOn ? Theme.Color.textPrimary : Theme.Color.separator,
+                                          lineWidth: Theme.Stroke.button)
+                    }
+                    .frame(minHeight: Theme.Size.tapTarget)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(isOn ? .isSelected : [])
+        }
     }
 }
 
@@ -122,13 +180,15 @@ struct ReceiptProgress: View {
     /// 0...1
     let fraction: Double
 
+    @ScaledMetric(relativeTo: .caption) private var cellHeight = Theme.Size.progressCell
+
     var body: some View {
         let filled = Int((min(max(fraction, 0), 1) * Double(Theme.Size.progressCells)).rounded())
         HStack(spacing: 3) {
             ForEach(0..<Theme.Size.progressCells, id: \.self) { index in
                 Rectangle()
                     .fill(index < filled ? Theme.Color.accent : Theme.Color.track)
-                    .frame(height: Theme.Size.progressCell)
+                    .frame(height: cellHeight)
             }
         }
         .animation(.snappy, value: filled)
@@ -143,12 +203,26 @@ struct ReceiptButtonStyle: ButtonStyle {
     var prominent = true
 
     func makeBody(configuration: Configuration) -> some View {
+        ReceiptButtonBody(configuration: configuration, prominent: prominent)
+    }
+}
+
+private struct ReceiptButtonBody: View {
+    let configuration: ButtonStyleConfiguration
+    let prominent: Bool
+
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
         configuration.label
             .font(Theme.Font.button)
             .tracking(Theme.Tracking.label)
             .textCase(.uppercase)
-            .lineLimit(1)
-            .minimumScaleFactor(0.8)
+            .multilineTextAlignment(.center)
+            .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
+            .minimumScaleFactor(typeSize.isAccessibilitySize ? 1 : 0.8)
+            .padding(.horizontal, Theme.Space.s)
+            .padding(.vertical, typeSize.isAccessibilitySize ? Theme.Space.s : 0)
             .frame(maxWidth: .infinity, minHeight: Theme.Size.button)
             .foregroundStyle(prominent ? Theme.Color.buttonText : Theme.Color.textPrimary)
             .background {
@@ -172,11 +246,17 @@ extension ButtonStyle where Self == ReceiptButtonStyle {
 }
 
 /// Buttons pinned to the bottom of a screen, on paper.
+/// At accessibility text sizes the buttons stack.
 struct ReceiptActionBar<Content: View>: View {
     @ViewBuilder var content: Content
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
-        HStack(spacing: Theme.Space.s + 2) { content }
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: Theme.Space.s))
+            : AnyLayout(HStackLayout(spacing: Theme.Space.s + 2))
+        layout { content }
             .padding(.horizontal, Theme.Space.l)
             .padding(.top, Theme.Space.s)
             .padding(.bottom, Theme.Space.s)

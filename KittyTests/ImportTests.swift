@@ -121,7 +121,8 @@ struct ImportTests {
             let text = ExportService.dateString(date)
             let back = ExportService.date(from: text)
             #expect(back.map(ExportService.dateString) == text)
-            #expect(abs((back?.timeIntervalSince1970 ?? 0) - date.timeIntervalSince1970) <= 0.0005)
+            // Rounded to the millisecond, plus room for floating-point error on dates far from 1970.
+            #expect(abs((back?.timeIntervalSince1970 ?? 0) - date.timeIntervalSince1970) <= 0.0005 + 1e-6)
         }
         #expect(ExportService.dateString(Date(timeIntervalSince1970: 1_800_000_000)) == "2027-01-15T08:00:00.000Z")
         #expect(ExportService.date(from: "2027-01-15T08:00:00Z") == Date(timeIntervalSince1970: 1_800_000_000))

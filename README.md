@@ -1,8 +1,8 @@
-# Kitty
+# Receipt
 
 A clean, personal iOS app for splitting hangout costs with friends: equal splits, exceptions (pay more, not sharing, fixed amounts, someone covering someone), saved history, and check-offs for who has paid.
 
-*Kitty is a working name. Other options: Pitch In, Chip, Evenly, Square Up, Halves, Fairshare, Spot Me.*
+*The app is called **Receipt**. The code, Xcode project, bundle ID (`app.kitty.Kitty`) and repo keep the working name Kitty.*
 
 ## Docs
 | File | What's in it |

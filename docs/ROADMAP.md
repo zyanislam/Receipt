@@ -57,8 +57,11 @@ Each milestone ends with something that works on a phone.
 - [x] Empty states, haptics, animations
 
 ## M7 — Polish
-- [ ] Accessibility pass: Dynamic Type, VoiceOver labels on amounts, contrast
-- [ ] Share as image card
+- [x] Renamed the app to Receipt (code, project and bundle ID keep Kitty)
+- [x] Accessibility pass: Dynamic Type (rows and buttons stack at accessibility sizes), VoiceOver
+      labels in words for amounts, check boxes and arrows (`SpokenText`), contrast (all text ≥ 4.5:1,
+      Increase Contrast colours)
+- [x] Share as image card: a torn-paper receipt PNG from the hangout's Share menu and Settle up
 
 ## Later
 - iCloud sync across your devices

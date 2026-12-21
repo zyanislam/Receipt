@@ -8,6 +8,8 @@ struct SelectionMark: View {
 
     let state: State
 
+    @ScaledMetric(relativeTo: .body) private var width = Theme.Size.selectionMark
+
     init(isOn: Bool) { state = isOn ? .on : .off }
     init(state: State) { self.state = state }
 
@@ -15,7 +17,7 @@ struct SelectionMark: View {
         Text(glyph)
             .font(Theme.Font.checkBox)
             .foregroundStyle(state == .off ? Theme.Color.textPrimary : Theme.Color.accent)
-            .frame(minWidth: Theme.Size.selectionMark, alignment: .leading)
+            .frame(minWidth: width, alignment: .leading)
             .contentTransition(.opacity)
             .animation(.snappy, value: state)
             .accessibilityHidden(true)

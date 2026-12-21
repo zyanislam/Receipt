@@ -46,16 +46,16 @@ struct SettingsView: View {
                 Section {
                     if let json = try? services.export.json() {
                         ShareLink(
-                            item: ExportFile(name: "Kitty backup.json", data: json, type: .json),
-                            preview: SharePreview("Kitty backup")
+                            item: ExportFile(name: "Receipt backup.json", data: json, type: .json),
+                            preview: SharePreview("Receipt backup")
                         ) {
                             Label("Export everything (JSON)", systemImage: "square.and.arrow.up")
                         }
                     }
                     if let csv = try? services.export.csv() {
                         ShareLink(
-                            item: ExportFile(name: "Kitty balances.csv", data: Data(csv.utf8), type: .commaSeparatedText),
-                            preview: SharePreview("Kitty balances")
+                            item: ExportFile(name: "Receipt balances.csv", data: Data(csv.utf8), type: .commaSeparatedText),
+                            preview: SharePreview("Receipt balances")
                         ) {
                             Label("Export balances (CSV)", systemImage: "tablecells")
                         }

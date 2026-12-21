@@ -11,7 +11,7 @@ enum Theme {
         static let surface = dynamic(light: 0xF2F2F0, dark: 0x000000)
         /// Ink.
         static let textPrimary = dynamic(light: 0x111111, dark: 0xF2F2F2)
-        static let textSecondary = dynamic(light: 0x5E5E5E, dark: 0xA3A3A3)
+        static let textSecondary = dynamic(light: 0x5E5E5E, dark: 0xA3A3A3, highLight: 0x3D3D3D, highDark: 0xC8C8C8)
         /// Owed to you, progress and links.
         static let accent = dynamic(light: 0x2747D9, dark: 0x8FA3FF)
         /// Money owed to you.
@@ -19,11 +19,11 @@ enum Theme {
         /// Money you owe.
         static let negative = dynamic(light: 0xB5470F, dark: 0xFF9F5A)
         /// Dashed rules between lines.
-        static let separator = dynamic(light: 0xBDBDBD, dark: 0x3D3D3D)
+        static let separator = dynamic(light: 0xBDBDBD, dark: 0x3D3D3D, highLight: 0x767676, highDark: 0x8A8A8A)
         /// Dotted leaders between a label and its amount.
-        static let leader = dynamic(light: 0x9A9A9A, dark: 0x5C5C5C)
+        static let leader = dynamic(light: 0x9A9A9A, dark: 0x5C5C5C, highLight: 0x666666, highDark: 0x9A9A9A)
         /// Empty cells of a progress bar.
-        static let track = dynamic(light: 0xE4E4E4, dark: 0x2A2A2A)
+        static let track = dynamic(light: 0xE4E4E4, dark: 0x2A2A2A, highLight: 0xC4C4C4, highDark: 0x444444)
         /// Filled buttons: ink on paper, reversed.
         static let buttonFill = textPrimary
         static let buttonText = background
@@ -31,8 +31,19 @@ enum Theme {
         /// Kept for emoji-less avatars; Receipt draws them in ink.
         static func avatar(_ seed: Int) -> SwiftUI.Color { textPrimary }
 
-        private static func dynamic(light: UInt32, dark: UInt32) -> SwiftUI.Color {
-            SwiftUI.Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: dark) : UIColor(hex: light) })
+        /// Light and dark values, with darker or lighter ones for Increase Contrast.
+        /// Every text colour is at least 4.5:1 on paper and surface. Rules and leaders are
+        /// decorative but reach 4:1 with Increase Contrast, when filled and empty progress
+        /// cells stay 4:1 apart.
+        private static func dynamic(light: UInt32, dark: UInt32,
+                                    highLight: UInt32? = nil, highDark: UInt32? = nil) -> SwiftUI.Color {
+            SwiftUI.Color(UIColor { traits in
+                let high = traits.accessibilityContrast == .high
+                if traits.userInterfaceStyle == .dark {
+                    return UIColor(hex: high ? highDark ?? dark : dark)
+                }
+                return UIColor(hex: high ? highLight ?? light : light)
+            })
         }
     }
 
@@ -79,6 +90,9 @@ enum Theme {
         /// The mark in the navigation bar.
         static let navMark: CGFloat = 24
         static let progressCell: CGFloat = 12
+        /// The shareable receipt image: paper width, and the height of its torn edge's teeth.
+        static let shareCardWidth: CGFloat = 360
+        static let tornEdge: CGFloat = 8
         static let progressCells = 20
     }
 
