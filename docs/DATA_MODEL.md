@@ -89,5 +89,8 @@ Flat so it's easy to query and migrate. Mapped to `SplitKit.Rule`.
 
 "Checked off" is not a stored flag. A member counts as paid when payments bring their computed balance to zero.
 
-## Settings (UserDefaults / @AppStorage)
-`defaultCurrencyCode`, `defaultRoundingUnitMinor`, `defaultSettlementStyle`, `paymentInstructions` (appended to share text).
+## Settings (UserDefaults, `AppSettings`)
+`settings.currencyCode`, `settings.rounding` (`exact`/`one`/`five`/`ten`, turned into a unit per currency), `settings.settleUpStyle` (`simplified`/`direct`), `settings.paymentInstructions` (added to shared summaries). The hangouts list's filter is `hangouts.unpaidOnly`.
+
+## Export
+JSON (`ExportArchive`, version 1): people, groups, hangouts with members, rules, expenses and payments. Amounts in minor units, dates ISO 8601 with milliseconds. CSV: one row per person per hangout.

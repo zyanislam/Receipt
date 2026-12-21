@@ -82,23 +82,38 @@ Rules can be combined, e.g. *I pay fixed 600, Tia is excluded, Ana has an extra 
 
 ## 8. Sharing
 
-From a hangout, share a plain-text summary to WhatsApp / Messenger / iMessage:
+Share buttons put plain text in the share sheet (WhatsApp, Messenger, iMessage…). They use real names, including yours from the People tab.
+
+**Whole hangout** (hangout screen → Share summary):
 
 ```
-Dinner at Nando's · 21 Dec · Total 2,000
-Ana — 600 (incl. cocktail 200)
-Rafi — 800 (Rafi 400 + Sam 400)
-Pay me via bKash / bank. Thanks!
+Dinner · Dec 21, 2026
+Total: $2,000.00
+
+Alex: $600.00
+Ana: $600.00 (incl. Cocktail $200.00)
+Rafi: $800.00 (incl. Sam's $400.00)
+Sam: covered by Rafi
+
+Still to pay:
+• Rafi → Alex: $800.00
+• Ana → Alex: $600.00
+
+Pay by bank transfer.
 ```
 
-Later: a nicely designed image card (from the design you provide).
+**One person** (their breakdown → share): their lines, their share, whom to pay, and your payment instructions.
+
+Later: a designed image card (from the design you provide).
 
 ## 9. Settings
 
-- **Currency** (one per hangout, defaults from settings/locale).
-- **Rounding unit**: 0.01 / 1 / 5 / 10. With rounding, the payer takes up the leftover so others get round numbers.
-- **Settlement style**: Simplified (fewest transfers, default) / Direct.
-- **Default payer**: Me.
+App-wide defaults for new hangouts (each hangout can change its own in Hangout settings):
+- **Currency**. A hangout's currency can only change before expenses or payments are in.
+- **Rounding**: Exact / Whole numbers / Nearest 5 / Nearest 10. Everyone except whoever paid gets a round number; the payer takes the difference.
+- **Settle up**: Fewest payments (default) / Pay back whoever paid.
+- **Payment instructions**, added to shared summaries.
+- **Export**: full JSON copy, or a CSV with each person's share and balance per hangout.
 
 ## 10. Out of scope for v1
 

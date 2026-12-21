@@ -6,14 +6,18 @@ import SplitKit
 struct RuleText {
     let hangout: Hangout
     let formatter: MoneyFormatter
+    /// Your own name instead of "You", for text that others will read.
+    let usesRealNames: Bool
 
-    init(hangout: Hangout) {
+    init(hangout: Hangout, locale: Locale = .current, usesRealNames: Bool = false) {
         self.hangout = hangout
-        self.formatter = MoneyFormatter(currencyCode: hangout.currencyCode)
+        self.formatter = MoneyFormatter(currencyCode: hangout.currencyCode, locale: locale)
+        self.usesRealNames = usesRealNames
     }
 
     func name(_ id: UUID) -> String {
-        hangout.orderedPeople.first { $0.id == id }?.displayName ?? String(localized: "Someone")
+        guard let person = hangout.orderedPeople.first(where: { $0.id == id }) else { return String(localized: "Someone") }
+        return usesRealNames ? person.name : person.displayName
     }
 
     /// 100 → "1×", 150 → "1.5×".

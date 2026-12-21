@@ -96,6 +96,16 @@ struct BreakdownView: View {
         }
         .navigationTitle(person.displayName)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if !person.isMe {
+                ToolbarItem(placement: .primaryAction) {
+                    ShareLink(item: SummaryFormatter(hangout: hangout, instructions: services.settings.paymentInstructions)
+                        .personText(person, calculation)) {
+                        Label("Send \(person.displayName) their share", systemImage: "square.and.arrow.up")
+                    }
+                }
+            }
+        }
         .sheet(isPresented: $editingRules) {
             HangoutRuleSheet(hangout: hangout, person: person, rules: nightRules)
         }

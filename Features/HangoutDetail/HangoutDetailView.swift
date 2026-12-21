@@ -7,6 +7,7 @@ struct HangoutDetailView: View {
     @Environment(AppServices.self) private var services
     @State private var expenseSheet: ExpenseSheet?
     @State private var showingAddPeople = false
+    @State private var showingSettings = false
     @State private var error: Error?
 
     enum ExpenseSheet: Identifiable {
@@ -33,6 +34,11 @@ struct HangoutDetailView: View {
                     Text(hangout.date.formatted(date: .complete, time: .omitted))
                         .font(Theme.Font.subheadline)
                         .foregroundStyle(Theme.Color.textSecondary)
+                    if let note = hangout.note {
+                        Text(note)
+                            .font(Theme.Font.subheadline)
+                            .foregroundStyle(Theme.Color.textSecondary)
+                    }
                 }
                 .padding(.vertical, Theme.Space.s)
                 .accessibilityElement(children: .combine)
@@ -82,6 +88,18 @@ struct HangoutDetailView: View {
             ToolbarItem(placement: .primaryAction) {
                 Button("Add expense", systemImage: "plus") { expenseSheet = .new }
             }
+            ToolbarItem(placement: .secondaryAction) {
+                ShareLink(item: SummaryFormatter(hangout: hangout, instructions: services.settings.paymentInstructions)
+                    .hangoutText(calculation)) {
+                    Label("Share summary", systemImage: "square.and.arrow.up")
+                }
+            }
+            ToolbarItem(placement: .secondaryAction) {
+                Button("Hangout settings", systemImage: "slider.horizontal.3") { showingSettings = true }
+            }
+        }
+        .sheet(isPresented: $showingSettings) {
+            HangoutSettingsView(hangout: hangout)
         }
         .sheet(item: $expenseSheet) { sheet in
             switch sheet {

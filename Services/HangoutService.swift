@@ -44,12 +44,12 @@ struct HangoutStatus {
 @MainActor
 final class HangoutService {
     private let context: ModelContext
+    let settings: AppSettings
 
-    init(context: ModelContext) {
+    init(context: ModelContext, settings: AppSettings? = nil) {
         self.context = context
+        self.settings = settings ?? .ephemeral()
     }
-
-    static var defaultCurrencyCode: String { Locale.current.currency?.identifier ?? "USD" }
 
     func defaultTitle(for date: Date) -> String {
         String(localized: "Hangout · \(date.formatted(.dateTime.day().month(.abbreviated)))")
@@ -57,9 +57,11 @@ final class HangoutService {
 
     // MARK: Hangouts
 
-    /// Creates a hangout. Members are in the order given, with Me moved first.
+    /// Creates a hangout with your default currency, rounding and settle-up style.
+    /// Members are in the order given, with Me moved first.
     @discardableResult
-    func create(title: String, date: Date, people: [Person], currencyCode: String = defaultCurrencyCode) throws -> Hangout {
+    func create(title: String, date: Date, people: [Person], currencyCode: String? = nil) throws -> Hangout {
+        let currencyCode = currencyCode ?? settings.currencyCode
         guard people.count >= 2 else { throw ServiceError.notEnoughPeople }
         let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
         let hangout = Hangout(
@@ -67,6 +69,8 @@ final class HangoutService {
             date: date,
             currencyCode: currencyCode
         )
+        hangout.roundingUnitMinor = settings.rounding.unitMinor(exponent: MoneyFormatter(currencyCode: currencyCode).exponent)
+        hangout.settlementStyle = settings.settleUpStyle.rawValue
         context.insert(hangout)
         let ordered = people.filter(\.isMe) + people.filter { !$0.isMe }
         for (index, person) in ordered.enumerated() {
@@ -81,6 +85,36 @@ final class HangoutService {
         guard !trimmed.isEmpty else { throw ServiceError.emptyName }
         hangout.title = trimmed
         try touch(hangout)
+    }
+
+    /// Changes a hangout's details. The currency can only change before anything is entered,
+    /// since amounts are stored in that currency's smallest unit.
+    func update(
+        _ hangout: Hangout,
+        title: String,
+        date: Date,
+        note: String,
+        currencyCode: String,
+        rounding: RoundingChoice,
+        style: SettleUpStyle
+    ) throws {
+        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { throw ServiceError.emptyName }
+        if currencyCode != hangout.currencyCode && !canChangeCurrency(of: hangout) {
+            throw ServiceError.currencyLocked
+        }
+        hangout.title = trimmed
+        hangout.date = date
+        let note = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        hangout.note = note.isEmpty ? nil : note
+        hangout.currencyCode = currencyCode
+        hangout.roundingUnitMinor = rounding.unitMinor(exponent: MoneyFormatter(currencyCode: currencyCode).exponent)
+        hangout.settlementStyle = style.rawValue
+        try touch(hangout)
+    }
+
+    func canChangeCurrency(of hangout: Hangout) -> Bool {
+        (hangout.expenses ?? []).isEmpty && (hangout.payments ?? []).isEmpty
     }
 
     func delete(_ hangout: Hangout) throws {

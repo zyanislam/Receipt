@@ -27,4 +27,4 @@ Engine tests: `swift test --package-path Packages/SplitKit`
 App logic tests without the simulator: `scripts/test-core-on-mac.sh`
 
 ## Status
-M0–M4 done: project setup, the split engine, the basic loop, exceptions in the UI, and memory and tracking (partial payments, IOUs, balances across hangouts, groups, search). Next: M5, sharing and settings.
+M0–M5 done: project setup, the split engine, the basic loop, exceptions in the UI, memory and tracking, and sharing and settings (share summaries, defaults, per-hangout settings, JSON/CSV export). Next: M6, your visual design.
