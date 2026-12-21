@@ -51,8 +51,12 @@ Each milestone ends with something that works on a phone.
 - [x] Import a JSON backup (add to what's here, or replace everything)
 
 ## M6 — Your design
-- [ ] Apply your visual design to `DesignSystem` (tokens + components)
-- [ ] App icon, launch screen, empty states, haptics, animations
+- [x] Apply your visual design to `DesignSystem` (tokens + components): C · Receipt, see DESIGN.md
+- [x] Settle-up style switch on Settle up
+- [x] App icon (light, dark, tinted), launch screen + splash, mark in the nav bar (`scripts/render-mark.swift`)
+- [x] Empty states, haptics, animations
+
+## M7 — Polish
 - [ ] Accessibility pass: Dynamic Type, VoiceOver labels on amounts, contrast
 - [ ] Share as image card
 
