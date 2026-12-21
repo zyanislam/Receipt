@@ -15,7 +15,7 @@ settings:
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
     # Set your Apple developer team here to run on a device.
-    DEVELOPMENT_TEAM: ""
+    DEVELOPMENT_TEAM: P5LWV5XJAS
     CODE_SIGN_STYLE: Automatic
 
 packages:

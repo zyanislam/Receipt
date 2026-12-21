@@ -49,6 +49,7 @@
 		BB5165799F7E763C06229863 /* KittyApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8331E62E36723CC711F15B44 /* KittyApp.swift */; };
 		BC55157F289759797767F9C2 /* PersonDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 163334E72DD3846C53A51F44 /* PersonDetailView.swift */; };
 		BF19D2ECC70B0703688040D1 /* ExportService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60CA235AE57DD13D4FD6EEA1 /* ExportService.swift */; };
+		C0B8115B1802C7FA0F7D8FA2 /* ImportService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA018754AB0D2C0DDF6766E1 /* ImportService.swift */; };
 		C1692F72EC08F351D274FC7D /* PersistenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62ACD342940B055B5DB0C2E5 /* PersistenceTests.swift */; };
 		CB8792F308DE3643934F4479 /* SelectionMark.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DAA7D8B2A176E989459C55F /* SelectionMark.swift */; };
 		CD98ED399D2DA689B2D796EC /* ServicesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D08F76F1953C74483A4AAEF /* ServicesTests.swift */; };
@@ -65,6 +66,7 @@
 		E644F8A1407D833F3324DC88 /* AppServices.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27E5E3FC5FE30BEEA9C1E6CB /* AppServices.swift */; };
 		E83AA267B6E7574E969576CF /* AddPeopleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 098A0BBF8E26587D1695DB17 /* AddPeopleView.swift */; };
 		EFA4CE2F68B2E85179280CDE /* Expense.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7CC703F79B311462204386B /* Expense.swift */; };
+		F150779A87F7F9726E5015C3 /* ImportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BE98DE68046A840B91B56C1 /* ImportTests.swift */; };
 		F1F745C68EC1FD8B99BE3D45 /* SettleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD5025FF6FC6A32D4644E72F /* SettleView.swift */; };
 		F206507A335997AED4E02193 /* TrackingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 626662F14104CAFABF0FF4A5 /* TrackingTests.swift */; };
 		F32895F2594766D93E109453 /* SummaryFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E502EEF62D3D781A74667CF /* SummaryFormatter.swift */; };
@@ -111,6 +113,7 @@
 		37A6D802660FD16F276323EC /* GroupPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupPicker.swift; sourceTree = "<group>"; };
 		3893BA7999A3137B6F608FC1 /* BalanceText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BalanceText.swift; sourceTree = "<group>"; };
 		3BC1FD2AD3E6D0F25C7678E6 /* HangoutsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HangoutsView.swift; sourceTree = "<group>"; };
+		3BE98DE68046A840B91B56C1 /* ImportTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImportTests.swift; sourceTree = "<group>"; };
 		4278344FE686C0750267C567 /* Amounts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Amounts.swift; sourceTree = "<group>"; };
 		491ED857B322BE7B057260F3 /* AppEnvironment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppEnvironment.swift; sourceTree = "<group>"; };
 		4ABD1A811D08360AD408C340 /* AmountText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AmountText.swift; sourceTree = "<group>"; };
@@ -145,6 +148,7 @@
 		A7CC703F79B311462204386B /* Expense.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Expense.swift; sourceTree = "<group>"; };
 		AF9BA1A80D42EE4E7E1E954C /* BreakdownView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BreakdownView.swift; sourceTree = "<group>"; };
 		B3A00FF001C9BF240E325CB6 /* HangoutRuleSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HangoutRuleSheet.swift; sourceTree = "<group>"; };
+		BA018754AB0D2C0DDF6766E1 /* ImportService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImportService.swift; sourceTree = "<group>"; };
 		BB2D74D0CCAEBF5285DA0805 /* Hangout+Formatting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Hangout+Formatting.swift"; sourceTree = "<group>"; };
 		C1B978309DB6BD841672CABC /* HangoutService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HangoutService.swift; sourceTree = "<group>"; };
 		CD5025FF6FC6A32D4644E72F /* SettleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettleView.swift; sourceTree = "<group>"; };
@@ -250,6 +254,7 @@
 				BB2D74D0CCAEBF5285DA0805 /* Hangout+Formatting.swift */,
 				F18374090A2EB162AD2810B2 /* HangoutSearch.swift */,
 				C1B978309DB6BD841672CABC /* HangoutService.swift */,
+				BA018754AB0D2C0DDF6766E1 /* ImportService.swift */,
 				77F3B9D33489AC4CBB78ED9B /* LedgerService.swift */,
 				D8F7CB6C6B3CF378A54D624B /* MemberRules.swift */,
 				ED33C8282DE1702B15B3AF2E /* MoneyFormatter.swift */,
@@ -367,6 +372,7 @@
 		DBE71ED5D7CB8274EC98B045 /* KittyTests */ = {
 			isa = PBXGroup;
 			children = (
+				3BE98DE68046A840B91B56C1 /* ImportTests.swift */,
 				854F350E8BA47271FF6F1340 /* MoneyFormatterTests.swift */,
 				62ACD342940B055B5DB0C2E5 /* PersistenceTests.swift */,
 				63F889B726D99CDA91F9BCED /* RulesTests.swift */,
@@ -493,16 +499,16 @@
 				LastUpgradeCheck = 1430;
 				TargetAttributes = {
 					8EBA9E723674885FAB2EE340 = {
-						DevelopmentTeam = "";
+						DevelopmentTeam = P5LWV5XJAS;
 						ProvisioningStyle = Automatic;
 						TestTargetID = AFD4C2FD1A8B634D03BF3F07;
 					};
 					9445E450506052BEE5DBA6C8 = {
-						DevelopmentTeam = "";
+						DevelopmentTeam = P5LWV5XJAS;
 						ProvisioningStyle = Automatic;
 					};
 					AFD4C2FD1A8B634D03BF3F07 = {
-						DevelopmentTeam = "";
+						DevelopmentTeam = P5LWV5XJAS;
 						ProvisioningStyle = Automatic;
 					};
 				};
@@ -576,6 +582,7 @@
 				0C97B78742DA33D297AA93BC /* HangoutService.swift in Sources */,
 				00D866297D8DBE59945AB607 /* HangoutSettingsView.swift in Sources */,
 				F8235057A26F93B5FB0D85BD /* HangoutsView.swift in Sources */,
+				C0B8115B1802C7FA0F7D8FA2 /* ImportService.swift in Sources */,
 				BB5165799F7E763C06229863 /* KittyApp.swift in Sources */,
 				81297ED40FED4482AC6BB99B /* LedgerService.swift in Sources */,
 				28CDAA4BB3C03C6D942ABDAA /* MemberRules.swift in Sources */,
@@ -618,6 +625,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				F150779A87F7F9726E5015C3 /* ImportTests.swift in Sources */,
 				1B0C8FE386BDB7753BD9BD5E /* MoneyFormatterTests.swift in Sources */,
 				C1692F72EC08F351D274FC7D /* PersistenceTests.swift in Sources */,
 				D5369D00F24F146CAF80D7EE /* RulesTests.swift in Sources */,
@@ -775,7 +783,7 @@
 				COPY_PHASE_STRIP = NO;
 				CURRENT_PROJECT_VERSION = 1;
 				DEBUG_INFORMATION_FORMAT = dwarf;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = P5LWV5XJAS;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
@@ -860,7 +868,7 @@
 				COPY_PHASE_STRIP = NO;
 				CURRENT_PROJECT_VERSION = 1;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = P5LWV5XJAS;
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;

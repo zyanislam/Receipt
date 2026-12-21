@@ -173,13 +173,7 @@ struct SharingTests {
 
         let archive = try ExportService.decoder().decode(ExportArchive.self, from: data)
         // Reading it back and writing it out again gives the same file (dates keep milliseconds).
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        encoder.dateEncodingStrategy = .custom { date, encoder in
-            var container = encoder.singleValueContainer()
-            try container.encode(date.formatted(Date.ISO8601FormatStyle(includingFractionalSeconds: true)))
-        }
-        #expect(try encoder.encode(archive) == data)
+        #expect(try ExportService.encoder().encode(archive) == data)
         #expect(archive.people.map(\.name).sorted() == ["Alex", "Ana", "Rafi", "Sam", "Tia"])
         let hangout = try #require(archive.hangouts.first)
         #expect(hangout.memberIDs.first == me.id)

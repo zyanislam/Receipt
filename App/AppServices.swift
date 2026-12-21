@@ -10,12 +10,14 @@ final class AppServices {
     let ledger: LedgerService
     let settings: AppSettings
     let export: ExportService
+    let importer: ImportService
 
     init(context: ModelContext, settings: AppSettings = AppSettings()) {
         self.settings = settings
         people = PeopleService(context: context)
         hangouts = HangoutService(context: context, settings: settings)
         export = ExportService(context: context, hangouts: hangouts)
+        importer = ImportService(context: context, people: people)
         ledger = LedgerService(context: context, hangouts: hangouts)
         _ = try? people.ensureMe()
     }

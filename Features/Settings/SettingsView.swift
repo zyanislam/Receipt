@@ -6,6 +6,11 @@ struct SettingsView: View {
     /// Refresh the export when data changes.
     @Query private var hangouts: [Hangout]
 
+    @State private var importing = false
+    @State private var pendingImport: ExportArchive?
+    @State private var importResult: String?
+    @State private var error: Error?
+
     var body: some View {
         @Bindable var settings = services.settings
         NavigationStack {
@@ -55,10 +60,11 @@ struct SettingsView: View {
                             Label("Export balances (CSV)", systemImage: "tablecells")
                         }
                     }
+                    Button("Import a backup (JSON)", systemImage: "square.and.arrow.down") { importing = true }
                 } header: {
                     Text("Your data")
                 } footer: {
-                    Text("Everything is stored on this iPhone. JSON is a full copy; CSV has each person's share and balance per hangout, for spreadsheets.")
+                    Text("Everything is stored on this iPhone. JSON is a full copy you can import again; CSV has each person's share and balance per hangout, for spreadsheets.")
                 }
 
                 Section("About") {
@@ -66,6 +72,53 @@ struct SettingsView: View {
                 }
             }
             .navigationTitle("Settings")
+            .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
+                do {
+                    let url = try result.get()
+                    let access = url.startAccessingSecurityScopedResource()
+                    defer { if access { url.stopAccessingSecurityScopedResource() } }
+                    pendingImport = try services.importer.read(Data(contentsOf: url))
+                } catch {
+                    self.error = error
+                }
+            }
+            .confirmationDialog(
+                importQuestion,
+                isPresented: Binding(get: { pendingImport != nil }, set: { if !$0 { pendingImport = nil } }),
+                titleVisibility: .visible,
+                presenting: pendingImport
+            ) { archive in
+                Button("Add to what's here") { restore(archive, mode: .merge) }
+                Button("Replace everything", role: .destructive) { restore(archive, mode: .replace) }
+            } message: { _ in
+                Text("Adding keeps everything here and skips hangouts you already have. Replacing deletes everything on this iPhone first, and can't be undone.")
+            }
+            .alert("Backup imported", isPresented: Binding(get: { importResult != nil }, set: { if !$0 { importResult = nil } })) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(importResult ?? "")
+            }
+            .errorAlert($error)
+        }
+    }
+}
+
+extension SettingsView {
+    private var importQuestion: String {
+        guard let archive = pendingImport else { return "" }
+        return String(localized: "This backup has \(archive.people.count) people and \(archive.hangouts.count) hangouts.")
+    }
+
+    private func restore(_ archive: ExportArchive, mode: ImportService.Mode) {
+        do {
+            let summary = try services.importer.restore(archive, mode: mode)
+            var parts = [String(localized: "Added \(summary.hangoutsAdded) hangouts and \(summary.peopleAdded) people.")]
+            if summary.hangoutsSkipped > 0 {
+                parts.append(String(localized: "Skipped \(summary.hangoutsSkipped) you already had."))
+            }
+            importResult = parts.joined(separator: " ")
+        } catch {
+            self.error = error
         }
     }
 }

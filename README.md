@@ -25,6 +25,7 @@ open Kitty.xcodeproj
 ```
 Engine tests: `swift test --package-path Packages/SplitKit`
 App logic tests without the simulator: `scripts/test-core-on-mac.sh`
+Install on a connected iPhone: `scripts/install-on-iphone.sh` (with a free Apple ID, run it again every 7 days; your data is kept)
 
 ## Status
-M0–M5 done: project setup, the split engine, the basic loop, exceptions in the UI, memory and tracking, and sharing and settings (share summaries, defaults, per-hangout settings, JSON/CSV export). Next: M6, your visual design.
+M0–M5 done: project setup, the split engine, the basic loop, exceptions in the UI, memory and tracking, and sharing and settings (share summaries, defaults, per-hangout settings, JSON/CSV export and JSON import). Next: M6, your visual design.

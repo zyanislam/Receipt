@@ -48,6 +48,7 @@ Each milestone ends with something that works on a phone.
 - [x] Share text summary (whole hangout / per person)
 - [x] Settings: currency, rounding unit, settlement style, payment instructions
 - [x] Export data (JSON/CSV)
+- [x] Import a JSON backup (add to what's here, or replace everything)
 
 ## M6 — Your design
 - [ ] Apply your visual design to `DesignSystem` (tokens + components)
@@ -56,7 +57,6 @@ Each milestone ends with something that works on a phone.
 - [ ] Share as image card
 
 ## Later
-- Import a JSON backup (export exists; import would restore it on a new phone)
 - iCloud sync across your devices
 - Receipt scanning → extra items
 - Multiple payers on one expense

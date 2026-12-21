@@ -93,4 +93,4 @@ Flat so it's easy to query and migrate. Mapped to `SplitKit.Rule`.
 `settings.currencyCode`, `settings.rounding` (`exact`/`one`/`five`/`ten`, turned into a unit per currency), `settings.settleUpStyle` (`simplified`/`direct`), `settings.paymentInstructions` (added to shared summaries). The hangouts list's filter is `hangouts.unpaidOnly`.
 
 ## Export
-JSON (`ExportArchive`, version 1): people, groups, hangouts with members, rules, expenses and payments. Amounts in minor units, dates ISO 8601 with milliseconds. CSV: one row per person per hangout.
+JSON (`ExportArchive`, version 1): people, groups, hangouts with members, rules, expenses and payments. Amounts in minor units, dates ISO 8601 rounded to the millisecond. Ordered by content (not creation time), so a restored backup exports byte-for-byte the same. `ImportService` reads version 1, checks every reference, then merges or replaces. CSV: one row per person per hangout.

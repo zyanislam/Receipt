@@ -114,6 +114,7 @@ App-wide defaults for new hangouts (each hangout can change its own in Hangout s
 - **Settle up**: Fewest payments (default) / Pay back whoever paid.
 - **Payment instructions**, added to shared summaries.
 - **Export**: full JSON copy, or a CSV with each person's share and balance per hangout.
+- **Import**: restore a JSON copy, either added to what's on the phone (hangouts already there are skipped; the backup's "you" becomes this phone's "you") or replacing everything. Files are checked before anything changes.
 
 ## 10. Out of scope for v1
 

@@ -85,9 +85,16 @@ final class ExportService {
     }
 
     func archive(now: Date = .now) throws -> ExportArchive {
-        let people = try context.fetch(FetchDescriptor<Person>(sortBy: [SortDescriptor(\.createdAt)]))
-        let groups = try context.fetch(FetchDescriptor<FriendGroup>(sortBy: [SortDescriptor(\.name)]))
-        let hangouts = try context.fetch(FetchDescriptor<Hangout>(sortBy: [SortDescriptor(\.date)]))
+        // Sorted by content, not by when things were created, so a restored backup exports identically.
+        let people = try context.fetch(FetchDescriptor<Person>()).sorted {
+            ($0.isMe ? 0 : 1, $0.name, $0.id.uuidString) < ($1.isMe ? 0 : 1, $1.name, $1.id.uuidString)
+        }
+        let groups = try context.fetch(FetchDescriptor<FriendGroup>()).sorted {
+            ($0.name, $0.id.uuidString) < ($1.name, $1.id.uuidString)
+        }
+        let hangouts = try context.fetch(FetchDescriptor<Hangout>()).sorted {
+            ($0.date, $0.id.uuidString) < ($1.date, $1.id.uuidString)
+        }
 
         return ExportArchive(
             exportedAt: now,
@@ -120,26 +127,50 @@ final class ExportService {
     }
 
     func json(now: Date = .now) throws -> Data {
+        try Self.encoder().encode(archive(now: now))
+    }
+
+    /// Writes dates as ISO 8601 rounded to the millisecond, e.g. 2026-12-21T20:00:00.123Z.
+    nonisolated static func encoder() -> JSONEncoder {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         encoder.dateEncodingStrategy = .custom { date, encoder in
             var container = encoder.singleValueContainer()
-            try container.encode(date.formatted(Self.dateFormat))
+            try container.encode(dateString(date))
         }
-        return try encoder.encode(archive(now: now))
+        return encoder
     }
 
-    /// Reads a JSON export back. Dates keep their fractions of a second.
+    /// Reads a JSON export back.
     nonisolated static func decoder() -> JSONDecoder {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .custom { decoder in
             let text = try decoder.singleValueContainer().decode(String.self)
-            return try Date(text, strategy: dateFormat)
+            guard let date = date(from: text) else {
+                throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "Not a date: \(text)"))
+            }
+            return date
         }
         return decoder
     }
 
-    nonisolated private static let dateFormat = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
+    /// Rounding to whole milliseconds first means writing a date that was read back gives the same text,
+    /// even though dates are stored as floating-point seconds.
+    nonisolated static func dateString(_ date: Date) -> String {
+        let milliseconds = Int64((date.timeIntervalSince1970 * 1000).rounded())
+        let seconds = milliseconds.quotientAndRemainder(dividingBy: 1000)
+        let (whole, fraction) = seconds.remainder < 0 ? (seconds.quotient - 1, seconds.remainder + 1000) : seconds
+        let base = Date(timeIntervalSince1970: TimeInterval(whole)).formatted(Date.ISO8601FormatStyle())
+        return base.dropLast() + "." + String(format: "%03lld", fraction) + "Z"
+    }
+
+    nonisolated static func date(from text: String) -> Date? {
+        if let date = try? Date(text, strategy: Date.ISO8601FormatStyle(includingFractionalSeconds: true)) {
+            let milliseconds = (date.timeIntervalSince1970 * 1000).rounded()
+            return Date(timeIntervalSince1970: milliseconds / 1000)
+        }
+        return try? Date(text, strategy: Date.ISO8601FormatStyle())
+    }
 
     /// One row per person per hangout, for spreadsheets. Amounts are plain numbers in the hangout's currency.
     func csv() throws -> String {
