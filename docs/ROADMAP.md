@@ -10,13 +10,13 @@ Each milestone ends with something that works on a phone.
 
 ## M1 — Split engine (no UI)
 - [x] `Money` type
-- [ ] Parsing/formatting helpers (`MoneyFormatter`)
-- [ ] Weighted split + rounding (SPLIT_RULES §5), E7 and E8
-- [ ] Expense splitter: equal, excluded, fixed, extra (E1–E4), validation (E13)
-- [ ] Coverage + chains/cycles (E5, E12), combined case E6
-- [ ] Hangout totals + fixed-for-hangout (E9)
-- [ ] Settlement simplified + direct, payments, edit-after-payment (E10, E11)
-- [ ] Explanation lines, property tests
+- [x] Parsing/formatting helpers (`Money(decimal:exponent:)`, app `MoneyFormatter`)
+- [x] Weighted split + rounding (SPLIT_RULES §5), E7 and E8
+- [x] Expense splitter: equal, excluded, fixed, extra (E1–E4), validation (E13)
+- [x] Coverage + chains/cycles (E5, E12), combined case E6
+- [x] Hangout totals + fixed-for-hangout (E9)
+- [x] Settlement simplified + direct, payments, edit-after-payment (E10, E11)
+- [x] Explanation lines, property tests
 
 **Done when:** every worked example passes and property tests are green.
 

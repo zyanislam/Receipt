@@ -110,6 +110,7 @@ public struct HangoutResult: Sendable {
     public var expenseShares: [ExpenseID: [MemberID: Money]]
     public var totals: [MemberID: Money]             // before coverage
     public var responsibility: [MemberID: Money]     // after coverage
+    public var paid: [MemberID: Money]
     public var explanations: [MemberID: [ExplanationLine]]
     public var net: [MemberID: Money]
     public var transfers: [Transfer]                 // from, to, amount
@@ -117,14 +118,14 @@ public struct HangoutResult: Sendable {
     public var warnings: [SplitWarning]
 }
 
-public enum SplitKit {
+public enum SplitEngine {
     public static func calculate(_ input: HangoutInput,
                                  style: SettlementStyle = .simplified)
         throws(SplitError) -> HangoutResult
 }
 ```
 
-A single entry point keeps view models trivial: map → `calculate` → render.
+A single entry point, `SplitEngine.calculate`, keeps view models trivial: map → calculate → render. (Not named `SplitKit`: a type with the same name as its module breaks qualified names like `SplitKit.Money`.)
 
 ## 5. Data flow examples
 

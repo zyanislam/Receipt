@@ -45,7 +45,7 @@ Hangout-scope `excluded`, `weight` and `coveredBy` apply to every expense unless
 Let `T` be the expense total.
 
 1. **Participants.** `P = participants − excluded`. Keep member order.
-2. **Extras.** `E = Σ extra amounts`. An extra may belong to any member in `participants`, even an excluded one ("not sharing, but had a coffee").
+2. **Extras.** `E = Σ extra amounts`. An extra may belong to any member in `participants`, even an excluded one ("not sharing, but had a coffee"). A member can have several extras.
 3. **Fixed.** `F = Σ fixed amounts`. A fixed member's share is *exactly* their fixed amount: they cannot also have extras or a weight (the UI hides them; the engine rejects them).
 4. **Remainder.** `R = T − E − F`. `Pool = P − fixed members`.
    - `R < 0` → error `overAllocated(by: −R)`.
@@ -53,7 +53,7 @@ Let `T` be the expense total.
    - `R = 0` and `Pool` not empty → pool members get 0 (warning `poolGetsNothing`).
 5. **Weighted split** of `R` over `Pool` with weights (default `100`), see §5.
 6. **Share** of each member = split part + their extras, or their fixed amount. Members not in `participants` and excluded members without extras get 0.
-7. **Responsibility.** For every `coveredBy` rule, follow the chain to the root coverer and move the covered member's share onto them. Covered member's responsibility = 0.
+7. **Responsibility.** For every `coveredBy` rule, follow the chain to the root coverer and move the covered member's share onto them. Covered member's responsibility = 0. The breakdown names the root coverer ("Covered by Ana"), even through a chain.
 
 **Invariant (tested on every run):** `Σ shares = T` and `Σ responsibility = T`.
 
@@ -64,10 +64,11 @@ Let `T` be the expense total.
 3. **Fixed for hangout.** For each member `f` with `fixedForHangout(F_f)`:
    - `delta += S[f] − F_f`, then `S[f] = F_f`.
    - Eligible: members not fixed-for-hangout, not excluded at hangout scope, with `S[m] > 0`.
-   - Spread `delta` over eligible members **proportionally to `S[m]`** (§5 with weights = `S[m]`). If every expense was an equal split, that's the same as an equal spread.
+   - Spread `delta` over eligible members **proportionally to `S[m]`** (§5 with weights = `S[m]`). If every expense was an equal split, that's the same as an equal spread. The **main payer** (whoever paid the most; ties → earlier member) takes the rounding leftover.
+   - Several fixed-for-hangout members are handled one at a time, in member order.
    - `delta` may be negative (she gives *more* than her share, so others pay less). If anyone would go below 0 → error `adjustmentTooLarge`.
    - No eligible members and `delta ≠ 0` → error `nothingLeftToSplit`.
-4. **Coverage** (§3 step 7) applied to the adjusted totals, per scope.
+4. **Coverage** (§3 step 7): expense shares use the coverage for that expense (expense rule, else hangout rule); hangout adjustments use hangout-scope coverage only.
 5. **Settlement** (§6).
 
 ## 5. Weighted split and rounding
@@ -87,7 +88,7 @@ So with rounding on, **everyone except the payer gets a round number, and the pa
    `paid` = Σ totals of expenses they paid.
 2. **Apply payments.** Payment `from → to, amount`: `net[from] += amount`, `net[to] −= amount`.
 3. **Transfers (Simplified, default).** Repeatedly match the largest debtor with the largest creditor and transfer `min(|debt|, credit)`. Ties by member order. This gives at most `n − 1` transfers.
-4. **Transfers (Direct, option).** Sum `responsible → payer` per pair across expenses, cancel opposite directions, subtract payments between the pair.
+4. **Transfers (Direct, option).** Sum `responsible → payer` per pair across expenses, cancel opposite directions, subtract payments between the pair. Hangout adjustments (§4 step 3) are settled with the main payer.
 5. **Status.** Member settled when `net == 0`. Hangout settled when all are.
 
 Because balances are always recomputed from expenses and **recorded payments** (never from a stored "paid" checkbox), editing an expense after people paid just changes what's left: "paid 400, owes 30 more" or "overpaid 20".
@@ -95,7 +96,7 @@ Because balances are always recomputed from expenses and **recorded payments** (
 **Check off** = record a payment equal to that member's current outstanding transfer(s). **Uncheck** = delete those payments.
 
 ### Coverage IOUs
-If `coveredBy.trackIOU` is on, the engine also outputs a private IOU `covered → coverer` for the covered amount. IOUs live outside the hangout settlement (they're between two friends) but can be checked off the same way.
+If `coveredBy.trackIOU` is on, the engine also outputs a private IOU `covered → coverer` for the covered amount. In a chain each hop is its own IOU (Sam → Rafi for Sam's share; Rafi → Ana for Rafi's and Sam's). IOUs live outside the hangout settlement (they're between two friends) and are checked off with `iou` payments, which don't affect the settlement.
 
 ## 7. Explanation lines
 
@@ -114,7 +115,20 @@ coveredBy(member)                   "Covered by Rafi"                  —
 
 ## 8. Validation
 
-**Errors** (block saving the expense): `overAllocated`, `nothingLeftToSplit`, `adjustmentTooLarge`, `coverageCycle`, `fixedWithExtraOrWeight`, `unknownMember`, `negativeAmount`, `payerNotMember`.
+**Errors** (block saving the expense), as `SplitError`:
+
+| Error | When |
+|---|---|
+| `overAllocated` | Fixed amounts + extras > total |
+| `nothingLeftToSplit` | Money left but nobody (with weight > 0) to split it; also for fixed-for-hangout with nobody eligible |
+| `adjustmentTooLarge` | A fixed-for-hangout amount would push someone below zero |
+| `coverageCycle` | Members cover each other in a loop, or someone covers themself |
+| `conflictingRules` | Fixed with extra/weight/excluded, excluded with weight, fixed-for-hangout with hangout exclusion |
+| `duplicateRule` | Same rule kind twice for one member in one place (extras may repeat) |
+| `invalidScope` | `fixed`/`extra` on the hangout, `fixedForHangout` on an expense |
+| `notAParticipant` | Fixed amount or extra for someone not sharing the expense |
+| `unknownMember`, `duplicateMember`, `payerNotMember` | Ids that don't match the members |
+| `negativeAmount`, `invalidWeight`, `invalidRoundingUnit` | Bad numbers (payments must be > 0) |
 
 **Warnings** (allowed, shown): `poolGetsNothing`, `coveringExcludedMember`, `payerNotSharing` (fine: "I paid but didn't eat"), `zeroWeight`.
 

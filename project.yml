@@ -30,6 +30,7 @@ targets:
       - App
       - Features
       - Persistence
+      - Services
       - DesignSystem
       - Resources
     dependencies:

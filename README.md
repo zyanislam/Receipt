@@ -26,4 +26,4 @@ open Kitty.xcodeproj
 Engine tests: `swift test --package-path Packages/SplitKit`
 
 ## Status
-M0 done (project, SplitKit package, SwiftData schema v1). Next: M1, the split engine.
+M0 and M1 done: project setup, and the split engine with every worked example and property tests passing. Next: M2, the basic loop (people, hangouts, equal split, check-off).
