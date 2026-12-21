@@ -28,3 +28,8 @@ extension KittySchemaV1 {
         }
     }
 }
+
+extension KittySchemaV1.Person {
+    /// "You" for the owner, otherwise their name.
+    var displayName: String { isMe ? String(localized: "You") : name }
+}

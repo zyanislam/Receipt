@@ -21,11 +21,11 @@ Each milestone ends with something that works on a phone.
 **Done when:** every worked example passes and property tests are green.
 
 ## M2 — The basic loop
-- [ ] People: add, edit, archive; "Me" created on first launch
-- [ ] New hangout: title, date, pick people
-- [ ] Add expense: amount, title, payer, participants (equal split only)
-- [ ] Hangout detail: per-person totals
-- [ ] Settle: transfers, check off / uncheck
+- [x] People: add, edit, archive; "Me" created on first launch
+- [x] New hangout: title, date, pick people
+- [x] Add expense: amount, title, payer, participants (equal split only)
+- [x] Hangout detail: per-person totals
+- [x] Settle: transfers, check off / uncheck
 
 **Done when:** you can use it at a real hangout with an equal split.
 

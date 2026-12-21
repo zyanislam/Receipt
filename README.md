@@ -24,6 +24,7 @@ xcodegen generate
 open Kitty.xcodeproj
 ```
 Engine tests: `swift test --package-path Packages/SplitKit`
+App logic tests without the simulator: `scripts/test-core-on-mac.sh`
 
 ## Status
-M0 and M1 done: project setup, and the split engine with every worked example and property tests passing. Next: M2, the basic loop (people, hangouts, equal split, check-off).
+M0–M2 done: project setup, the split engine, and the basic loop (people, hangouts, equal-split expenses, settle up with check-offs). Next: M3, exceptions in the UI.

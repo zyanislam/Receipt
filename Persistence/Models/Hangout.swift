@@ -58,3 +58,14 @@ extension KittySchemaV1 {
         }
     }
 }
+
+extension KittySchemaV1.Hangout {
+    var orderedPeople: [Person] { orderedMemberships.compactMap(\.person) }
+    var memberIDs: [UUID] { orderedPeople.map(\.id) }
+
+    var orderedExpenses: [Expense] {
+        (expenses ?? []).sorted { ($0.sortIndex, $0.createdAt) < ($1.sortIndex, $1.createdAt) }
+    }
+
+    var totalMinor: Int64 { (expenses ?? []).reduce(0) { $0 + $1.totalMinor } }
+}

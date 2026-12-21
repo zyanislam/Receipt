@@ -110,6 +110,6 @@ Later: a nicely designed image card (from the design you provide).
 ## 11. Open questions for you
 
 1. Default currency and rounding unit you use most?
-2. Should "Me" always be part of every hangout, or can you log one you weren't at?
+2. ~~Should "Me" always be part of every hangout?~~ For now Me is selected by default and can be unticked.
 3. Do you want iCloud sync across devices in v1, or later?
 4. Final app name?

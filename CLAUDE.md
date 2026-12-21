@@ -7,7 +7,8 @@ iOS app (SwiftUI + SwiftData) for splitting hangout costs. Read `docs/` before c
 - All split/settlement maths lives in `Packages/SplitKit` (Foundation only). `docs/SPLIT_RULES.md` is the spec; change the spec and its worked-example tests together.
 - Store facts only (expenses, rules, payments). Never persist computed shares, balances or "paid" flags.
 - Views use `DesignSystem` tokens/components only: no hard-coded colours, fonts or spacing.
-- Views go through Services, not `ModelContext`.
+- Views go through `AppServices` (from the environment), not `ModelContext`. Reading with `@Query` is fine.
+- Anything in `Persistence/` and `Services/` must stay Foundation/SwiftData only (no SwiftUI), so it runs in the macOS test script.
 - SwiftData models stay CloudKit-compatible: optional/defaulted attributes, no `.unique`, optional relationships.
 - Archive people, don't delete them.
 - Commits: no AI co-author or attribution lines.
@@ -15,4 +16,5 @@ iOS app (SwiftUI + SwiftData) for splitting hangout costs. Read `docs/` before c
 ## Commands
 - The Xcode project is generated: edit `project.yml`, then `xcodegen generate`. Never hand-edit `Kitty.xcodeproj`.
 - Engine tests: `swift test --package-path Packages/SplitKit`
+- App logic tests on macOS (models, mapper, services; no simulator): `scripts/test-core-on-mac.sh`
 - App tests: `xcodebuild test -scheme Kitty -destination 'platform=iOS Simulator,name=iPhone 18 Pro'`

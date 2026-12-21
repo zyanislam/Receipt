@@ -1,0 +1,64 @@
+import Foundation
+import SplitKit
+
+/// Turns saved models into SplitKit input. The engine never sees SwiftData.
+@MainActor
+enum SplitInputMapper {
+    /// - Parameter draft: an expense being edited (same id replaces the saved one) or added (new id).
+    static func input(for hangout: Hangout, draft: ExpenseInput? = nil) -> HangoutInput {
+        var expenses = hangout.orderedExpenses.map(expenseInput)
+        if let draft {
+            if let index = expenses.firstIndex(where: { $0.id == draft.id }) {
+                expenses[index] = draft
+            } else {
+                expenses.append(draft)
+            }
+        }
+        return HangoutInput(
+            members: hangout.memberIDs.map(MemberID.init),
+            roundingUnit: hangout.roundingUnitMinor,
+            rules: (hangout.rules ?? []).compactMap(rule),
+            expenses: expenses,
+            payments: (hangout.payments ?? []).sorted { $0.paidAt < $1.paidAt }.map(paymentInput)
+        )
+    }
+
+    static func expenseInput(_ expense: Expense) -> ExpenseInput {
+        ExpenseInput(
+            id: ExpenseID(expense.id),
+            total: Money(minor: expense.totalMinor),
+            payer: MemberID(expense.payerID),
+            participants: Set(expense.participantIDs.map(MemberID.init)),
+            rules: (expense.rules ?? []).compactMap(rule)
+        )
+    }
+
+    static func paymentInput(_ payment: Payment) -> PaymentInput {
+        PaymentInput(
+            from: MemberID(payment.fromID),
+            to: MemberID(payment.toID),
+            amount: Money(minor: payment.amountMinor),
+            kind: payment.kind == .iou ? .iou : .settlement
+        )
+    }
+
+    /// Nil when a stored rule is missing a field it needs (it's skipped, not guessed).
+    static func rule(_ record: RuleRecord) -> Rule? {
+        let member = MemberID(record.memberID)
+        let amount = record.amountMinor.map { Money(minor: $0) }
+        switch record.kind {
+        case .excluded:
+            return .excluded(member)
+        case .fixed:
+            return amount.map { .fixed(member, $0) }
+        case .fixedForHangout:
+            return amount.map { .fixedForHangout(member, $0) }
+        case .extra:
+            return amount.map { .extra(member, title: record.title ?? "", $0) }
+        case .weight:
+            return record.weightHundredths.map { .weight(member, hundredths: $0) }
+        case .coveredBy:
+            return record.covererID.map { .coveredBy(member, coverer: MemberID($0), trackIOU: record.trackIOU) }
+        }
+    }
+}

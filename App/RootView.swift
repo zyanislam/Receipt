@@ -18,6 +18,8 @@ struct RootView: View {
 }
 
 #Preview {
+    let (services, container) = AppServices.preview()
     RootView()
-        .modelContainer(try! AppEnvironment.makeModelContainer(inMemory: true))
+        .environment(services)
+        .modelContainer(container)
 }

@@ -1,0 +1,232 @@
+import Foundation
+import SplitKit
+import SwiftData
+
+/// An expense as the editor holds it, before saving.
+struct ExpenseDraft {
+    var id: UUID
+    var title: String
+    var total: Money
+    var payerID: UUID
+    /// Who shares it. All members is saved as "everyone".
+    var participantIDs: Set<UUID>
+}
+
+/// One line for the hangouts list.
+struct HangoutStatus {
+    var total: Money
+    /// Members who owe (or owed) money in this hangout.
+    var owing: Int
+    /// Of those, how many have paid in full.
+    var paid: Int
+    var hasExpenses: Bool
+    var hasError: Bool
+
+    var isSettled: Bool { hasExpenses && !hasError && paid == owing }
+}
+
+/// Use cases for hangouts. Views call these instead of touching the store.
+@MainActor
+final class HangoutService {
+    private let context: ModelContext
+
+    init(context: ModelContext) {
+        self.context = context
+    }
+
+    static var defaultCurrencyCode: String { Locale.current.currency?.identifier ?? "USD" }
+
+    func defaultTitle(for date: Date) -> String {
+        String(localized: "Hangout · \(date.formatted(.dateTime.day().month(.abbreviated)))")
+    }
+
+    // MARK: Hangouts
+
+    /// Creates a hangout. Members are in the order given, with Me moved first.
+    @discardableResult
+    func create(title: String, date: Date, people: [Person], currencyCode: String = defaultCurrencyCode) throws -> Hangout {
+        guard people.count >= 2 else { throw ServiceError.notEnoughPeople }
+        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let hangout = Hangout(
+            title: trimmed.isEmpty ? defaultTitle(for: date) : trimmed,
+            date: date,
+            currencyCode: currencyCode
+        )
+        context.insert(hangout)
+        let ordered = people.filter(\.isMe) + people.filter { !$0.isMe }
+        for (index, person) in ordered.enumerated() {
+            context.insert(Membership(person: person, hangout: hangout, sortIndex: index))
+        }
+        try context.save()
+        return hangout
+    }
+
+    func rename(_ hangout: Hangout, to title: String) throws {
+        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { throw ServiceError.emptyName }
+        hangout.title = trimmed
+        try touch(hangout)
+    }
+
+    func delete(_ hangout: Hangout) throws {
+        context.delete(hangout)
+        try context.save()
+    }
+
+    // MARK: Members
+
+    /// Adds people to the end. Expenses shared by "everyone" keep their current people,
+    /// so a latecomer doesn't suddenly owe for earlier bills.
+    func addMembers(_ people: [Person], to hangout: Hangout) throws {
+        let existing = Set(hangout.memberIDs)
+        let newcomers = people.filter { !existing.contains($0.id) }
+        guard !newcomers.isEmpty else { return }
+        for expense in hangout.expenses ?? [] where expense.participantIDs.isEmpty {
+            expense.participantIDs = hangout.memberIDs
+        }
+        var index = (hangout.memberships ?? []).map(\.sortIndex).max() ?? -1
+        for person in newcomers {
+            index += 1
+            context.insert(Membership(person: person, hangout: hangout, sortIndex: index))
+        }
+        try touch(hangout)
+    }
+
+    /// A member can leave while nothing refers to them by name: no expense they paid or were
+    /// picked for, no rule, no payment.
+    func canRemove(_ person: Person, from hangout: Hangout) -> Bool {
+        let id = person.id
+        guard hangout.memberIDs.count > 2 else { return false }
+        for expense in hangout.expenses ?? [] {
+            if expense.payerID == id || expense.participantIDs.contains(id) { return false }
+            if (expense.rules ?? []).contains(where: { $0.memberID == id || $0.covererID == id }) { return false }
+        }
+        if (hangout.rules ?? []).contains(where: { $0.memberID == id || $0.covererID == id }) { return false }
+        if (hangout.payments ?? []).contains(where: { $0.fromID == id || $0.toID == id }) { return false }
+        return true
+    }
+
+    func removeMember(_ person: Person, from hangout: Hangout) throws {
+        guard canRemove(person, from: hangout) else {
+            if hangout.memberIDs.count <= 2 { throw ServiceError.notEnoughPeople }
+            throw ServiceError.memberInUse(name: person.displayName)
+        }
+        for membership in hangout.memberships ?? [] where membership.person?.id == person.id {
+            context.delete(membership)
+        }
+        try touch(hangout)
+    }
+
+    // MARK: Expenses
+
+    /// What the hangout would look like with this draft saved.
+    func preview(_ draft: ExpenseDraft, in hangout: Hangout) -> Result<HangoutResult, SplitError> {
+        let input = SplitInputMapper.input(for: hangout, draft: expenseInput(draft, in: hangout))
+        return Result { () throws(SplitError) in try SplitEngine.calculate(input, style: style(of: hangout)) }
+    }
+
+    @discardableResult
+    func save(_ draft: ExpenseDraft, in hangout: Hangout) throws -> Expense {
+        guard draft.total.isPositive else { throw ServiceError.invalidAmount }
+        guard !draft.participantIDs.isEmpty else { throw ServiceError.noParticipants }
+        if case .failure(let error) = preview(draft, in: hangout) {
+            throw ServiceError.split(SplitErrorText.message(for: error, in: hangout))
+        }
+
+        let expense: Expense
+        if let existing = (hangout.expenses ?? []).first(where: { $0.id == draft.id }) {
+            expense = existing
+        } else {
+            let nextIndex = ((hangout.expenses ?? []).map(\.sortIndex).max() ?? -1) + 1
+            expense = Expense(title: "", totalMinor: 0, payerID: draft.payerID, sortIndex: nextIndex)
+            expense.id = draft.id
+            expense.hangout = hangout
+            context.insert(expense)
+        }
+        let title = draft.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        expense.title = title.isEmpty ? String(localized: "Expense") : title
+        expense.totalMinor = draft.total.minor
+        expense.payerID = draft.payerID
+        expense.participantIDs = storedParticipants(draft.participantIDs, in: hangout)
+        try touch(hangout)
+        return expense
+    }
+
+    func delete(_ expense: Expense) throws {
+        let hangout = expense.hangout
+        context.delete(expense)
+        if let hangout { try touch(hangout) } else { try context.save() }
+    }
+
+    // MARK: Calculating and settling
+
+    func calculate(_ hangout: Hangout) -> Result<HangoutResult, SplitError> {
+        let input = SplitInputMapper.input(for: hangout)
+        return Result { () throws(SplitError) in try SplitEngine.calculate(input, style: style(of: hangout)) }
+    }
+
+    func status(for hangout: Hangout) -> HangoutStatus {
+        let total = Money(minor: hangout.totalMinor)
+        let hasExpenses = !(hangout.expenses ?? []).isEmpty
+        guard case .success(let result) = calculate(hangout) else {
+            return HangoutStatus(total: total, owing: 0, paid: 0, hasExpenses: hasExpenses, hasError: true)
+        }
+        let stillOwing = Set(result.transfers.map(\.from))
+        let paidSomething = Set((hangout.payments ?? []).filter { $0.kind == .settlement }.map { MemberID($0.fromID) })
+        let owing = stillOwing.union(paidSomething)
+        return HangoutStatus(
+            total: total,
+            owing: owing.count,
+            paid: owing.subtracting(stillOwing).count,
+            hasExpenses: hasExpenses,
+            hasError: false
+        )
+    }
+
+    /// Records that a transfer was paid in full.
+    func checkOff(_ transfer: Transfer, in hangout: Hangout) throws {
+        let payment = Payment(
+            fromID: transfer.from.rawValue,
+            toID: transfer.to.rawValue,
+            amountMinor: transfer.amount.minor
+        )
+        payment.hangout = hangout
+        context.insert(payment)
+        try touch(hangout)
+    }
+
+    /// Unchecks: removes the payment, so the amount is owed again.
+    func undo(_ payment: Payment) throws {
+        let hangout = payment.hangout
+        context.delete(payment)
+        if let hangout { try touch(hangout) } else { try context.save() }
+    }
+
+    // MARK: Helpers
+
+    private func expenseInput(_ draft: ExpenseDraft, in hangout: Hangout) -> ExpenseInput {
+        let saved = (hangout.expenses ?? []).first { $0.id == draft.id }
+        return ExpenseInput(
+            id: ExpenseID(draft.id),
+            total: draft.total,
+            payer: MemberID(draft.payerID),
+            participants: Set(storedParticipants(draft.participantIDs, in: hangout).map(MemberID.init)),
+            rules: (saved?.rules ?? []).compactMap(SplitInputMapper.rule)
+        )
+    }
+
+    /// Everyone selected is stored as an empty list ("everyone").
+    private func storedParticipants(_ ids: Set<UUID>, in hangout: Hangout) -> [UUID] {
+        let members = hangout.memberIDs
+        return Set(members) == ids ? [] : members.filter(ids.contains)
+    }
+
+    private func style(of hangout: Hangout) -> SettlementStyle {
+        hangout.settlementStyle == "direct" ? .direct : .simplified
+    }
+
+    private func touch(_ hangout: Hangout) throws {
+        hangout.updatedAt = .now
+        try context.save()
+    }
+}
