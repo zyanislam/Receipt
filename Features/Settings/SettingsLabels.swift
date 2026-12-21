@@ -19,6 +19,14 @@ extension SettleUpStyle {
         }
     }
 
+    /// One word, for the switch on Settle up.
+    var shortLabel: String {
+        switch self {
+        case .simplified: String(localized: "Fewest")
+        case .direct: String(localized: "Direct")
+        }
+    }
+
     var explanation: String {
         switch self {
         case .simplified: String(localized: "Balances are netted so as few payments as possible are needed.")

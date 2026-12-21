@@ -72,6 +72,24 @@ struct TrackingTests {
         #expect(hangouts.status(for: dinner).mine == .zero)
     }
 
+    @Test func settleUpStyleSwitchesOnTheSettleScreen() throws {
+        let dinner = try hangout("Dinner", [me, ana, rafi], total: 900)
+        try hangouts.save(ExpenseDraft(id: UUID(), title: "Dessert", total: money(300), payerID: ana.id,
+                                       participantIDs: [ana.id, rafi.id], memberRules: [:]), in: dinner)
+        #expect(try hangouts.calculate(dinner).get().transfers.count == 2, "fewest: Ana and Rafi each pay you")
+
+        try hangouts.setSettleUpStyle(.direct, of: dinner)
+        #expect(dinner.settlementStyle == "direct")
+        let direct = try hangouts.calculate(dinner).get().transfers
+        #expect(direct.count == 3)
+        #expect(direct.contains(Transfer(from: MemberID(rafi.id), to: MemberID(ana.id), amount: money(150))))
+
+        try hangouts.record(PaymentDraft(from: rafi.id, to: ana.id, amount: money(150)), in: dinner)
+        try hangouts.setSettleUpStyle(.simplified, of: dinner)
+        #expect(dinner.payments?.count == 1, "switching keeps recorded payments")
+        #expect(hangouts.status(for: dinner).mine == money(600))
+    }
+
     @Test func badPaymentsAreRejected() throws {
         let dinner = try hangout("Dinner", [me, ana], total: 100)
         #expect(throws: ServiceError.invalidAmount) {

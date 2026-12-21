@@ -73,6 +73,9 @@ enum Theme {
         static let avatar: CGFloat = 30
         static let selectionMark: CGFloat = 30
         static let button: CGFloat = 54
+        /// A small choice chip; its tap area is still `tapTarget`.
+        static let chip: CGFloat = 32
+        static let tapTarget: CGFloat = 44
         static let progressCell: CGFloat = 12
         static let progressCells = 20
     }

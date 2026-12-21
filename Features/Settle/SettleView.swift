@@ -31,6 +31,9 @@ struct SettleView: View {
                 if !(result.transfers.isEmpty && payments.isEmpty) {
                     progressHeader(SettleProgress(result: result, payments: payments), formatter: formatter)
                 }
+                if !result.transfers.isEmpty {
+                    styleChoice
+                }
                 if result.transfers.isEmpty {
                     ContentUnavailableView(
                         "Everyone's square",
@@ -97,6 +100,23 @@ struct SettleView: View {
             PaymentSheet(hangout: hangout, transfer: target.transfer, kind: target.kind)
         }
         .errorAlert($error)
+    }
+
+    private var styleChoice: some View {
+        let style = Binding<SettleUpStyle> {
+            SettleUpStyle(rawValue: hangout.settlementStyle) ?? .simplified
+        } set: { newValue in
+            do { try services.hangouts.setSettleUpStyle(newValue, of: hangout) } catch { self.error = error }
+        }
+        return VStack(alignment: .leading, spacing: Theme.Space.xs) {
+            ReceiptChoice(title: String(localized: "Style"), options: SettleUpStyle.allCases,
+                          selection: style) { $0.shortLabel }
+            Text(style.wrappedValue.explanation)
+                .font(Theme.Font.caption)
+                .foregroundStyle(Theme.Color.textSecondary)
+        }
+        .animation(.default, value: hangout.settlementStyle)
+        .receiptRow()
     }
 
     private func progressHeader(_ progress: SettleProgress, formatter: MoneyFormatter) -> some View {

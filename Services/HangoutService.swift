@@ -115,6 +115,13 @@ final class HangoutService {
         try touch(hangout)
     }
 
+    /// Switches how this hangout settles up. Recorded payments stay; what's left is worked out again.
+    func setSettleUpStyle(_ style: SettleUpStyle, of hangout: Hangout) throws {
+        guard hangout.settlementStyle != style.rawValue else { return }
+        hangout.settlementStyle = style.rawValue
+        try touch(hangout)
+    }
+
     func canChangeCurrency(of hangout: Hangout) -> Bool {
         (hangout.expenses ?? []).isEmpty && (hangout.payments ?? []).isEmpty
     }

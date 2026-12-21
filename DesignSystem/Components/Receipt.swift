@@ -74,6 +74,49 @@ struct ReceiptCaption: View {
     }
 }
 
+/// "STYLE [FEWEST] [DIRECT]": a short row of choices, the chosen one inked in.
+struct ReceiptChoice<Value: Hashable>: View {
+    let title: String
+    let options: [Value]
+    @Binding var selection: Value
+    let label: (Value) -> String
+
+    var body: some View {
+        HStack(spacing: Theme.Space.s + 2) {
+            ReceiptCaption(title)
+            ForEach(options, id: \.self) { option in
+                let isOn = option == selection
+                Button { selection = option } label: {
+                    Text(label(option))
+                        .font(Theme.Font.label)
+                        .tracking(Theme.Tracking.label)
+                        .textCase(.uppercase)
+                        .lineLimit(1)
+                        .padding(.horizontal, Theme.Space.s + 2)
+                        .frame(minHeight: Theme.Size.chip)
+                        .foregroundStyle(isOn ? Theme.Color.buttonText : Theme.Color.textPrimary)
+                        .background {
+                            RoundedRectangle(cornerRadius: Theme.Radius.chip)
+                                .fill(isOn ? Theme.Color.buttonFill : Theme.Color.background)
+                        }
+                        .overlay {
+                            RoundedRectangle(cornerRadius: Theme.Radius.chip)
+                                .strokeBorder(isOn ? Theme.Color.textPrimary : Theme.Color.separator,
+                                              lineWidth: Theme.Stroke.button)
+                        }
+                        .frame(minHeight: Theme.Size.tapTarget)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(isOn ? .isSelected : [])
+            }
+            Spacer(minLength: 0)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(title)
+    }
+}
+
 /// Progress as a row of cells, like a till's paper meter.
 struct ReceiptProgress: View {
     /// 0...1
