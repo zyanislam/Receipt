@@ -1,0 +1,188 @@
+# Split Engine Spec
+
+The rules behind every number Kitty shows. This file is the source of truth for the `SplitKit` package: every worked example below becomes a unit test.
+
+## 1. Money
+
+- All amounts are **integers in minor units** (cents, paisa): `Int64`. Never `Double`.
+- Input is parsed with `Decimal` and converted once, at the edge.
+- A hangout has one currency (ISO 4217 code) and its minor-unit exponent (2 for most, 0 for JPY).
+- **Rounding unit `u`** (in minor units): `1` (0.01), `100` (1), `500` (5), `1000` (10). Set per hangout, default from settings.
+
+> Examples below use whole numbers for readability. Assume `u = 1` (0.01) unless stated.
+
+## 2. Inputs
+
+```
+Hangout
+  members: [Member]            ordered (order = tie-break order)
+  hangoutRules: [Rule]         scope = whole hangout
+  expenses: [Expense]
+  payments: [Payment]
+
+Expense
+  total: Money                 final amount paid, tax/tip included
+  payer: MemberID
+  participants: Set<MemberID>  who shares this expense (default: all members)
+  rules: [Rule]                scope = this expense only
+```
+
+### Rule kinds
+
+| Kind | Fields | Scope |
+|---|---|---|
+| `excluded` | member | expense or hangout |
+| `fixed` | member, amount | expense |
+| `fixedForHangout` | member, amount | hangout |
+| `extra` | member, title, amount | expense |
+| `weight` | member, weight (hundredths: `150` = 1.5×) | expense or hangout |
+| `coveredBy` | member, coverer, trackIOU: Bool | expense or hangout |
+
+Hangout-scope `excluded`, `weight` and `coveredBy` apply to every expense unless the expense has its own rule for that member (the expense rule wins).
+
+## 3. Algorithm — one expense
+
+Let `T` be the expense total.
+
+1. **Participants.** `P = participants − excluded`. Keep member order.
+2. **Extras.** `E = Σ extra amounts`. An extra may belong to any member in `participants`, even an excluded one ("not sharing, but had a coffee").
+3. **Fixed.** `F = Σ fixed amounts`. A fixed member's share is *exactly* their fixed amount: they cannot also have extras or a weight (the UI hides them; the engine rejects them).
+4. **Remainder.** `R = T − E − F`. `Pool = P − fixed members`.
+   - `R < 0` → error `overAllocated(by: −R)`.
+   - `R > 0` and `Pool` empty → error `nothingLeftToSplit(R)`.
+   - `R = 0` and `Pool` not empty → pool members get 0 (warning `poolGetsNothing`).
+5. **Weighted split** of `R` over `Pool` with weights (default `100`), see §5.
+6. **Share** of each member = split part + their extras, or their fixed amount. Members not in `participants` and excluded members without extras get 0.
+7. **Responsibility.** For every `coveredBy` rule, follow the chain to the root coverer and move the covered member's share onto them. Covered member's responsibility = 0.
+
+**Invariant (tested on every run):** `Σ shares = T` and `Σ responsibility = T`.
+
+## 4. Algorithm — whole hangout
+
+1. Run §3 for every expense.
+2. **Totals.** `S[m] = Σ shares` per member (before coverage).
+3. **Fixed for hangout.** For each member `f` with `fixedForHangout(F_f)`:
+   - `delta += S[f] − F_f`, then `S[f] = F_f`.
+   - Eligible: members not fixed-for-hangout, not excluded at hangout scope, with `S[m] > 0`.
+   - Spread `delta` over eligible members **proportionally to `S[m]`** (§5 with weights = `S[m]`). If every expense was an equal split, that's the same as an equal spread.
+   - `delta` may be negative (she gives *more* than her share, so others pay less). If anyone would go below 0 → error `adjustmentTooLarge`.
+   - No eligible members and `delta ≠ 0` → error `nothingLeftToSplit`.
+4. **Coverage** (§3 step 7) applied to the adjusted totals, per scope.
+5. **Settlement** (§6).
+
+## 5. Weighted split and rounding
+
+`split(R, pool, weights, u, payer)`:
+
+1. `units = R / u` (integer division), `residue = R − units·u`.
+2. `W = Σ weights`. For each member: `exact = units · w / W`. Give each `floor(exact)` units.
+3. Hand out the units left over, one each, to the largest fractional parts. **Ties:** payer first, then member order.
+4. Multiply by `u`. Add `residue` (always `< u`) to the payer if they're in the pool, otherwise to the first pool member.
+
+So with rounding on, **everyone except the payer gets a round number, and the payer takes up the difference.** The result is deterministic: same input, same output, every time.
+
+## 6. Settlement
+
+1. **Net balance** per member: `net = paid − responsible` (positive = is owed money).
+   `paid` = Σ totals of expenses they paid.
+2. **Apply payments.** Payment `from → to, amount`: `net[from] += amount`, `net[to] −= amount`.
+3. **Transfers (Simplified, default).** Repeatedly match the largest debtor with the largest creditor and transfer `min(|debt|, credit)`. Ties by member order. This gives at most `n − 1` transfers.
+4. **Transfers (Direct, option).** Sum `responsible → payer` per pair across expenses, cancel opposite directions, subtract payments between the pair.
+5. **Status.** Member settled when `net == 0`. Hangout settled when all are.
+
+Because balances are always recomputed from expenses and **recorded payments** (never from a stored "paid" checkbox), editing an expense after people paid just changes what's left: "paid 400, owes 30 more" or "overpaid 20".
+
+**Check off** = record a payment equal to that member's current outstanding transfer(s). **Uncheck** = delete those payments.
+
+### Coverage IOUs
+If `coveredBy.trackIOU` is on, the engine also outputs a private IOU `covered → coverer` for the covered amount. IOUs live outside the hangout settlement (they're between two friends) but can be checked off the same way.
+
+## 7. Explanation lines
+
+Every member's amount comes with lines the UI shows in the Breakdown view:
+
+```
+equalShare(amount, among: n)        "Equal share of Dinner (÷4)"     300
+weightedShare(amount, weight)       "Pizza at 2×"                    500
+fixed(amount)                       "Fixed amount"                   600
+extra(title, amount)                "Cocktail"                       200
+rounding(amount)                    "Rounding"                        +1
+hangoutAdjustment(for: member, amt) "Ana's fixed total"              +50
+covering(member, amount)            "Covering Sam"                  +400
+coveredBy(member)                   "Covered by Rafi"                  —
+```
+
+## 8. Validation
+
+**Errors** (block saving the expense): `overAllocated`, `nothingLeftToSplit`, `adjustmentTooLarge`, `coverageCycle`, `fixedWithExtraOrWeight`, `unknownMember`, `negativeAmount`, `payerNotMember`.
+
+**Warnings** (allowed, shown): `poolGetsNothing`, `coveringExcludedMember`, `payerNotSharing` (fine: "I paid but didn't eat"), `zeroWeight`.
+
+## 9. Worked examples (→ tests)
+
+Members in order: **Me, Ana, Rafi, Sam, Tia**. Me paid unless stated.
+
+### E1 — Equal
+Dinner 1200, Me/Ana/Rafi/Sam. → **300 each.**
+
+### E2 — "I'll give more"
+Dinner 1200, 4 people, Me fixed 600.
+`R = 1200 − 600 = 600`, pool Ana/Rafi/Sam → **Me 600, others 200 each.**
+
+### E3 — In the group but not sharing
+Dinner 1200, 4 people, Sam excluded. → **Me/Ana/Rafi 400, Sam 0.**
+
+### E4 — Different amount
+Dinner 1200, 4 people, Ana fixed 150 (just coffee).
+`R = 1050`, pool Me/Rafi/Sam → **Ana 150, others 350 each.**
+
+### E5 — Someone pays for someone
+Dinner 1200, 4 people, Sam covered by Rafi.
+Shares 300 each. Responsibility: **Me 300, Ana 300, Rafi 600 (Rafi 300 + Sam 300), Sam 0 — "Covered by Rafi".**
+With IOU on: Sam → Rafi 300.
+
+### E6 — Everything at once
+Dinner 2000, all 5. Me fixed 600, Tia excluded, Ana extra "Cocktail" 200, Sam covered by Rafi.
+- `E = 200`, `F = 600`, `R = 2000 − 200 − 600 = 1200`, pool Ana/Rafi/Sam → 400 each.
+- Shares: Me 600, Ana 400 + 200 = 600, Rafi 400, Sam 400, Tia 0. Σ = 2000 ✓
+- Responsibility: Me 600, Ana 600, **Rafi 800**, Sam 0, Tia 0.
+- Settlement: Ana → Me 600, Rafi → Me 800.
+
+### E7 — Weights
+Pizza 1000, Me 1×, Ana 1×, Rafi 2×. → **Me 250, Ana 250, Rafi 500.**
+
+### E8 — Rounding
+1000.00 among Me/Ana/Rafi, `u = 1` (0.01): 100000 / 3 = 33333 r1, tie → payer.
+→ **Me 333.34, Ana 333.33, Rafi 333.33.**
+Same with `u = 1000` (10): 100 units / 3 = 33 r1 → **Me 340, Ana 330, Rafi 330.**
+1005 with `u = 1000`: units 100, residue 5 → **Me 345, Ana 330, Rafi 330.**
+
+### E9 — Fixed for the whole night
+Dinner 1200 (4 equal, 300 each), Cab 400 (4 equal, 100 each) → 400 each, total 1600.
+- Ana `fixedForHangout(250)`: `delta = 150` spread over Me/Rafi/Sam (equal totals) → **Ana 250, others 450.** Σ = 1600 ✓
+- Ana `fixedForHangout(700)`: `delta = −300` → **Ana 700, others 300.** Σ = 1600 ✓
+
+### E10 — Two payers, simplified
+Dinner 1200 paid by Me, Cab 400 paid by Ana, all 4 equal on both. Everyone is responsible for 400.
+- Net: Me +800, Ana 0, Rafi −400, Sam −400.
+- Transfers: **Rafi → Me 400, Sam → Me 400.** (Ana's cab and dinner cancel out.)
+
+### E11 — Edit after someone paid
+From E10, Rafi pays 400 (checked off). Then Dinner is edited to 1320 → 330 each, everyone responsible for 430.
+- Net before payments: Me +890, Ana −30, Rafi −430, Sam −430. After Rafi's 400: Me +490, Rafi −30.
+- Transfers: **Sam → Me 430, Ana → Me 30, Rafi → Me 30** (Rafi shows "paid 400, owes 30 more"). Σ = 490 ✓
+
+### E12 — Coverage chain and cycle
+A covers B, B covers C → A is responsible for A + B + C. A covers B and B covers A → error `coverageCycle`.
+
+### E13 — Errors
+- Dinner 1000, Ana fixed 600, Rafi fixed 500 → `overAllocated(by: 100)`.
+- Dinner 1000, Me/Ana, both fixed 400 → `R = 200`, pool empty → `nothingLeftToSplit(200)`.
+
+## 10. Property tests
+
+For random valid inputs:
+- `Σ shares == T` per expense, `Σ responsibility == Σ totals` per hangout.
+- `Σ net == 0` after payments.
+- Without rounding, any two pool members with equal weight differ by at most 1 minor unit.
+- Same input → same output (no dictionary-order or set-order dependence).

@@ -1,0 +1,64 @@
+# Roadmap
+
+Each milestone ends with something that works on a phone.
+
+## M0 — Setup
+- [ ] Xcode project `Kitty` (SwiftUI, iOS 18, Swift 6 strict concurrency)
+- [ ] Local package `Packages/SplitKit` with a test target
+- [ ] Folder layout from ARCHITECTURE §3, placeholder `Tokens.swift`
+- [ ] SwiftData `VersionedSchema` v1 with the models in DATA_MODEL.md
+
+## M1 — Split engine (no UI)
+- [ ] `Money`, parsing/formatting helpers
+- [ ] Weighted split + rounding (SPLIT_RULES §5), E7 and E8
+- [ ] Expense splitter: equal, excluded, fixed, extra (E1–E4), validation (E13)
+- [ ] Coverage + chains/cycles (E5, E12), combined case E6
+- [ ] Hangout totals + fixed-for-hangout (E9)
+- [ ] Settlement simplified + direct, payments, edit-after-payment (E10, E11)
+- [ ] Explanation lines, property tests
+
+**Done when:** every worked example passes and property tests are green.
+
+## M2 — The basic loop
+- [ ] People: add, edit, archive; "Me" created on first launch
+- [ ] New hangout: title, date, pick people
+- [ ] Add expense: amount, title, payer, participants (equal split only)
+- [ ] Hangout detail: per-person totals
+- [ ] Settle: transfers, check off / uncheck
+
+**Done when:** you can use it at a real hangout with an equal split.
+
+## M3 — Exceptions
+- [ ] Member rule sheet: fixed, excluded, weight, extra items, covered by
+- [ ] Hangout-scope rules (excluded all night, covered all night, fixed for the night)
+- [ ] Live preview + inline validation errors in the expense editor
+- [ ] Breakdown view (explanation lines)
+- [ ] Amount calculator: subtotal + tax % + tip %
+
+## M4 — Memory and tracking
+- [ ] Home list: Open / Settled, "3 of 5 paid"
+- [ ] Partial payments, payment method + note
+- [ ] Coverage IOUs
+- [ ] People tab: outstanding per person across hangouts, history
+- [ ] Friend groups
+- [ ] Search and filter (unpaid only)
+
+## M5 — Sharing and settings
+- [ ] Share text summary (whole hangout / per person)
+- [ ] Settings: currency, rounding unit, settlement style, payment instructions
+- [ ] Export data (JSON/CSV)
+
+## M6 — Your design
+- [ ] Apply your visual design to `DesignSystem` (tokens + components)
+- [ ] App icon, launch screen, empty states, haptics, animations
+- [ ] Accessibility pass: Dynamic Type, VoiceOver labels on amounts, contrast
+- [ ] Share as image card
+
+## Later
+- iCloud sync across your devices
+- Receipt scanning → extra items
+- Multiple payers on one expense
+- Home Screen widget ("You're owed 2,400")
+- Reminders to nudge unpaid friends
+- Face ID lock
+- Per-hangout currency conversion

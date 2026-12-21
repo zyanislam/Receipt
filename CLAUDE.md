@@ -1,0 +1,17 @@
+# CLAUDE.md
+
+iOS app (SwiftUI + SwiftData) for splitting hangout costs. Read `docs/` before changing behaviour.
+
+## Rules
+- All money is `Int64` minor units (`Money`). Never `Double`. Parse input with `Decimal`.
+- All split/settlement maths lives in `Packages/SplitKit` (Foundation only). `docs/SPLIT_RULES.md` is the spec; change the spec and its worked-example tests together.
+- Store facts only (expenses, rules, payments). Never persist computed shares, balances or "paid" flags.
+- Views use `DesignSystem` tokens/components only: no hard-coded colours, fonts or spacing.
+- Views go through Services, not `ModelContext`.
+- SwiftData models stay CloudKit-compatible: optional/defaulted attributes, no `.unique`, optional relationships.
+- Archive people, don't delete them.
+- Commits: no AI co-author or attribution lines.
+
+## Commands
+- Engine tests: `swift test --package-path Packages/SplitKit`
+- App tests: `xcodebuild test -scheme Kitty -destination 'platform=iOS Simulator,name=iPhone 17'`

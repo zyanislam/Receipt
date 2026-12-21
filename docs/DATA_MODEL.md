@@ -1,0 +1,93 @@
+# Data Model
+
+SwiftData models. Only facts are stored; shares, balances and transfers are computed (see [ARCHITECTURE.md](ARCHITECTURE.md) §2).
+
+```
+Person ──< Membership >── Hangout ──< Expense ──< RuleRecord (scope: expense)
+  │                          │  └──< RuleRecord (scope: hangout)
+  │                          └──< Payment
+  └──< GroupMembership >── FriendGroup
+```
+
+## Person
+| Field | Type | Notes |
+|---|---|---|
+| id | UUID | |
+| name | String | |
+| emoji / colorSeed | String? / Int | Avatar without photos |
+| isMe | Bool | Exactly one |
+| isArchived | Bool | Hidden from pickers, kept for history |
+| createdAt | Date | |
+
+## FriendGroup
+| Field | Type | Notes |
+|---|---|---|
+| id, name | UUID, String | "Uni gang" |
+| members | [GroupMembership] | Ordered |
+
+## Hangout
+| Field | Type | Notes |
+|---|---|---|
+| id | UUID | |
+| title | String | Default "Hangout · 21 Dec" |
+| date | Date | |
+| currencyCode | String | ISO 4217 |
+| roundingUnitMinor | Int64 | See SPLIT_RULES §1 |
+| settlementStyle | String | `simplified` / `direct` |
+| note | String? | |
+| memberships | [Membership] | Ordered: order is the engine's tie-break order |
+| expenses | [Expense] | |
+| rules | [RuleRecord] | Hangout scope |
+| payments | [Payment] | |
+| isArchived | Bool | |
+| createdAt / updatedAt | Date | `updatedAt` also used as a cache key |
+
+## Membership
+| Field | Type | Notes |
+|---|---|---|
+| person | Person | |
+| hangout | Hangout | |
+| sortIndex | Int | |
+
+## Expense
+| Field | Type | Notes |
+|---|---|---|
+| id | UUID | |
+| title | String | "Dinner" |
+| totalMinor | Int64 | Final amount, tax/tip included |
+| subtotalMinor / taxPercent / tipPercent | Int64? / Decimal? | Only to remember the calculator inputs |
+| payer | Person | Default: Me |
+| participantIDs | [UUID] | Members sharing it. Empty = everyone |
+| rules | [RuleRecord] | Expense scope |
+| sortIndex, createdAt | Int, Date | |
+
+## RuleRecord
+Flat so it's easy to query and migrate. Mapped to `SplitKit.Rule`.
+
+| Field | Type | Used by |
+|---|---|---|
+| id | UUID | |
+| kind | String | `excluded`, `fixed`, `fixedForHangout`, `extra`, `weight`, `coveredBy` |
+| scope | String | `hangout` / `expense` |
+| memberID | UUID | all |
+| amountMinor | Int64? | fixed, fixedForHangout, extra |
+| title | String? | extra |
+| weightHundredths | Int? | weight |
+| covererID | UUID? | coveredBy |
+| trackIOU | Bool | coveredBy |
+
+## Payment
+| Field | Type | Notes |
+|---|---|---|
+| id | UUID | |
+| fromID / toID | UUID | Members |
+| amountMinor | Int64 | |
+| kind | String | `settlement` / `iou` |
+| method | String? | Cash, bKash, bank… (free text) |
+| paidAt | Date | |
+| note | String? | |
+
+"Checked off" is not a stored flag. A member counts as paid when payments bring their computed balance to zero.
+
+## Settings (UserDefaults / @AppStorage)
+`defaultCurrencyCode`, `defaultRoundingUnitMinor`, `defaultSettlementStyle`, `paymentInstructions` (appended to share text).
