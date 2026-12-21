@@ -7,10 +7,12 @@ import SwiftData
 final class AppServices {
     let people: PeopleService
     let hangouts: HangoutService
+    let ledger: LedgerService
 
     init(context: ModelContext) {
         people = PeopleService(context: context)
         hangouts = HangoutService(context: context)
+        ledger = LedgerService(context: context, hangouts: hangouts)
         _ = try? people.ensureMe()
     }
 

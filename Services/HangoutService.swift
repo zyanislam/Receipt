@@ -16,6 +16,17 @@ struct ExpenseDraft {
     var calculator: BillCalculator.Inputs?
 }
 
+/// A payment as the payment sheet holds it.
+struct PaymentDraft {
+    var from: UUID
+    var to: UUID
+    var amount: Money
+    var kind: Payment.Kind = .settlement
+    var method = ""
+    var note = ""
+    var paidAt = Date.now
+}
+
 /// One line for the hangouts list.
 struct HangoutStatus {
     var total: Money
@@ -239,16 +250,40 @@ final class HangoutService {
         )
     }
 
-    /// Records that a transfer was paid in full.
-    func checkOff(_ transfer: Transfer, in hangout: Hangout) throws {
-        let payment = Payment(
-            fromID: transfer.from.rawValue,
-            toID: transfer.to.rawValue,
-            amountMinor: transfer.amount.minor
-        )
+    /// Records that a transfer was paid in full. `kind: .iou` checks off a coverage IOU.
+    func checkOff(_ transfer: Transfer, kind: Payment.Kind = .settlement, in hangout: Hangout) throws {
+        try record(PaymentDraft(from: transfer.from.rawValue, to: transfer.to.rawValue, amount: transfer.amount, kind: kind),
+                   in: hangout)
+    }
+
+    /// Records a payment, full or partial. More than is owed is allowed: it shows as owed back.
+    @discardableResult
+    func record(_ draft: PaymentDraft, in hangout: Hangout) throws -> Payment {
+        guard draft.amount.isPositive else { throw ServiceError.invalidAmount }
+        let members = Set(hangout.memberIDs)
+        guard draft.from != draft.to, members.contains(draft.from), members.contains(draft.to) else {
+            throw ServiceError.invalidPayment
+        }
+        let payment = Payment(fromID: draft.from, toID: draft.to, amountMinor: draft.amount.minor, kind: draft.kind)
+        let method = draft.method.trimmingCharacters(in: .whitespacesAndNewlines)
+        let note = draft.note.trimmingCharacters(in: .whitespacesAndNewlines)
+        payment.method = method.isEmpty ? nil : method
+        payment.note = note.isEmpty ? nil : note
+        payment.paidAt = draft.paidAt
         payment.hangout = hangout
         context.insert(payment)
         try touch(hangout)
+        return payment
+    }
+
+    /// Payment methods used before, most recent first, then the usual ones.
+    func paymentMethods(limit: Int = 5) -> [String] {
+        var descriptor = FetchDescriptor<Payment>(sortBy: [SortDescriptor(\.paidAt, order: .reverse)])
+        descriptor.fetchLimit = 200
+        let used = ((try? context.fetch(descriptor)) ?? []).compactMap(\.method)
+        let defaults = [String(localized: "Cash"), String(localized: "Bank transfer")]
+        var seen: Set<String> = []
+        return (used + defaults).filter { seen.insert($0.lowercased()).inserted }.prefix(limit).map { $0 }
     }
 
     /// Unchecks: removes the payment, so the amount is owed again.

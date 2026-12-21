@@ -47,6 +47,31 @@ final class PeopleService {
         try context.save()
     }
 
+    // MARK: Groups
+
+    /// Saves a group with these people, in this order. Pass an existing group to edit it.
+    @discardableResult
+    func saveGroup(_ group: FriendGroup?, name: String, people: [Person]) throws -> FriendGroup {
+        let name = try cleaned(name)
+        let group = group ?? {
+            let new = FriendGroup(name: name)
+            context.insert(new)
+            return new
+        }()
+        group.name = name
+        for membership in group.memberships ?? [] { context.delete(membership) }
+        for (index, person) in people.enumerated() {
+            context.insert(GroupMembership(person: person, group: group, sortIndex: index))
+        }
+        try context.save()
+        return group
+    }
+
+    func deleteGroup(_ group: FriendGroup) throws {
+        context.delete(group)
+        try context.save()
+    }
+
     private func cleaned(_ name: String) throws -> String {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { throw ServiceError.emptyName }

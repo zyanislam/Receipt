@@ -10,14 +10,20 @@ struct HangoutsView: View {
     @State private var showingNew = false
     @State private var pendingDelete: Hangout?
     @State private var error: Error?
+    @State private var query = ""
+    @AppStorage("hangouts.unpaidOnly") private var unpaidOnly = false
 
     var body: some View {
         NavigationStack(path: $path) {
             content
                 .navigationTitle("Hangouts")
+                .searchable(text: $query, prompt: "Hangouts or people")
                 .toolbar {
                     ToolbarItem(placement: .primaryAction) {
                         Button("New hangout", systemImage: "plus") { showingNew = true }
+                    }
+                    ToolbarItem(placement: .secondaryAction) {
+                        Toggle("Unpaid only", systemImage: "line.3.horizontal.decrease", isOn: $unpaidOnly)
                     }
                 }
                 .navigationDestination(for: Hangout.self) { HangoutDetailView(hangout: $0) }
@@ -52,10 +58,20 @@ struct HangoutsView: View {
                     .buttonStyle(.borderedProminent)
             }
         } else {
-            let rows = hangouts.map { ($0, services.hangouts.status(for: $0)) }
+            let rows = hangouts
+                .filter { HangoutSearch.matches($0, query: query) }
+                .map { ($0, services.hangouts.status(for: $0)) }
             let open = rows.filter { !$0.1.isSettled }
-            let settled = rows.filter { $0.1.isSettled }
+            let settled = unpaidOnly ? [] : rows.filter { $0.1.isSettled }
             List {
+                if open.isEmpty && settled.isEmpty {
+                    if query.isEmpty {
+                        ContentUnavailableView("All settled", systemImage: "checkmark.seal",
+                                               description: Text("Nobody owes anything right now."))
+                    } else {
+                        ContentUnavailableView.search(text: query)
+                    }
+                }
                 if !open.isEmpty {
                     Section("Open") { ForEach(open, id: \.0.id) { row($0.0, $0.1) } }
                 }

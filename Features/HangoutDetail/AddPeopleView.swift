@@ -17,6 +17,8 @@ struct AddPeopleView: View {
     var body: some View {
         NavigationStack {
             Form {
+                GroupPicker(excluding: Set(hangout.memberIDs)) { selected.formUnion($0.map(\.id)) }
+
                 Section {
                     ForEach(available) { person in
                         SelectableRow(isOn: selected.contains(person.id)) {

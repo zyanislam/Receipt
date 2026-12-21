@@ -4,31 +4,56 @@ import SwiftUI
 struct PeopleView: View {
     @Environment(AppServices.self) private var services
     @Query(sort: \Person.name) private var people: [Person]
+    @Query(sort: \FriendGroup.name) private var groups: [FriendGroup]
+    /// Recalculate balances when any hangout changes.
+    @Query private var hangouts: [Hangout]
 
-    @State private var editor: NameEditor?
+    @State private var addingPerson = false
+    @State private var renamingMe = false
     @State private var name = ""
+    @State private var editingGroup: GroupTarget?
     @State private var error: Error?
 
-    /// Adding someone new, or renaming someone.
-    enum NameEditor: Identifiable {
-        case add
-        case rename(Person)
+    enum GroupTarget: Identifiable {
+        case new
+        case edit(FriendGroup)
 
         var id: String {
             switch self {
-            case .add: "add"
-            case .rename(let person): person.id.uuidString
+            case .new: "new"
+            case .edit(let group): group.id.uuidString
             }
         }
     }
 
     var body: some View {
+        let ledger = services.ledger.ledger()
         NavigationStack {
             List {
+                if !ledger.owedToMe.isZero || !ledger.iOwe.isZero {
+                    Section {
+                        if !ledger.owedToMe.isZero {
+                            LabeledContent("You're owed") {
+                                Text(ledger.owedToMe.formatted()).font(Theme.Font.amount).foregroundStyle(Theme.Color.positive)
+                            }
+                        }
+                        if !ledger.iOwe.isZero {
+                            LabeledContent("You owe") {
+                                Text(ledger.iOwe.formatted()).font(Theme.Font.amount).foregroundStyle(Theme.Color.negative)
+                            }
+                        }
+                    }
+                }
+
                 if let me = people.first(where: \.isMe) {
                     Section {
-                        Button { startEditing(.rename(me)) } label: { PersonLabel(person: me, detail: me.name) }
-                            .buttonStyle(.plain)
+                        Button {
+                            name = me.name
+                            renamingMe = true
+                        } label: {
+                            PersonLabel(person: me, detail: me.name)
+                        }
+                        .buttonStyle(.plain)
                     }
                 }
 
@@ -38,26 +63,54 @@ struct PeopleView: View {
                             .foregroundStyle(Theme.Color.textSecondary)
                     }
                     ForEach(friends) { person in
-                        Button { startEditing(.rename(person)) } label: { PersonLabel(person: person) }
-                            .buttonStyle(.plain)
-                            .swipeActions {
-                                Button("Archive", systemImage: "archivebox") {
-                                    do { try services.people.archive(person) } catch { self.error = error }
-                                }
+                        NavigationLink {
+                            PersonDetailView(person: person)
+                        } label: {
+                            PersonLabel(person: person, detail: BalanceText.withMe(ledger.person(person.id).withMe))
+                        }
+                        .swipeActions {
+                            Button("Archive", systemImage: "archivebox") {
+                                do { try services.people.archive(person) } catch { self.error = error }
                             }
+                        }
                     }
+                }
+
+                Section {
+                    ForEach(groups) { group in
+                        Button { editingGroup = .edit(group) } label: {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(group.name).foregroundStyle(Theme.Color.textPrimary)
+                                Text(group.people.map(\.displayName).formatted(.list(type: .and)))
+                                    .font(Theme.Font.caption)
+                                    .foregroundStyle(Theme.Color.textSecondary)
+                                    .lineLimit(1)
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    Button("New group", systemImage: "person.3") { editingGroup = .new }
+                } header: {
+                    Text("Groups")
+                } footer: {
+                    Text("Add a whole group to a hangout in one tap.")
                 }
 
                 if !archived.isEmpty {
                     Section {
                         ForEach(archived) { person in
-                            PersonLabel(person: person)
-                                .swipeActions {
-                                    Button("Restore", systemImage: "arrow.uturn.backward") {
-                                        do { try services.people.restore(person) } catch { self.error = error }
-                                    }
-                                    .tint(Theme.Color.accent)
+                            NavigationLink {
+                                PersonDetailView(person: person)
+                            } label: {
+                                PersonLabel(person: person)
+                            }
+                            .swipeActions {
+                                Button("Restore", systemImage: "arrow.uturn.backward") {
+                                    do { try services.people.restore(person) } catch { self.error = error }
                                 }
+                                .tint(Theme.Color.accent)
+                            }
                         }
                     } header: {
                         Text("Archived")
@@ -69,13 +122,32 @@ struct PeopleView: View {
             .navigationTitle("People")
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
-                    Button("Add person", systemImage: "plus") { startEditing(.add) }
+                    Button("Add person", systemImage: "plus") {
+                        name = ""
+                        addingPerson = true
+                    }
                 }
             }
-            .alert(editorTitle, isPresented: Binding(get: { editor != nil }, set: { if !$0 { editor = nil } })) {
+            .alert("Add person", isPresented: $addingPerson) {
                 TextField("Name", text: $name)
                 Button("Cancel", role: .cancel) {}
-                Button("Save", action: saveName)
+                Button("Add") {
+                    do { try services.people.add(name: name) } catch { self.error = error }
+                }
+            }
+            .alert("Your name", isPresented: $renamingMe) {
+                TextField("Name", text: $name)
+                Button("Cancel", role: .cancel) {}
+                Button("Save") {
+                    guard let me = people.first(where: \.isMe) else { return }
+                    do { try services.people.rename(me, to: name) } catch { self.error = error }
+                }
+            }
+            .sheet(item: $editingGroup) { target in
+                switch target {
+                case .new: GroupEditorView(group: nil)
+                case .edit(let group): GroupEditorView(group: group)
+                }
             }
             .errorAlert($error)
         }
@@ -83,36 +155,17 @@ struct PeopleView: View {
 
     private var friends: [Person] { people.filter { !$0.isMe && !$0.isArchived } }
     private var archived: [Person] { people.filter { !$0.isMe && $0.isArchived } }
-
-    private var editorTitle: String {
-        switch editor {
-        case .rename(let person) where person.isMe: String(localized: "Your name")
-        case .rename: String(localized: "Rename")
-        default: String(localized: "Add person")
-        }
-    }
-
-    private func startEditing(_ mode: NameEditor) {
-        if case .rename(let person) = mode { name = person.name } else { name = "" }
-        editor = mode
-    }
-
-    private func saveName() {
-        do {
-            switch editor {
-            case .rename(let person): try services.people.rename(person, to: name)
-            case .add, nil: try services.people.add(name: name)
-            }
-        } catch {
-            self.error = error
-        }
-    }
 }
 
 #Preview {
-    let (services, container) = AppServices.preview { people, _ in
-        _ = try people.add(name: "Ana")
-        _ = try people.add(name: "Rafi")
+    let (services, container) = AppServices.preview { people, hangouts in
+        let me = try people.ensureMe()
+        let ana = try people.add(name: "Ana")
+        let rafi = try people.add(name: "Rafi")
+        let hangout = try hangouts.create(title: "Dinner", date: .now, people: [me, ana, rafi])
+        try hangouts.save(ExpenseDraft(id: UUID(), title: "Dinner", total: .init(minor: 90_000), payerID: me.id,
+                                       participantIDs: Set(hangout.memberIDs)), in: hangout)
+        try people.saveGroup(nil, name: "Uni gang", people: [ana, rafi])
     }
     PeopleView()
         .environment(services)

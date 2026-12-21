@@ -24,6 +24,8 @@ struct NewHangoutView: View {
                     DatePicker("Date", selection: $date, displayedComponents: .date)
                 }
 
+                GroupPicker { selected.formUnion($0.map(\.id)) }
+
                 Section {
                     ForEach(sortedPeople) { person in
                         SelectableRow(isOn: selected.contains(person.id)) {

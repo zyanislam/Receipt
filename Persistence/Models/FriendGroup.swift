@@ -30,3 +30,13 @@ extension KittySchemaV1 {
         }
     }
 }
+
+extension KittySchemaV1.FriendGroup {
+    /// Members in order, leaving out archived people.
+    var people: [Person] {
+        (memberships ?? [])
+            .sorted { $0.sortIndex < $1.sortIndex }
+            .compactMap(\.person)
+            .filter { !$0.isArchived }
+    }
+}

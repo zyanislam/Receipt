@@ -59,7 +59,7 @@ Rules can be combined, e.g. *I pay fixed 600, Tia is excluded, Ana has an extra 
 - **Partial payments** ("paid 200 of 600 so far") are kept as payment records. The row shows what's left.
 - If an expense is edited after someone paid, balances are recalculated from the **recorded payments**, so nothing breaks. The row shows "paid 450, now owes 30 more" or "overpaid 20".
 - A hangout is **Settled** when every balance is zero (within rounding).
-- **People tab**: each friend shows their total outstanding across *all* hangouts, with a drill-down.
+- **People tab**: each friend shows their total outstanding across *all* hangouts, with a drill-down. Balances are kept per currency and never added across currencies.
 
 ## 6. Who paid
 

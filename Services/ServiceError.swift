@@ -7,6 +7,7 @@ enum ServiceError: LocalizedError, Equatable {
     case invalidAmount
     case noParticipants
     case notEnoughPeople
+    case invalidPayment
     case split(String)
 
     var errorDescription: String? {
@@ -17,6 +18,7 @@ enum ServiceError: LocalizedError, Equatable {
         case .invalidAmount: String(localized: "Enter an amount above zero.")
         case .noParticipants: String(localized: "Pick at least one person to share this.")
         case .notEnoughPeople: String(localized: "A hangout needs at least two people.")
+        case .invalidPayment: String(localized: "A payment needs two different people from this hangout.")
         case .split(let message): message
         }
     }

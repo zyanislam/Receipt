@@ -37,12 +37,12 @@ Each milestone ends with something that works on a phone.
 - [x] Amount calculator: subtotal + tax % + tip %
 
 ## M4 — Memory and tracking
-- [ ] Home list: Open / Settled, "3 of 5 paid"
-- [ ] Partial payments, payment method + note
-- [ ] Coverage IOUs
-- [ ] People tab: outstanding per person across hangouts, history
-- [ ] Friend groups
-- [ ] Search and filter (unpaid only)
+- [x] Home list: Open / Settled, "3 of 5 paid"
+- [x] Partial payments, payment method + note
+- [x] Coverage IOUs
+- [x] People tab: outstanding per person across hangouts, history
+- [x] Friend groups
+- [x] Search and filter (unpaid only)
 
 ## M5 — Sharing and settings
 - [ ] Share text summary (whole hangout / per person)
