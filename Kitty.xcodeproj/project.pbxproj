@@ -76,6 +76,7 @@
 		FAE5A8D14631012FBCC1B043 /* HangoutRuleSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3A00FF001C9BF240E325CB6 /* HangoutRuleSheet.swift */; };
 		FB8BF66A62FE82277D7F5C8C /* PeopleService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1555FAFDB01CAE4BEF5302E8 /* PeopleService.swift */; };
 		FCFF7486A1D55C8FEA9C280E /* BreakdownView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF9BA1A80D42EE4E7E1E954C /* BreakdownView.swift */; };
+		FD8E1AC6D1AC127FF46B95F9 /* KittyMark.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EB47F5DC444C4820D25BE4E /* KittyMark.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -144,11 +145,13 @@
 		854F350E8BA47271FF6F1340 /* MoneyFormatterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoneyFormatterTests.swift; sourceTree = "<group>"; };
 		8663840373D03B84B1CA5A56 /* MemberRulesForm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemberRulesForm.swift; sourceTree = "<group>"; };
 		8C614F5E2A7C400AB0222E12 /* Receipt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Receipt.swift; sourceTree = "<group>"; };
+		8EB47F5DC444C4820D25BE4E /* KittyMark.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KittyMark.swift; sourceTree = "<group>"; };
 		93DCA23A853D884716FA68E3 /* PersonAvatar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersonAvatar.swift; sourceTree = "<group>"; };
 		9ADAD7795DF5701C80300C18 /* AppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettings.swift; sourceTree = "<group>"; };
 		A01F6A2E9E4AC7D1E0D54DC2 /* RuleRecord.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuleRecord.swift; sourceTree = "<group>"; };
 		A568AF6EEE0825048A6A9C1F /* ExportFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExportFile.swift; sourceTree = "<group>"; };
 		A7CC703F79B311462204386B /* Expense.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Expense.swift; sourceTree = "<group>"; };
+		AD5FDC587A6750D569CF2E82 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		AF9BA1A80D42EE4E7E1E954C /* BreakdownView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BreakdownView.swift; sourceTree = "<group>"; };
 		B3A00FF001C9BF240E325CB6 /* HangoutRuleSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HangoutRuleSheet.swift; sourceTree = "<group>"; };
 		BA018754AB0D2C0DDF6766E1 /* ImportService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImportService.swift; sourceTree = "<group>"; };
@@ -231,6 +234,7 @@
 			children = (
 				491ED857B322BE7B057260F3 /* AppEnvironment.swift */,
 				27E5E3FC5FE30BEEA9C1E6CB /* AppServices.swift */,
+				AD5FDC587A6750D569CF2E82 /* Info.plist */,
 				8331E62E36723CC711F15B44 /* KittyApp.swift */,
 				E96ECB95E147CC2CD75A8803 /* RootView.swift */,
 			);
@@ -289,6 +293,7 @@
 			isa = PBXGroup;
 			children = (
 				4ABD1A811D08360AD408C340 /* AmountText.swift */,
+				8EB47F5DC444C4820D25BE4E /* KittyMark.swift */,
 				93DCA23A853D884716FA68E3 /* PersonAvatar.swift */,
 				8C614F5E2A7C400AB0222E12 /* Receipt.swift */,
 				2DAA7D8B2A176E989459C55F /* SelectionMark.swift */,
@@ -590,6 +595,7 @@
 				F8235057A26F93B5FB0D85BD /* HangoutsView.swift in Sources */,
 				C0B8115B1802C7FA0F7D8FA2 /* ImportService.swift in Sources */,
 				BB5165799F7E763C06229863 /* KittyApp.swift in Sources */,
+				FD8E1AC6D1AC127FF46B95F9 /* KittyMark.swift in Sources */,
 				81297ED40FED4482AC6BB99B /* LedgerService.swift in Sources */,
 				28CDAA4BB3C03C6D942ABDAA /* MemberRules.swift in Sources */,
 				E46B9AF2D569700802A90B8B /* MemberRulesForm.swift in Sources */,
@@ -684,9 +690,9 @@
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = App/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Kitty;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -706,9 +712,9 @@
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = App/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Kitty;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",

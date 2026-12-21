@@ -5,6 +5,7 @@ import SwiftUI
 struct KittyApp: App {
     private let modelContainer: ModelContainer
     @State private var services: AppServices
+    @State private var showsSplash = !ProcessInfo.processInfo.arguments.contains("-ui-testing")
 
     init() {
         do {
@@ -20,8 +21,14 @@ struct KittyApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView()
-                .environment(services)
+            ZStack {
+                RootView()
+                if showsSplash {
+                    SplashView { showsSplash = false }
+                        .zIndex(1)
+                }
+            }
+            .environment(services)
         }
         .modelContainer(modelContainer)
     }

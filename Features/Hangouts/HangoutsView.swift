@@ -20,6 +20,7 @@ struct HangoutsView: View {
                 .navigationTitle("Hangouts")
                 .searchable(text: $query, prompt: "Hangouts or people")
                 .toolbar {
+                    KittyMarkToolbarItem()
                     ToolbarItem(placement: .primaryAction) {
                         Toggle("Unpaid only", systemImage: "line.3.horizontal.decrease", isOn: $unpaidOnly)
                     }

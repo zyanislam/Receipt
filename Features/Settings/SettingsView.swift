@@ -73,6 +73,7 @@ struct SettingsView: View {
             }
             .receiptForm()
             .navigationTitle("Settings")
+            .toolbar { KittyMarkToolbarItem() }
             .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
                 do {
                     let url = try result.get()

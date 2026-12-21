@@ -76,6 +76,8 @@ enum Theme {
         /// A small choice chip; its tap area is still `tapTarget`.
         static let chip: CGFloat = 32
         static let tapTarget: CGFloat = 44
+        /// The mark in the navigation bar.
+        static let navMark: CGFloat = 24
         static let progressCell: CGFloat = 12
         static let progressCells = 20
     }

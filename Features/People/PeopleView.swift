@@ -122,6 +122,7 @@ struct PeopleView: View {
             .receiptList()
             .navigationTitle("People")
             .toolbar {
+                KittyMarkToolbarItem()
                 ToolbarItem(placement: .primaryAction) {
                     Button("Add person", systemImage: "plus") {
                         name = ""
