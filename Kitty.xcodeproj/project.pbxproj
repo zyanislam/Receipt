@@ -46,6 +46,8 @@
 		919CFA14C8AAE4B86C00AA47 /* Schema.swift in Sources */ = {isa = PBXBuildFile; fileRef = D41567D1C5D24134216A06A3 /* Schema.swift */; };
 		939731190A011D89CE0070F7 /* Amounts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4278344FE686C0750267C567 /* Amounts.swift */; };
 		A397112CC1B3DADF451A4822 /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9ADAD7795DF5701C80300C18 /* AppSettings.swift */; };
+		A823FC9FDC48FEF13646D801 /* Receipt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C614F5E2A7C400AB0222E12 /* Receipt.swift */; };
+		AA477386C040659D75D4925B /* SettleProgress.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0028AE3CFBD641B5C899471 /* SettleProgress.swift */; };
 		BB5165799F7E763C06229863 /* KittyApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8331E62E36723CC711F15B44 /* KittyApp.swift */; };
 		BC55157F289759797767F9C2 /* PersonDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 163334E72DD3846C53A51F44 /* PersonDetailView.swift */; };
 		BF19D2ECC70B0703688040D1 /* ExportService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60CA235AE57DD13D4FD6EEA1 /* ExportService.swift */; };
@@ -141,6 +143,7 @@
 		8377F94339162B42606224DF /* KittyUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = KittyUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		854F350E8BA47271FF6F1340 /* MoneyFormatterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoneyFormatterTests.swift; sourceTree = "<group>"; };
 		8663840373D03B84B1CA5A56 /* MemberRulesForm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemberRulesForm.swift; sourceTree = "<group>"; };
+		8C614F5E2A7C400AB0222E12 /* Receipt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Receipt.swift; sourceTree = "<group>"; };
 		93DCA23A853D884716FA68E3 /* PersonAvatar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersonAvatar.swift; sourceTree = "<group>"; };
 		9ADAD7795DF5701C80300C18 /* AppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettings.swift; sourceTree = "<group>"; };
 		A01F6A2E9E4AC7D1E0D54DC2 /* RuleRecord.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuleRecord.swift; sourceTree = "<group>"; };
@@ -160,6 +163,7 @@
 		ED0866188B6D7E89500D19C2 /* Hangout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Hangout.swift; sourceTree = "<group>"; };
 		ED33C8282DE1702B15B3AF2E /* MoneyFormatter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoneyFormatter.swift; sourceTree = "<group>"; };
 		F002000F0CD0EF1C44304C1C /* Person.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Person.swift; sourceTree = "<group>"; };
+		F0028AE3CFBD641B5C899471 /* SettleProgress.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettleProgress.swift; sourceTree = "<group>"; };
 		F1547A6E6255640D34912C7E /* ExpenseEditorModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpenseEditorModel.swift; sourceTree = "<group>"; };
 		F18374090A2EB162AD2810B2 /* HangoutSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HangoutSearch.swift; sourceTree = "<group>"; };
 		F3FBFABFFEB002F8009CF53F /* FriendGroup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FriendGroup.swift; sourceTree = "<group>"; };
@@ -261,6 +265,7 @@
 				1555FAFDB01CAE4BEF5302E8 /* PeopleService.swift */,
 				7635F8959AD2D00DDAC2C528 /* RuleText.swift */,
 				546167AEFB3CBA828F1121A5 /* ServiceError.swift */,
+				F0028AE3CFBD641B5C899471 /* SettleProgress.swift */,
 				EB39676A55ACF4E366306389 /* SplitErrorText.swift */,
 				4E502EEF62D3D781A74667CF /* SummaryFormatter.swift */,
 			);
@@ -285,6 +290,7 @@
 			children = (
 				4ABD1A811D08360AD408C340 /* AmountText.swift */,
 				93DCA23A853D884716FA68E3 /* PersonAvatar.swift */,
+				8C614F5E2A7C400AB0222E12 /* Receipt.swift */,
 				2DAA7D8B2A176E989459C55F /* SelectionMark.swift */,
 			);
 			path = Components;
@@ -596,6 +602,7 @@
 				7D0D90B69B72FDB54A525C0D /* Person.swift in Sources */,
 				55F75B1432EDD0870FE5ABB2 /* PersonAvatar.swift in Sources */,
 				BC55157F289759797767F9C2 /* PersonDetailView.swift in Sources */,
+				A823FC9FDC48FEF13646D801 /* Receipt.swift in Sources */,
 				602AEE5191772B447205553A /* RootView.swift in Sources */,
 				42DFDC09CB39CD3210A760B2 /* RuleRecord.swift in Sources */,
 				4CF1A78DBE6815BB836C5B44 /* RuleText.swift in Sources */,
@@ -605,6 +612,7 @@
 				E3272DB1D233EE6A0BD8E9ED /* ServiceError.swift in Sources */,
 				44C80A30834104D982B63172 /* SettingsLabels.swift in Sources */,
 				4A85235A0A876528F4E65B51 /* SettingsView.swift in Sources */,
+				AA477386C040659D75D4925B /* SettleProgress.swift in Sources */,
 				F1F745C68EC1FD8B99BE3D45 /* SettleView.swift in Sources */,
 				2C576376CE407FD3D1B039C3 /* SplitErrorText.swift in Sources */,
 				D494632C5C94D4BBC16868FC /* SplitInputMapper.swift in Sources */,

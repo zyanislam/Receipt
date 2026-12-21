@@ -31,7 +31,7 @@ struct NewHangoutView: View {
                         SelectableRow(isOn: selected.contains(person.id)) {
                             toggle(person)
                         } label: {
-                            PersonLabel(person: person)
+                            PersonLabel(person: person, showsAvatar: true)
                         }
                     }
                     HStack {
@@ -49,6 +49,7 @@ struct NewHangoutView: View {
                     Text("\(selected.count) selected")
                 }
             }
+            .receiptForm()
             .navigationTitle("New hangout")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

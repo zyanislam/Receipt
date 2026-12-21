@@ -23,28 +23,28 @@ struct SettleView: View {
         List {
             switch calculation {
             case .failure(let splitError):
-                Section {
-                    Label(SplitErrorText.message(for: splitError, in: hangout), systemImage: "exclamationmark.triangle")
-                        .foregroundStyle(Theme.Color.negative)
-                }
+                Label(SplitErrorText.message(for: splitError, in: hangout), systemImage: "exclamationmark.triangle")
+                    .font(Theme.Font.body)
+                    .foregroundStyle(Theme.Color.negative)
+                    .receiptRow()
             case .success(let result):
+                if !(result.transfers.isEmpty && payments.isEmpty) {
+                    progressHeader(SettleProgress(result: result, payments: payments), formatter: formatter)
+                }
                 if result.transfers.isEmpty {
-                    Section {
-                        ContentUnavailableView(
-                            "Everyone's square",
-                            systemImage: "checkmark.seal",
-                            description: Text("Nobody owes anything for \(hangout.title).")
-                        )
-                    }
+                    ContentUnavailableView(
+                        "Everyone's square",
+                        systemImage: "checkmark.seal",
+                        description: Text("Nobody owes anything for \(hangout.title).")
+                    )
+                    .receiptRow(rule: false)
                 } else {
                     Section {
                         ForEach(result.transfers, id: \.self) { transfer in
                             openRow(transfer, kind: .settlement, payments: payments, formatter: formatter)
                         }
                     } header: {
-                        Text("To pay")
-                    } footer: {
-                        Text("Tick someone when they've paid it all, or tap them to record part of it.")
+                        Text("To pay · tick [ ] when it's all paid").receiptHeader()
                     }
                 }
 
@@ -54,9 +54,7 @@ struct SettleView: View {
                             openRow(transfer, kind: .iou, payments: payments, formatter: formatter)
                         }
                     } header: {
-                        Text("Between friends")
-                    } footer: {
-                        Text("What people owe whoever paid for them. Separate from what's owed for the hangout.")
+                        Text("IOU · outside this bill").receiptHeader()
                     }
                 }
             }
@@ -71,20 +69,29 @@ struct SettleView: View {
                                           amount: Money(minor: payment.amountMinor), hangout: hangout,
                                           formatter: formatter, payment: payment)
                         }
+                        .receiptRow()
                         .accessibilityHint("Marks this as not paid")
                         .swipeActions {
                             Button("Delete", systemImage: "trash", role: .destructive) { undo(payment) }
                         }
                     }
                 } header: {
-                    Text("Paid")
-                } footer: {
-                    Text("Tap a payment to undo it.")
+                    Text("Paid · tap to undo").receiptHeader()
                 }
             }
         }
+        .receiptList()
         .navigationTitle("Settle up")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)
+        .safeAreaInset(edge: .bottom) {
+            ReceiptActionBar {
+                ShareLink(item: SummaryFormatter(hangout: hangout, instructions: services.settings.paymentInstructions)
+                    .hangoutText(calculation)) {
+                    Text("Share summary ↗")
+                }
+                .buttonStyle(.receipt)
+            }
+        }
         .sensoryFeedback(.success, trigger: payments.count)
         .sheet(item: $paying) { target in
             PaymentSheet(hangout: hangout, transfer: target.transfer, kind: target.kind)
@@ -92,15 +99,33 @@ struct SettleView: View {
         .errorAlert($error)
     }
 
+    private func progressHeader(_ progress: SettleProgress, formatter: MoneyFormatter) -> some View {
+        VStack(alignment: .leading, spacing: Theme.Space.s + 2) {
+            HStack(alignment: .firstTextBaseline) {
+                ReceiptCaption("Received")
+                Spacer()
+                AmountText(money: progress.received, formatter: formatter, tone: .positive, size: .large)
+                Text("/ \(formatter.string(progress.total))")
+                    .font(Theme.Font.subheadline)
+                    .foregroundStyle(Theme.Color.textSecondary)
+            }
+            ReceiptProgress(fraction: progress.fraction)
+        }
+        .accessibilityElement(children: .combine)
+        .receiptRow(rule: false)
+    }
+
     private func openRow(_ transfer: Transfer, kind: Payment.Kind, payments: [Payment], formatter: MoneyFormatter) -> some View {
         let paidSoFar = payments
             .filter { $0.kind == kind && $0.fromID == transfer.from.rawValue && $0.toID == transfer.to.rawValue }
             .reduce(Money.zero) { $0 + Money(minor: $1.amountMinor) }
-        return HStack(spacing: Theme.Space.s + Theme.Space.xs) {
+        return HStack(alignment: .firstTextBaseline, spacing: Theme.Space.s) {
             Button {
                 do { try services.hangouts.checkOff(transfer, kind: kind, in: hangout) } catch { self.error = error }
             } label: {
-                SelectionMark(isOn: false)
+                SelectionMark(state: paidSoFar.isPositive ? .partial : .off)
+                    .frame(minHeight: 44, alignment: .top)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Mark as paid in full")
@@ -113,6 +138,7 @@ struct SettleView: View {
             .buttonStyle(.plain)
             .accessibilityHint("Records a payment")
         }
+        .receiptRow()
     }
 
     private func undo(_ payment: Payment) {
@@ -131,14 +157,25 @@ struct TransferLabel: View {
     var payment: Payment?
 
     var body: some View {
-        HStack {
-            if let payer = hangout.person(from) {
-                PersonLabel(person: payer, detail: detail)
+        VStack(alignment: .leading, spacing: 3) {
+            LeaderRow {
+                Text("\(payerName) → \(receiverName)")
+                    .font(Theme.Font.headline)
+                    .strikethrough(payment != nil)
+                    .foregroundStyle(payment == nil ? Theme.Color.textPrimary : Theme.Color.textSecondary)
+                    .lineLimit(1)
+            } value: {
+                AmountText(money: amount, formatter: formatter, tone: payment == nil ? .neutral : .muted)
             }
-            Spacer()
-            AmountText(money: amount, formatter: formatter, tone: payment == nil ? .neutral : .muted)
+            if let detail {
+                ReceiptCaption(detail)
+            }
         }
         .accessibilityElement(children: .combine)
+    }
+
+    private var payerName: String {
+        hangout.person(from)?.displayName ?? String(localized: "Someone")
     }
 
     private var receiverName: String {
@@ -146,17 +183,17 @@ struct TransferLabel: View {
         return receiver?.isMe == true ? String(localized: "you") : (receiver?.name ?? String(localized: "someone"))
     }
 
-    private var detail: String {
+    private var detail: String? {
         if let payment {
-            var parts = [String(localized: "Paid \(receiverName)"), payment.paidAt.formatted(date: .abbreviated, time: .omitted)]
-            if payment.kind == .iou { parts.append(String(localized: "between friends")) }
+            var parts = [String(localized: "Paid"), payment.paidAt.formatted(.dateTime.day().month(.abbreviated))]
+            if payment.kind == .iou { parts.append(String(localized: "IOU")) }
             if let method = payment.method { parts.append(method) }
             if let note = payment.note { parts.append(note) }
             return parts.joined(separator: " · ")
         }
         if paidSoFar.isPositive {
-            return String(localized: "Pays \(receiverName) · \(formatter.string(paidSoFar)) paid so far")
+            return String(localized: "\(formatter.string(paidSoFar)) paid · \(formatter.string(amount)) left")
         }
-        return String(localized: "Pays \(receiverName)")
+        return nil
     }
 }

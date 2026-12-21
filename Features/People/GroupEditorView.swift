@@ -36,7 +36,7 @@ struct GroupEditorView: View {
                                 selected.append(person.id)
                             }
                         } label: {
-                            PersonLabel(person: person)
+                            PersonLabel(person: person, showsAvatar: true)
                         }
                     }
                 } header: {
@@ -50,6 +50,7 @@ struct GroupEditorView: View {
                     }
                 }
             }
+            .receiptForm()
             .navigationTitle(group == nil ? "New group" : "Edit group")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

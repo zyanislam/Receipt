@@ -94,6 +94,7 @@ struct BreakdownView: View {
                 Text("Not sharing tonight, a fixed total, or someone paying for them. Each expense can still have its own rules.")
             }
         }
+        .receiptList()
         .navigationTitle(person.displayName)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

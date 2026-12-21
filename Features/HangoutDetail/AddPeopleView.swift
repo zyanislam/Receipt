@@ -24,7 +24,7 @@ struct AddPeopleView: View {
                         SelectableRow(isOn: selected.contains(person.id)) {
                             if selected.contains(person.id) { selected.remove(person.id) } else { selected.insert(person.id) }
                         } label: {
-                            PersonLabel(person: person)
+                            PersonLabel(person: person, showsAvatar: true)
                         }
                     }
                     HStack {
@@ -41,6 +41,7 @@ struct AddPeopleView: View {
                     }
                 }
             }
+            .receiptForm()
             .navigationTitle("Add people")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

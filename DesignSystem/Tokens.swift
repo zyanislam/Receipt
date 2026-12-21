@@ -1,36 +1,64 @@
 import SwiftUI
+import UIKit
 
-/// Design tokens. Neutral placeholders until the real design arrives (docs/DESIGN.md).
-/// Views use only these and DesignSystem components, never raw values.
+/// Design tokens for the Receipt look (docs/DESIGN.md): paper and ink, monospaced figures,
+/// dashed rules. Views use only these and DesignSystem components, never raw values.
 enum Theme {
     enum Color {
-        static let background = SwiftUI.Color(.systemBackground)
-        static let surface = SwiftUI.Color(.secondarySystemBackground)
-        static let textPrimary = SwiftUI.Color.primary
-        static let textSecondary = SwiftUI.Color.secondary
-        static let accent = SwiftUI.Color.accentColor
+        /// Paper.
+        static let background = dynamic(light: 0xFFFFFF, dark: 0x111111)
+        /// Fields and sheets set slightly off the paper.
+        static let surface = dynamic(light: 0xF2F2F0, dark: 0x000000)
+        /// Ink.
+        static let textPrimary = dynamic(light: 0x111111, dark: 0xF2F2F2)
+        static let textSecondary = dynamic(light: 0x5E5E5E, dark: 0xA3A3A3)
+        /// Owed to you, progress and links.
+        static let accent = dynamic(light: 0x2747D9, dark: 0x8FA3FF)
         /// Money owed to you.
-        static let positive = SwiftUI.Color.green
+        static let positive = accent
         /// Money you owe.
-        static let negative = SwiftUI.Color.red
-        static let separator = SwiftUI.Color(.separator)
+        static let negative = dynamic(light: 0xB5470F, dark: 0xFF9F5A)
+        /// Dashed rules between lines.
+        static let separator = dynamic(light: 0xBDBDBD, dark: 0x3D3D3D)
+        /// Dotted leaders between a label and its amount.
+        static let leader = dynamic(light: 0x9A9A9A, dark: 0x5C5C5C)
+        /// Empty cells of a progress bar.
+        static let track = dynamic(light: 0xE4E4E4, dark: 0x2A2A2A)
+        /// Filled buttons: ink on paper, reversed.
+        static let buttonFill = textPrimary
+        static let buttonText = background
 
-        /// Avatar backgrounds, picked by a person's colour seed.
-        static let avatars: [SwiftUI.Color] = [.blue, .orange, .pink, .purple, .teal, .indigo, .mint, .brown]
-        static func avatar(_ seed: Int) -> SwiftUI.Color { avatars[abs(seed) % avatars.count] }
+        /// Kept for emoji-less avatars; Receipt draws them in ink.
+        static func avatar(_ seed: Int) -> SwiftUI.Color { textPrimary }
+
+        private static func dynamic(light: UInt32, dark: UInt32) -> SwiftUI.Color {
+            SwiftUI.Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: dark) : UIColor(hex: light) })
+        }
     }
 
     enum Font {
-        static let largeTitle = SwiftUI.Font.largeTitle.weight(.bold)
-        static let title = SwiftUI.Font.title2.weight(.semibold)
+        static let largeTitle = SwiftUI.Font.system(.largeTitle, weight: .semibold)
+        /// Screen and hangout titles.
+        static let title = SwiftUI.Font.system(.title, weight: .semibold)
+        /// Names and row titles.
+        static let headline = SwiftUI.Font.system(.headline, weight: .semibold)
         static let body = SwiftUI.Font.body
-        /// Amounts use monospaced digits so columns line up.
-        static let amount = SwiftUI.Font.body.weight(.semibold).monospacedDigit()
-        static let amountLarge = SwiftUI.Font.system(size: 40, weight: .bold, design: .rounded).monospacedDigit()
-        static let headline = SwiftUI.Font.headline
-        static let subheadline = SwiftUI.Font.subheadline
-        static let avatar = SwiftUI.Font.system(size: 15, weight: .semibold, design: .rounded)
-        static let caption = SwiftUI.Font.caption
+        static let subheadline = SwiftUI.Font.system(.subheadline, design: .monospaced)
+        /// Amounts: monospaced so columns line up.
+        static let amount = SwiftUI.Font.system(.body, design: .monospaced, weight: .medium)
+        static let amountLarge = SwiftUI.Font.system(.title, design: .monospaced, weight: .semibold)
+        /// Small capitals-style labels: section headers, dates, rule captions.
+        static let label = SwiftUI.Font.system(.caption, design: .monospaced, weight: .medium)
+        static let caption = SwiftUI.Font.system(.caption, design: .monospaced)
+        /// Buttons and check boxes.
+        static let button = SwiftUI.Font.system(.subheadline, design: .monospaced, weight: .semibold)
+        static let checkBox = SwiftUI.Font.system(.body, design: .monospaced, weight: .semibold)
+        static let avatar = SwiftUI.Font.system(.footnote, design: .monospaced, weight: .semibold)
+    }
+
+    enum Tracking {
+        /// Letter spacing for monospaced capitals.
+        static let label: CGFloat = 0.9
     }
 
     enum Space {
@@ -42,12 +70,33 @@ enum Theme {
     }
 
     enum Size {
-        static let avatar: CGFloat = 32
-        static let selectionMark: CGFloat = 22
+        static let avatar: CGFloat = 30
+        static let selectionMark: CGFloat = 30
+        static let button: CGFloat = 54
+        static let progressCell: CGFloat = 12
+        static let progressCells = 20
     }
 
     enum Radius {
-        static let card: CGFloat = 16
-        static let chip: CGFloat = 999
+        static let card: CGFloat = 6
+        static let button: CGFloat = 6
+        static let avatar: CGFloat = 4
+        static let chip: CGFloat = 4
+    }
+
+    enum Stroke {
+        static let rule: CGFloat = 1
+        static let dash: [CGFloat] = [4, 3]
+        static let dot: [CGFloat] = [1, 3]
+        static let button: CGFloat = 1.5
+    }
+}
+
+private extension UIColor {
+    convenience init(hex: UInt32) {
+        self.init(red: CGFloat((hex >> 16) & 0xFF) / 255,
+                  green: CGFloat((hex >> 8) & 0xFF) / 255,
+                  blue: CGFloat(hex & 0xFF) / 255,
+                  alpha: 1)
     }
 }

@@ -52,6 +52,26 @@ struct TrackingTests {
         #expect(hangouts.status(for: dinner).paid == 1)
     }
 
+    @Test func settleProgressCountsWhatCameBack() throws {
+        let dinner = try hangout("Dinner", [me, ana, rafi], total: 900)
+        #expect(hangouts.status(for: dinner).mine == money(600))
+        func progress() throws -> SettleProgress {
+            SettleProgress(result: try hangouts.calculate(dinner).get(), payments: dinner.payments ?? [])
+        }
+        #expect(try progress().received == .zero)
+        #expect(try progress().total == money(600))
+
+        try hangouts.record(PaymentDraft(from: ana.id, to: me.id, amount: money(100)), in: dinner)
+        #expect(try progress().received == money(100))
+        #expect(try progress().total == money(600))
+        #expect(hangouts.status(for: dinner).mine == money(500))
+
+        let result = try hangouts.calculate(dinner).get()
+        for transfer in result.transfers { try hangouts.checkOff(transfer, in: dinner) }
+        #expect(try progress().fraction == 1)
+        #expect(hangouts.status(for: dinner).mine == .zero)
+    }
+
     @Test func badPaymentsAreRejected() throws {
         let dinner = try hangout("Dinner", [me, ana], total: 100)
         #expect(throws: ServiceError.invalidAmount) {

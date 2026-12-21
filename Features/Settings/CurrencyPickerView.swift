@@ -18,6 +18,7 @@ struct CurrencyPickerView: View {
                 }
             }
         }
+        .receiptList()
         .navigationTitle("Currency")
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $query, prompt: "Name or code")

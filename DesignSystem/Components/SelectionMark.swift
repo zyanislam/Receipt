@@ -1,15 +1,32 @@
 import SwiftUI
 
-/// A round check mark for picking people and checking off payments.
+/// A typed check box: `[x]` done, `[/]` part done, `[ ]` not yet.
 struct SelectionMark: View {
-    let isOn: Bool
+    enum State {
+        case off, partial, on
+    }
+
+    let state: State
+
+    init(isOn: Bool) { state = isOn ? .on : .off }
+    init(state: State) { self.state = state }
 
     var body: some View {
-        Image(systemName: isOn ? "checkmark.circle.fill" : "circle")
-            .font(.system(size: Theme.Size.selectionMark))
-            .foregroundStyle(isOn ? Theme.Color.accent : Theme.Color.textSecondary)
-            .contentTransition(.symbolEffect(.replace))
+        Text(glyph)
+            .font(Theme.Font.checkBox)
+            .foregroundStyle(state == .off ? Theme.Color.textPrimary : Theme.Color.accent)
+            .frame(minWidth: Theme.Size.selectionMark, alignment: .leading)
+            .contentTransition(.opacity)
+            .animation(.snappy, value: state)
             .accessibilityHidden(true)
+    }
+
+    private var glyph: String {
+        switch state {
+        case .off: "[ ]"
+        case .partial: "[/]"
+        case .on: "[x]"
+        }
     }
 }
 
@@ -21,10 +38,10 @@ struct SelectableRow<Label: View>: View {
 
     var body: some View {
         Button(action: action) {
-            HStack {
-                label
-                Spacer()
+            HStack(spacing: Theme.Space.s) {
                 SelectionMark(isOn: isOn)
+                label
+                Spacer(minLength: 0)
             }
             .contentShape(Rectangle())
         }

@@ -3,17 +3,18 @@ import SwiftUI
 struct RootView: View {
     var body: some View {
         TabView {
-            Tab("Hangouts", systemImage: "fork.knife") {
+            Tab("Hangouts", systemImage: "receipt") {
                 HangoutsView()
             }
             Tab("People", systemImage: "person.2") {
                 PeopleView()
             }
-            Tab("Settings", systemImage: "gearshape") {
+            Tab("Settings", systemImage: "slider.horizontal.3") {
                 SettingsView()
             }
         }
-        .tint(Theme.Color.accent)
+        .tint(Theme.Color.textPrimary)
+        .background(Theme.Color.background)
     }
 }
 

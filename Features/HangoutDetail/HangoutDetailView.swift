@@ -26,69 +26,78 @@ struct HangoutDetailView: View {
         let calculation = services.hangouts.calculate(hangout)
         let result = try? calculation.get()
         let formatter = hangout.formatter
+        let hasExpenses = !(hangout.expenses ?? []).isEmpty
 
         List {
-            Section {
-                VStack(alignment: .leading, spacing: Theme.Space.xs) {
-                    AmountText(money: Money(minor: hangout.totalMinor), formatter: formatter, size: .large)
-                    Text(hangout.date.formatted(date: .complete, time: .omitted))
-                        .font(Theme.Font.subheadline)
+            VStack(alignment: .leading, spacing: Theme.Space.xs) {
+                ReceiptCaption(hangout.date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))
+                               + " · " + String(localized: "\(hangout.orderedPeople.count) people"))
+                if let note = hangout.note {
+                    Text(note)
+                        .font(Theme.Font.body)
                         .foregroundStyle(Theme.Color.textSecondary)
-                    if let note = hangout.note {
-                        Text(note)
-                            .font(Theme.Font.subheadline)
-                            .foregroundStyle(Theme.Color.textSecondary)
-                    }
                 }
-                .padding(.vertical, Theme.Space.s)
-                .accessibilityElement(children: .combine)
             }
+            .receiptRow(rule: false)
 
             if case .failure(let splitError) = calculation {
-                Section {
-                    Label(SplitErrorText.message(for: splitError, in: hangout), systemImage: "exclamationmark.triangle")
-                        .foregroundStyle(Theme.Color.negative)
-                }
+                Label(SplitErrorText.message(for: splitError, in: hangout), systemImage: "exclamationmark.triangle")
+                    .font(Theme.Font.body)
+                    .foregroundStyle(Theme.Color.negative)
+                    .receiptRow()
             }
 
-            Section("People") {
-                ForEach(hangout.orderedPeople) { person in
-                    personRow(person, result: result, formatter: formatter)
-                }
-                Button("Add people", systemImage: "person.badge.plus") { showingAddPeople = true }
-            }
-
-            Section("Expenses") {
+            Section {
                 ForEach(hangout.orderedExpenses) { expense in
                     Button { expenseSheet = .edit(expense) } label: {
                         ExpenseRow(expense: expense, hangout: hangout)
                     }
                     .buttonStyle(.plain)
+                    .receiptRow(rule: false)
                     .swipeActions {
                         Button("Delete", systemImage: "trash", role: .destructive) {
                             do { try services.hangouts.delete(expense) } catch { self.error = error }
                         }
                     }
                 }
-                Button("Add expense", systemImage: "plus") { expenseSheet = .new }
+                if !hasExpenses {
+                    Text("Nothing yet. Add what was bought and who paid.")
+                        .font(Theme.Font.body)
+                        .foregroundStyle(Theme.Color.textSecondary)
+                        .receiptRow(rule: false)
+                }
+                VStack(spacing: Theme.Space.s + 2) {
+                    DoubleRule()
+                    HStack(alignment: .firstTextBaseline) {
+                        ReceiptCaption("Total", color: Theme.Color.textPrimary)
+                        Spacer()
+                        AmountText(money: Money(minor: hangout.totalMinor), formatter: formatter, size: .large)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+                .receiptRow()
+            } header: {
+                Text("Items").receiptHeader()
             }
 
-            if !(hangout.expenses ?? []).isEmpty {
-                Section {
-                    NavigationLink {
-                        SettleView(hangout: hangout)
-                    } label: {
-                        Label(settleTitle(result), systemImage: result?.isSettled == true ? "checkmark.seal" : "arrow.left.arrow.right")
-                    }
+            Section {
+                ForEach(hangout.orderedPeople) { person in
+                    personRow(person, result: result, formatter: formatter)
                 }
+                Button { showingAddPeople = true } label: {
+                    ReceiptCaption("+ Add people", color: Theme.Color.textPrimary)
+                        .frame(minHeight: 32)
+                }
+                .receiptRow(rule: false)
+            } header: {
+                Text("Shares · tap a name for its rule").receiptHeader()
             }
         }
+        .receiptList()
         .navigationTitle(hangout.title)
+        .navigationBarTitleDisplayMode(.large)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button("Add expense", systemImage: "plus") { expenseSheet = .new }
-            }
-            ToolbarItem(placement: .secondaryAction) {
                 ShareLink(item: SummaryFormatter(hangout: hangout, instructions: services.settings.paymentInstructions)
                     .hangoutText(calculation)) {
                     Label("Share summary", systemImage: "square.and.arrow.up")
@@ -96,6 +105,20 @@ struct HangoutDetailView: View {
             }
             ToolbarItem(placement: .secondaryAction) {
                 Button("Hangout settings", systemImage: "slider.horizontal.3") { showingSettings = true }
+            }
+        }
+        .safeAreaInset(edge: .bottom) {
+            ReceiptActionBar {
+                Button("+ Expense") { expenseSheet = .new }
+                    .buttonStyle(hasExpenses ? .receiptOutline : .receipt)
+                if hasExpenses {
+                    NavigationLink {
+                        SettleView(hangout: hangout)
+                    } label: {
+                        Text(result?.isSettled == true ? String(localized: "Square ✓") : String(localized: "Settle up →"))
+                    }
+                    .buttonStyle(.receipt)
+                }
             }
         }
         .sheet(isPresented: $showingSettings) {
@@ -118,21 +141,33 @@ struct HangoutDetailView: View {
     private func personRow(_ person: Person, result: HangoutResult?, formatter: MoneyFormatter) -> some View {
         let member = MemberID(person.id)
         let owes = result?.responsibility[member] ?? .zero
+        let net = result?.net[member] ?? .zero
         let nightRules = services.hangouts.hangoutRules(in: hangout)[person.id] ?? MemberRules()
         let summary = RuleText(hangout: hangout).summary(nightRules, scope: .hangout)
+        let paid = result?.paid[member] ?? .zero
         let settled = !(hangout.expenses ?? []).isEmpty && result.map { $0.isSettled(member) } == true
-        let detail = [summary, settled ? String(localized: "Square") : nil].compactMap { $0 }.joined(separator: " · ")
+        let detail = [summary,
+                      paid.isPositive ? String(localized: "Paid \(formatter.string(paid))") : nil,
+                      settled ? String(localized: "Square") : nil]
+            .compactMap { $0 }.joined(separator: " · ")
 
         return NavigationLink {
             BreakdownView(hangout: hangout, person: person)
         } label: {
-            HStack {
+            HStack(alignment: .top) {
                 PersonLabel(person: person, detail: detail.isEmpty ? nil : detail)
                 Spacer()
-                AmountText(money: owes, formatter: formatter, tone: owes.isZero ? .muted : .neutral)
+                VStack(alignment: .trailing, spacing: 2) {
+                    AmountText(money: owes, formatter: formatter, tone: owes.isZero ? .muted : .neutral)
+                    if !net.isZero {
+                        ReceiptCaption(net.isPositive ? "+" + formatter.string(net) : "−" + formatter.string(-net),
+                                       color: net.isPositive ? Theme.Color.positive : Theme.Color.negative)
+                    }
+                }
             }
             .accessibilityElement(children: .combine)
         }
+        .receiptRow(rule: false)
         .swipeActions {
             if services.hangouts.canRemove(person, from: hangout) {
                 Button("Remove", systemImage: "person.badge.minus", role: .destructive) {
@@ -141,12 +176,6 @@ struct HangoutDetailView: View {
             }
         }
     }
-
-    private func settleTitle(_ result: HangoutResult?) -> String {
-        guard let result else { return String(localized: "Settle up") }
-        if result.isSettled { return String(localized: "Everyone's square") }
-        return String(localized: "Settle up · \(result.transfers.count) to pay")
-    }
 }
 
 struct ExpenseRow: View {
@@ -154,23 +183,23 @@ struct ExpenseRow: View {
     let hangout: Hangout
 
     var body: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(expense.title)
-                    .font(Theme.Font.body)
-                Text(detail)
-                    .font(Theme.Font.caption)
-                    .foregroundStyle(Theme.Color.textSecondary)
-            }
-            Spacer()
+        LeaderRow {
+            Text("\(Text(expense.title)) \(Text("(\(payer))").foregroundStyle(Theme.Color.textSecondary))")
+                .font(Theme.Font.body)
+                .foregroundStyle(Theme.Color.textPrimary)
+                .lineLimit(2)
+        } value: {
             AmountText(money: Money(minor: expense.totalMinor), formatter: hangout.formatter)
         }
         .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
+        .accessibilityHint(detail)
+    }
+
+    private var payer: String {
+        hangout.person(expense.payerID)?.displayName ?? String(localized: "Someone")
     }
 
     private var detail: String {
-        let payer = hangout.person(expense.payerID)?.displayName ?? String(localized: "Someone")
         let sharing = expense.participantIDs.isEmpty ? hangout.memberIDs.count : expense.participantIDs.count
         return String(localized: "\(payer) paid · split \(sharing) ways")
     }

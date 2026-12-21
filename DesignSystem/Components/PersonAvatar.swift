@@ -1,12 +1,13 @@
 import SwiftUI
 
-/// A round avatar: the person's emoji, or their initial on their colour.
+/// A small square stamp: the person's emoji, or their initial in ink.
 struct PersonAvatar: View {
     let person: Person
 
     var body: some View {
         ZStack {
-            Circle().fill(Theme.Color.avatar(person.colorSeed).opacity(0.2))
+            RoundedRectangle(cornerRadius: Theme.Radius.avatar)
+                .strokeBorder(Theme.Color.textPrimary, lineWidth: Theme.Stroke.rule)
             if let emoji = person.emoji, !emoji.isEmpty {
                 Text(emoji)
             } else {
@@ -24,22 +25,22 @@ struct PersonAvatar: View {
     }
 }
 
-/// Avatar and name, with an optional line under the name.
+/// A name, with an optional caption under it in monospaced capitals.
+/// The avatar is for lists of people; on a bill the name stands alone.
 struct PersonLabel: View {
     let person: Person
     var detail: String?
+    var showsAvatar = false
 
     var body: some View {
         HStack(spacing: Theme.Space.s + Theme.Space.xs) {
-            PersonAvatar(person: person)
+            if showsAvatar { PersonAvatar(person: person) }
             VStack(alignment: .leading, spacing: 2) {
                 Text(person.displayName)
-                    .font(Theme.Font.body)
+                    .font(Theme.Font.headline)
                     .foregroundStyle(Theme.Color.textPrimary)
                 if let detail {
-                    Text(detail)
-                        .font(Theme.Font.caption)
-                        .foregroundStyle(Theme.Color.textSecondary)
+                    ReceiptCaption(detail)
                 }
             }
         }

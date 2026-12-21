@@ -1,3 +1,4 @@
+import SplitKit
 import SwiftData
 import SwiftUI
 
@@ -20,10 +21,15 @@ struct HangoutsView: View {
                 .searchable(text: $query, prompt: "Hangouts or people")
                 .toolbar {
                     ToolbarItem(placement: .primaryAction) {
-                        Button("New hangout", systemImage: "plus") { showingNew = true }
-                    }
-                    ToolbarItem(placement: .secondaryAction) {
                         Toggle("Unpaid only", systemImage: "line.3.horizontal.decrease", isOn: $unpaidOnly)
+                    }
+                }
+                .safeAreaInset(edge: .bottom) {
+                    if !hangouts.isEmpty {
+                        ReceiptActionBar {
+                            Button("+ New hangout") { showingNew = true }
+                                .buttonStyle(.receipt)
+                        }
                     }
                 }
                 .navigationDestination(for: Hangout.self) { HangoutDetailView(hangout: $0) }
@@ -50,35 +56,54 @@ struct HangoutsView: View {
     private var content: some View {
         if hangouts.isEmpty {
             ContentUnavailableView {
-                Label("No hangouts yet", systemImage: "fork.knife")
+                Label("No hangouts yet", systemImage: "receipt")
             } description: {
                 Text("Start one when you're out with friends.")
             } actions: {
-                Button("New hangout") { showingNew = true }
-                    .buttonStyle(.borderedProminent)
+                Button("+ New hangout") { showingNew = true }
+                    .buttonStyle(.receipt)
+                    .frame(maxWidth: 240)
             }
+            .background(Theme.Color.background)
         } else {
             let rows = hangouts
                 .filter { HangoutSearch.matches($0, query: query) }
                 .map { ($0, services.hangouts.status(for: $0)) }
             let open = rows.filter { !$0.1.isSettled }
             let settled = unpaidOnly ? [] : rows.filter { $0.1.isSettled }
+            let ledger = services.ledger.ledger()
             List {
+                if query.isEmpty && (!ledger.owedToMe.isZero || !ledger.iOwe.isZero) {
+                    BalanceLines(owedToMe: ledger.owedToMe, iOwe: ledger.iOwe)
+                        .receiptRow()
+                }
                 if open.isEmpty && settled.isEmpty {
-                    if query.isEmpty {
-                        ContentUnavailableView("All settled", systemImage: "checkmark.seal",
-                                               description: Text("Nobody owes anything right now."))
-                    } else {
-                        ContentUnavailableView.search(text: query)
+                    Group {
+                        if query.isEmpty {
+                            ContentUnavailableView("All settled", systemImage: "checkmark.seal",
+                                                   description: Text("Nobody owes anything right now."))
+                        } else {
+                            ContentUnavailableView.search(text: query)
+                        }
                     }
+                    .receiptRow(rule: false)
                 }
                 if !open.isEmpty {
-                    Section("Open") { ForEach(open, id: \.0.id) { row($0.0, $0.1) } }
+                    Section {
+                        ForEach(open, id: \.0.id) { row($0.0, $0.1) }
+                    } header: {
+                        Text("Open · \(open.count)").receiptHeader()
+                    }
                 }
                 if !settled.isEmpty {
-                    Section("Settled") { ForEach(settled, id: \.0.id) { row($0.0, $0.1) } }
+                    Section {
+                        ForEach(settled, id: \.0.id) { row($0.0, $0.1) }
+                    } header: {
+                        Text("Settled · \(settled.count)").receiptHeader()
+                    }
                 }
             }
+            .receiptList()
         }
     }
 
@@ -86,8 +111,37 @@ struct HangoutsView: View {
         NavigationLink(value: hangout) {
             HangoutRow(hangout: hangout, status: status)
         }
+        .receiptRow()
         .swipeActions {
             Button("Delete", systemImage: "trash", role: .destructive) { pendingDelete = hangout }
+        }
+    }
+}
+
+/// "Owed to you ....... ৳900" and "You owe ....... ৳2,450", across all hangouts.
+struct BalanceLines: View {
+    let owedToMe: Amounts
+    let iOwe: Amounts
+
+    var body: some View {
+        VStack(spacing: Theme.Space.s) {
+            line("Owed to you", owedToMe, Theme.Color.positive)
+            line("You owe", iOwe, Theme.Color.negative)
+        }
+    }
+
+    private func line(_ title: LocalizedStringKey, _ amounts: Amounts, _ color: Color) -> some View {
+        LeaderRow {
+            Text(title)
+                .font(Theme.Font.subheadline)
+                .textCase(.uppercase)
+                .foregroundStyle(Theme.Color.textPrimary)
+        } value: {
+            Text(amounts.isZero ? "0" : amounts.formatted())
+                .font(Theme.Font.amountLarge)
+                .foregroundStyle(amounts.isZero ? Theme.Color.textSecondary : color)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
         }
     }
 }
@@ -97,27 +151,41 @@ struct HangoutRow: View {
     let status: HangoutStatus
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline) {
-            VStack(alignment: .leading, spacing: Theme.Space.xs) {
+        VStack(alignment: .leading, spacing: Theme.Space.xs + 2) {
+            HStack(alignment: .firstTextBaseline) {
                 Text(hangout.title)
                     .font(Theme.Font.headline)
-                Text(subtitle)
-                    .font(Theme.Font.subheadline)
-                    .foregroundStyle(status.hasError ? Theme.Color.negative : Theme.Color.textSecondary)
+                    .strikethrough(status.isSettled)
+                    .foregroundStyle(status.isSettled ? Theme.Color.textSecondary : Theme.Color.textPrimary)
+                Spacer()
+                AmountText(money: status.total, formatter: hangout.formatter, tone: status.isSettled ? .muted : .neutral)
             }
-            Spacer()
-            AmountText(money: status.total, formatter: hangout.formatter, tone: status.isSettled ? .muted : .neutral)
+            HStack(alignment: .firstTextBaseline) {
+                ReceiptCaption(subtitle, color: status.hasError ? Theme.Color.negative : Theme.Color.textSecondary)
+                Spacer()
+                if !status.isSettled && !status.mine.isZero {
+                    ReceiptCaption(mine, color: status.mine.isPositive ? Theme.Color.positive : Theme.Color.negative)
+                }
+            }
         }
-        .padding(.vertical, Theme.Space.xs)
         .accessibilityElement(children: .combine)
     }
 
+    private var mine: String {
+        status.mine.isPositive
+            ? "+" + hangout.formatter.string(status.mine)
+            : "−" + hangout.formatter.string(-status.mine)
+    }
+
     private var subtitle: String {
-        let date = hangout.date.formatted(date: .abbreviated, time: .omitted)
+        let date = hangout.date.formatted(.dateTime.day().month(.abbreviated))
         if status.hasError { return String(localized: "\(date) · Needs attention") }
         if !status.hasExpenses { return String(localized: "\(date) · No expenses yet") }
         if status.isSettled { return String(localized: "\(date) · Settled") }
-        return String(localized: "\(date) · \(status.paid) of \(status.owing) paid")
+        let boxes = status.owing <= 5
+            ? String(repeating: "[x]", count: status.paid) + String(repeating: "[ ]", count: status.owing - status.paid) + " "
+            : ""
+        return String(localized: "\(date) · \(boxes)\(status.paid)/\(status.owing) paid")
     }
 }
 

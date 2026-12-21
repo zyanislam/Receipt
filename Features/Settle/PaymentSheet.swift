@@ -57,6 +57,7 @@ struct PaymentSheet: View {
                     TextField("Note", text: $note, prompt: Text("Optional"))
                 }
             }
+            .receiptForm()
             .navigationTitle(kind == .iou ? "Pay back" : "Record payment")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

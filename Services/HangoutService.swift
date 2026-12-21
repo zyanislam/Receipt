@@ -36,6 +36,8 @@ struct HangoutStatus {
     var paid: Int
     var hasExpenses: Bool
     var hasError: Bool
+    /// Your balance in this hangout. Positive: owed to you. Zero when you're not in it.
+    var mine: Money = .zero
 
     var isSettled: Bool { hasExpenses && !hasError && paid == owing }
 }
@@ -280,7 +282,8 @@ final class HangoutService {
             owing: owing.count,
             paid: owing.subtracting(stillOwing).count,
             hasExpenses: hasExpenses,
-            hasError: false
+            hasError: false,
+            mine: hangout.orderedPeople.first(where: \.isMe).flatMap { result.net[MemberID($0.id)] } ?? .zero
         )
     }
 

@@ -51,6 +51,7 @@ struct HangoutRuleSheet: View {
                     formatter: formatter
                 )
             }
+            .receiptForm()
             .navigationTitle("Rules for the night")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

@@ -71,6 +71,7 @@ struct SettingsView: View {
                     LabeledContent("Version", value: Bundle.main.appVersion)
                 }
             }
+            .receiptForm()
             .navigationTitle("Settings")
             .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
                 do {

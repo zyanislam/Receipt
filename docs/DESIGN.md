@@ -1,9 +1,24 @@
 # Design
 
-> **Placeholder.** You'll provide the visual design. This file lists what the design needs to cover so nothing is missed.
+> **Chosen: C · Receipt** (21 Dec 2026). Paper and ink, monospaced figures and capitals, dashed rules, dotted leaders, `[x]` check boxes. Tokens in `DesignSystem/Tokens.swift`, pieces in `DesignSystem/Components/Receipt.swift`. Dark mode is the same receipt reversed.
 
 ## Direction (so far)
 Simple, aesthetically very clean. Calm, lots of space, numbers as the hero.
+
+## M6 candidate directions (C chosen)
+Mock-ups of Hangouts, Hangout and Settle up in three directions, all using the same example (Dhanmondi dinner, ৳6,400): https://claude.ai/artifact/GRw78nfz5bKZBmggT41nGU (private to the owner).
+
+| | A · Paper | B · Night | C · Receipt |
+|---|---|---|---|
+| Feel | Warm, quiet, iOS-native | Dark, bold tiles | Till slip, monospaced |
+| Ground / surface | `#F6F4EF` / white cards | `#0E0F11` / `#1A1B1F` tiles | White, dashed rules |
+| Ink / secondary | `#17171A` / `#6B6A66` | `#F3F3F1` / `#9A9CA3` | `#111111` / `#5E5E5E` |
+| Owed to you / you owe | `#1F5FA6` / `#A84E0A` | `#8AB8FF` / `#FFB36B` | `#2747D9` / `#B5470F` |
+| Type (mock-up → iOS) | Inter → SF Pro | Space Grotesk + Inter → SF Pro Rounded + SF Pro | IBM Plex Mono + Sans → SF Mono + SF Pro |
+| Rules shown as | Grey pill under the name | Pill on a person tile | Mono caption under the name |
+| Paid state | Blue check circle, half-ring for partial | Whole tile turns blue | `[x]` / `[/]` / `[ ]`, struck through |
+
+Owed/owe use blue/orange (not green/red) so they stay distinct for colour-blind users. Whichever is picked becomes `Tokens.swift` values plus the components listed below; mixing (e.g. A's layout with C's numbers) is fine.
 
 ## What the design should define
 **Tokens:** colours (background, surface, text primary/secondary, accent, positive = owed to you, negative = you owe), light + dark; type scale (with a monospaced-digit style for amounts); spacing; corner radii; shadows/materials.

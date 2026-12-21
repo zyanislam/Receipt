@@ -20,7 +20,7 @@ struct PersonDetailView: View {
         List {
             Section {
                 VStack(alignment: .leading, spacing: Theme.Space.s) {
-                    PersonLabel(person: person)
+                    PersonLabel(person: person, showsAvatar: true)
                     Text(BalanceText.withMe(ledger.withMe) ?? String(localized: "You're square"))
                         .font(Theme.Font.title)
                         .foregroundStyle(tone(ledger.withMe))
@@ -70,6 +70,7 @@ struct PersonDetailView: View {
                 Text("Archived people stay in past hangouts but aren't offered for new ones.")
             }
         }
+        .receiptList()
         .navigationTitle(person.displayName)
         .navigationBarTitleDisplayMode(.inline)
         .alert("Rename", isPresented: $renaming) {

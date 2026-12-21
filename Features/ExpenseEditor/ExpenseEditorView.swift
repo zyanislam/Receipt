@@ -49,6 +49,7 @@ struct ExpenseEditorView: View {
                     }
                 }
             }
+            .receiptForm()
             .navigationTitle(model.isNew ? "New expense" : "Edit expense")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

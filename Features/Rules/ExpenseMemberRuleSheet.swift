@@ -40,6 +40,7 @@ struct ExpenseMemberRuleSheet: View {
                     formatter: model.formatter
                 )
             }
+            .receiptForm()
             .navigationTitle(person.displayName)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

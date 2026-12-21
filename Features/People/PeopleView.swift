@@ -51,7 +51,7 @@ struct PeopleView: View {
                             name = me.name
                             renamingMe = true
                         } label: {
-                            PersonLabel(person: me, detail: me.name)
+                            PersonLabel(person: me, detail: me.name, showsAvatar: true)
                         }
                         .buttonStyle(.plain)
                     }
@@ -66,7 +66,7 @@ struct PeopleView: View {
                         NavigationLink {
                             PersonDetailView(person: person)
                         } label: {
-                            PersonLabel(person: person, detail: BalanceText.withMe(ledger.person(person.id).withMe))
+                            PersonLabel(person: person, detail: BalanceText.withMe(ledger.person(person.id).withMe), showsAvatar: true)
                         }
                         .swipeActions {
                             Button("Archive", systemImage: "archivebox") {
@@ -103,7 +103,7 @@ struct PeopleView: View {
                             NavigationLink {
                                 PersonDetailView(person: person)
                             } label: {
-                                PersonLabel(person: person)
+                                PersonLabel(person: person, showsAvatar: true)
                             }
                             .swipeActions {
                                 Button("Restore", systemImage: "arrow.uturn.backward") {
@@ -119,6 +119,7 @@ struct PeopleView: View {
                     }
                 }
             }
+            .receiptList()
             .navigationTitle("People")
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {

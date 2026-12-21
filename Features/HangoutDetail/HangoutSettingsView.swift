@@ -59,6 +59,7 @@ struct HangoutSettingsView: View {
                          : String(localized: "\(style.explanation) The currency can't change once expenses or payments are in."))
                 }
             }
+            .receiptForm()
             .navigationTitle("Hangout settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
