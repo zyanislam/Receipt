@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A typed check box: `[x]` done, `[/]` part done, `[ ]` not yet.
+/// A check box: ticked, part done, or empty.
 struct SelectionMark: View {
     enum State {
         case off, partial, on
@@ -14,20 +14,20 @@ struct SelectionMark: View {
     init(state: State) { self.state = state }
 
     var body: some View {
-        Text(glyph)
+        Image(systemName: symbol)
             .font(Theme.Font.checkBox)
-            .foregroundStyle(state == .off ? Theme.Color.textPrimary : Theme.Color.accent)
+            .foregroundStyle(state == .off ? Theme.Color.textSecondary : Theme.Color.accent)
             .frame(minWidth: width, alignment: .leading)
-            .contentTransition(.opacity)
+            .contentTransition(.symbolEffect(.replace))
             .animation(.snappy, value: state)
             .accessibilityHidden(true)
     }
 
-    private var glyph: String {
+    private var symbol: String {
         switch state {
-        case .off: "[ ]"
-        case .partial: "[/]"
-        case .on: "[x]"
+        case .off: "square"
+        case .partial: "minus.square.fill"
+        case .on: "checkmark.square.fill"
         }
     }
 }
@@ -48,6 +48,7 @@ struct SelectableRow<Label: View>: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .sensoryFeedback(.selection, trigger: isOn)
         .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 }

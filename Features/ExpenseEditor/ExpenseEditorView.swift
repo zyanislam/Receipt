@@ -15,12 +15,15 @@ struct ExpenseEditorView: View {
                 amountSection
 
                 Section("Paid by") {
-                    Picker("Paid by", selection: $model.payerID) {
+                    ChipRow {
                         ForEach(model.members) { person in
-                            Text(person.displayName).tag(person.id)
+                            let isOn = model.payerID == person.id
+                            Button(person.displayName) { model.payerID = person.id }
+                                .buttonStyle(.receiptChip(isOn: isOn))
+                                .accessibilityAddTraits(isOn ? .isSelected : [])
                         }
                     }
-                    .pickerStyle(.menu)
+                    .sensoryFeedback(.selection, trigger: model.payerID)
                 }
 
                 Section {
@@ -29,10 +32,10 @@ struct ExpenseEditorView: View {
                     }
                 } header: {
                     HStack {
-                        Text("Split between")
+                        Text("Split between \(model.participantIDs.count)")
                         Spacer()
                         Button(model.allSelected ? "None" : "Everyone") { model.selectAll() }
-                            .font(Theme.Font.caption)
+                            .font(Theme.Font.callout)
                             .textCase(nil)
                     }
                 } footer: {
@@ -56,8 +59,14 @@ struct ExpenseEditorView: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
                 }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Save", action: save).disabled(!model.canSave)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .safeAreaInset(edge: .bottom) {
+                ReceiptActionBar(background: Theme.Color.surface) {
+                    Button(model.saveLabel, action: save)
+                        .buttonStyle(.receipt)
+                        .disabled(!model.canSave)
+                        .accessibilityIdentifier("save")
                 }
             }
             .sheet(item: $rulesFor) { person in
@@ -84,6 +93,7 @@ struct ExpenseEditorView: View {
             if model.usesCalculator {
                 LabeledContent("Subtotal") {
                     TextField("Subtotal", text: $model.subtotalText, prompt: Text(model.formatter.string(.zero)))
+                        .accessibilityLabel("Subtotal")
                         .keyboardType(.decimalPad)
                         .multilineTextAlignment(.trailing)
                         .focused($amountFocused)
@@ -95,11 +105,21 @@ struct ExpenseEditorView: View {
                 }
             } else {
                 TextField("Amount", text: $model.amountText, prompt: Text(model.formatter.string(.zero)))
+                    .accessibilityLabel("Amount")
                     .font(Theme.Font.amountLarge)
                     .keyboardType(.decimalPad)
                     .focused($amountFocused)
             }
             TextField("What was it?", text: $model.title, prompt: Text("Dinner, cab, tickets…"))
+                .accessibilityLabel("What was it?")
+            if !model.titleSuggestions.isEmpty {
+                ChipRow {
+                    ForEach(model.titleSuggestions, id: \.self) { suggestion in
+                        Button(suggestion) { model.title = suggestion }
+                            .buttonStyle(.receiptChip())
+                    }
+                }
+            }
             Toggle("Add tax and tip", isOn: Binding(get: { model.usesCalculator }, set: { model.setUsesCalculator($0) }))
         } footer: {
             if model.usesCalculator {
@@ -112,6 +132,7 @@ struct ExpenseEditorView: View {
         LabeledContent(label) {
             HStack(spacing: Theme.Space.xs) {
                 TextField(label, text: text, prompt: Text("0"))
+                    .accessibilityLabel(label)
                     .keyboardType(.decimalPad)
                     .multilineTextAlignment(.trailing)
                 Text("%").foregroundStyle(Theme.Color.textSecondary)
@@ -131,7 +152,9 @@ struct ExpenseEditorView: View {
                     PersonLabel(person: person, detail: isOn ? model.ruleSummary(for: person.id) : String(localized: "Not part of this"))
                     Spacer()
                     if isOn {
-                        AmountText(money: model.share(for: person.id), formatter: model.formatter, tone: .muted)
+                        if model.amount != nil {
+                            AmountText(money: model.share(for: person.id), formatter: model.formatter, tone: .muted)
+                        }
                         Image(systemName: "chevron.right")
                             .font(Theme.Font.caption)
                             .foregroundStyle(Theme.Color.textSecondary)

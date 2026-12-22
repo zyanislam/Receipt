@@ -5,6 +5,7 @@ struct HangoutDetailView: View {
     let hangout: Hangout
 
     @Environment(AppServices.self) private var services
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var expenseSheet: ExpenseSheet?
     @State private var showingAddPeople = false
     @State private var showingSettings = false
@@ -62,7 +63,7 @@ struct HangoutDetailView: View {
                     }
                 }
                 if !hasExpenses {
-                    Text("Nothing yet. Add what was bought and who paid.")
+                    Text("Nothing yet. Add the first thing someone paid for.")
                         .font(Theme.Font.body)
                         .foregroundStyle(Theme.Color.textSecondary)
                         .receiptRow(rule: false)
@@ -86,12 +87,12 @@ struct HangoutDetailView: View {
                     personRow(person, result: result, formatter: formatter)
                 }
                 Button { showingAddPeople = true } label: {
-                    ReceiptCaption("+ Add people", color: Theme.Color.textPrimary)
-                        .frame(minHeight: 32)
+                    Label("Add people", systemImage: "person.badge.plus")
                 }
+                .buttonStyle(.receiptChip())
                 .receiptRow(rule: false)
             } header: {
-                Text("Shares · tap a name for its rule").receiptHeader()
+                Text("Shares · tap a name for why").receiptHeader()
             }
         }
         .receiptList()
@@ -116,18 +117,21 @@ struct HangoutDetailView: View {
         }
         .safeAreaInset(edge: .bottom) {
             ReceiptActionBar {
-                Button("+ Expense") { expenseSheet = .new }
+                Button(hasExpenses ? "Expense" : "Add expense", systemImage: "plus") { expenseSheet = .new }
+                    .accessibilityLabel("Add expense")
                     .buttonStyle(hasExpenses ? .receiptOutline : .receipt)
                 if hasExpenses {
                     NavigationLink {
                         SettleView(hangout: hangout)
                     } label: {
-                        Text(result?.isSettled == true ? String(localized: "Square ✓") : String(localized: "Settle up →"))
+                        Text(result?.isSettled == true ? String(localized: "All square ✓") : String(localized: "Settle up"))
                     }
                     .buttonStyle(.receipt)
                 }
             }
         }
+        .sensoryFeedback(.impact, trigger: hangout.totalMinor)
+        .animation(.snappy, value: hangout.totalMinor)
         .sheet(isPresented: $showingImage) {
             ShareImageSheet(hangout: hangout)
         }
@@ -156,6 +160,7 @@ struct HangoutDetailView: View {
         let summary = RuleText(hangout: hangout).summary(nightRules, scope: .hangout)
         let paid = result?.paid[member] ?? .zero
         let settled = !(hangout.expenses ?? []).isEmpty && result.map { $0.isSettled(member) } == true
+        let balance = person.isMe ? SpokenText.yourNet(net, formatter) : SpokenText.memberNet(net, formatter)
         let detail = [summary,
                       paid.isPositive ? String(localized: "Paid \(formatter.string(paid))") : nil,
                       settled ? String(localized: "Square") : nil]
@@ -167,10 +172,10 @@ struct HangoutDetailView: View {
             AdaptiveRow(alignment: .top) {
                 PersonLabel(person: person, detail: detail.isEmpty ? nil : detail)
             } trailing: {
-                VStack(alignment: .trailing, spacing: 2) {
+                VStack(alignment: typeSize.isAccessibilitySize ? .leading : .trailing, spacing: 2) {
                     AmountText(money: owes, formatter: formatter, tone: owes.isZero ? .muted : .neutral)
-                    if !net.isZero {
-                        ReceiptCaption(net.isPositive ? "+" + formatter.string(net) : "−" + formatter.string(-net),
+                    if let balance {
+                        ReceiptCaption(balance,
                                        color: net.isPositive ? Theme.Color.positive : Theme.Color.negative)
                     }
                 }
@@ -179,7 +184,7 @@ struct HangoutDetailView: View {
             .accessibilityLabel(
                 [person.displayName,
                  String(localized: "Share \(formatter.string(owes))"),
-                 SpokenText.memberNet(net, formatter),
+                 balance,
                  detail.isEmpty ? nil : detail]
                     .compactMap { $0 }.joined(separator: ", ")
             )

@@ -7,33 +7,32 @@ struct HangoutsView: View {
     @Query(filter: #Predicate<Hangout> { !$0.isArchived }, sort: \Hangout.date, order: .reverse)
     private var hangouts: [Hangout]
 
-    @State private var path: [Hangout] = []
+    @State private var path = NavigationPath()
     @State private var showingNew = false
     @State private var pendingDelete: Hangout?
     @State private var error: Error?
     @State private var query = ""
     @AppStorage("hangouts.unpaidOnly") private var unpaidOnly = false
 
+    /// Straight to settling up, from a swipe or long press.
+    private struct SettleRoute: Hashable {
+        let hangout: Hangout
+    }
+
     var body: some View {
         NavigationStack(path: $path) {
             content
-                .navigationTitle("Hangouts")
-                .searchable(text: $query, prompt: "Hangouts or people")
-                .toolbar {
-                    KittyMarkToolbarItem()
-                    ToolbarItem(placement: .primaryAction) {
-                        Toggle("Unpaid only", systemImage: "line.3.horizontal.decrease", isOn: $unpaidOnly)
-                    }
-                }
+                .toolbar { if !hangouts.isEmpty { KittyMarkToolbarItem() } }
                 .safeAreaInset(edge: .bottom) {
                     if !hangouts.isEmpty {
                         ReceiptActionBar {
-                            Button("+ New hangout") { showingNew = true }
+                            Button("New hangout", systemImage: "plus") { showingNew = true }
                                 .buttonStyle(.receipt)
                         }
                     }
                 }
                 .navigationDestination(for: Hangout.self) { HangoutDetailView(hangout: $0) }
+                .navigationDestination(for: SettleRoute.self) { SettleView(hangout: $0.hangout) }
                 .sheet(isPresented: $showingNew) {
                     NewHangoutView { path.append($0) }
                 }
@@ -56,16 +55,7 @@ struct HangoutsView: View {
     @ViewBuilder
     private var content: some View {
         if hangouts.isEmpty {
-            ContentUnavailableView {
-                Label("No hangouts yet", systemImage: "receipt")
-            } description: {
-                Text("Start one when you're out with friends.")
-            } actions: {
-                Button("+ New hangout") { showingNew = true }
-                    .buttonStyle(.receipt)
-                    .frame(maxWidth: 240)
-            }
-            .background(Theme.Color.background)
+            WelcomeView { showingNew = true }
         } else {
             let rows = hangouts
                 .filter { HangoutSearch.matches($0, query: query) }
@@ -77,6 +67,12 @@ struct HangoutsView: View {
                 if query.isEmpty && (!ledger.owedToMe.isZero || !ledger.iOwe.isZero) {
                     BalanceLines(owedToMe: ledger.owedToMe, iOwe: ledger.iOwe)
                         .receiptRow()
+                }
+                if query.isEmpty && (unpaidOnly || !settled.isEmpty) && !(open.isEmpty && !unpaidOnly) {
+                    ReceiptChoice(title: String(localized: "Show"), options: [false, true], selection: $unpaidOnly) {
+                        $0 ? String(localized: "Unpaid") : String(localized: "All")
+                    }
+                    .receiptRow(rule: false)
                 }
                 if open.isEmpty && settled.isEmpty {
                     Group {
@@ -105,6 +101,9 @@ struct HangoutsView: View {
                 }
             }
             .receiptList()
+            .animation(.snappy, value: unpaidOnly)
+            .navigationTitle("Hangouts")
+            .searchable(text: $query, prompt: "Hangouts or people")
         }
     }
 
@@ -116,6 +115,17 @@ struct HangoutsView: View {
         .swipeActions {
             Button("Delete", systemImage: "trash", role: .destructive) { pendingDelete = hangout }
         }
+        .swipeActions(edge: .leading) {
+            if status.hasExpenses && !status.isSettled { settleButton(hangout).tint(Theme.Color.accent) }
+        }
+        .contextMenu {
+            if status.hasExpenses && !status.isSettled { settleButton(hangout) }
+            Button("Delete", systemImage: "trash", role: .destructive) { pendingDelete = hangout }
+        }
+    }
+
+    private func settleButton(_ hangout: Hangout) -> some View {
+        Button("Settle up", systemImage: "checkmark") { path.append(SettleRoute(hangout: hangout)) }
     }
 }
 
@@ -168,6 +178,10 @@ struct HangoutRow: View {
                     ReceiptCaption(mine, color: status.mine.isPositive ? Theme.Color.positive : Theme.Color.negative)
                 }
             }
+            if !status.isSettled && status.owing > 0 {
+                PaidMeter(paid: status.paid, owing: status.owing)
+                    .padding(.top, Theme.Space.xs)
+            }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spoken)
@@ -190,21 +204,14 @@ struct HangoutRow: View {
         return parts.joined(separator: ", ")
     }
 
-    private var mine: String {
-        status.mine.isPositive
-            ? "+" + hangout.formatter.string(status.mine)
-            : "−" + hangout.formatter.string(-status.mine)
-    }
+    private var mine: String { SpokenText.yourNet(status.mine, hangout.formatter) ?? "" }
 
     private var subtitle: String {
         let date = hangout.date.formatted(.dateTime.day().month(.abbreviated))
         if status.hasError { return String(localized: "\(date) · Needs attention") }
         if !status.hasExpenses { return String(localized: "\(date) · No expenses yet") }
         if status.isSettled { return String(localized: "\(date) · Settled") }
-        let boxes = status.owing <= 5
-            ? String(repeating: "[x]", count: status.paid) + String(repeating: "[ ]", count: status.owing - status.paid) + " "
-            : ""
-        return String(localized: "\(date) · \(boxes)\(status.paid)/\(status.owing) paid")
+        return String(localized: "\(date) · \(status.paid)/\(status.owing) paid")
     }
 }
 

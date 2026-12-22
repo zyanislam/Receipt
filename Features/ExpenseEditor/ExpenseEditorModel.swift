@@ -142,6 +142,21 @@ final class ExpenseEditorModel {
 
     var canSave: Bool { draft != nil && problem == nil }
 
+    /// The save button's words: what will be saved, or what's still missing.
+    var saveLabel: String {
+        if canSave, let amount { return String(localized: "Save \(formatter.string(amount))") }
+        if amount == nil { return String(localized: "Enter an amount") }
+        if participantIDs.isEmpty { return String(localized: "Pick who shares this") }
+        return String(localized: "Check the split")
+    }
+
+    /// Quick names for a new expense, until one is typed.
+    var titleSuggestions: [String] {
+        guard isNew, title.isEmpty else { return [] }
+        return [String(localized: "Dinner"), String(localized: "Coffee"), String(localized: "Cab"),
+                String(localized: "Groceries"), String(localized: "Tickets")]
+    }
+
     // MARK: People
 
     var allSelected: Bool { participantIDs.count == members.count }

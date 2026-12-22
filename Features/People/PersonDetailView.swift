@@ -23,7 +23,7 @@ struct PersonDetailView: View {
                     PersonLabel(person: person, showsAvatar: true)
                     Text(BalanceText.withMe(ledger.withMe) ?? String(localized: "You're square"))
                         .font(Theme.Font.title)
-                        .foregroundStyle(tone(ledger.withMe))
+                        .foregroundStyle(Self.tone(ledger.withMe))
                     if let others = othersText(ledger) {
                         Text(others)
                             .font(Theme.Font.caption)
@@ -32,43 +32,51 @@ struct PersonDetailView: View {
                 }
                 .padding(.vertical, Theme.Space.xs)
                 .accessibilityElement(children: .combine)
+                .receiptRow()
             }
 
-            Section("Hangouts") {
+            Section {
                 if ledger.entries.isEmpty {
                     Text("No hangouts with \(person.displayName) yet.")
                         .foregroundStyle(Theme.Color.textSecondary)
+                        .receiptRow(rule: false)
                 }
                 ForEach(ledger.entries) { entry in
                     NavigationLink {
                         HangoutDetailView(hangout: entry.hangout)
                     } label: {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(entry.hangout.title)
+                            Text(entry.hangout.title).font(Theme.Font.headline)
                             Text(entryDetail(entry))
                                 .font(Theme.Font.caption)
                                 .foregroundStyle(entry.hasError ? Theme.Color.negative : Theme.Color.textSecondary)
                         }
                     }
+                    .receiptRow()
                 }
+            } header: {
+                Text("Hangouts").receiptHeader()
             }
 
-            Section {
-                Button("Rename") {
-                    name = person.name
-                    renaming = true
-                }
-                if person.isArchived {
-                    Button("Restore") { run { try services.people.restore(person) } }
-                } else {
-                    Button("Archive", role: .destructive) {
-                        run { try services.people.archive(person) }
-                        dismiss()
+            VStack(alignment: .leading, spacing: Theme.Space.xs) {
+                HStack(spacing: Theme.Space.s) {
+                    Button("Rename", systemImage: "pencil") {
+                        name = person.name
+                        renaming = true
+                    }
+                    if person.isArchived {
+                        Button("Restore", systemImage: "arrow.uturn.backward") { run { try services.people.restore(person) } }
+                    } else {
+                        Button("Archive", systemImage: "archivebox") {
+                            run { try services.people.archive(person) }
+                            dismiss()
+                        }
                     }
                 }
-            } footer: {
-                Text("Archived people stay in past hangouts but aren't offered for new ones.")
+                .buttonStyle(.receiptChip())
+                Text("Archived people stay in past hangouts but aren't offered for new ones.").receiptFooter()
             }
+            .receiptRow(rule: false)
         }
         .receiptList()
         .navigationTitle(person.displayName)
@@ -81,12 +89,12 @@ struct PersonDetailView: View {
         .errorAlert($error)
     }
 
-    private func tone(_ amounts: Amounts) -> Color {
+    static func tone(_ amounts: Amounts) -> Color {
         let theyOwe = !amounts.positive.isZero
         let iOwe = !amounts.negated.positive.isZero
         if theyOwe && !iOwe { return Theme.Color.positive }
         if iOwe && !theyOwe { return Theme.Color.negative }
-        return Theme.Color.textPrimary
+        return Theme.Color.textSecondary
     }
 
     private func othersText(_ ledger: PersonLedger) -> String? {

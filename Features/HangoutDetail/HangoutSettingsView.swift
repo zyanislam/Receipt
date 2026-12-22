@@ -33,6 +33,7 @@ struct HangoutSettingsView: View {
                     TextField("Title", text: $title)
                     DatePicker("Date", selection: $date, displayedComponents: .date)
                     TextField("Note", text: $note, prompt: Text("Optional"), axis: .vertical)
+                        .accessibilityLabel("Note")
                 }
 
                 Section {

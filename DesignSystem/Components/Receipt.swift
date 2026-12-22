@@ -63,6 +63,8 @@ struct LeaderRow<Label: View, Value: View>: View {
                 .stroke(Theme.Color.leader, style: StrokeStyle(lineWidth: Theme.Stroke.rule, dash: Theme.Stroke.dot))
                 .frame(height: Theme.Stroke.rule)
                 .frame(minWidth: Theme.Space.m)
+                // Text gets the room first; the dots take what's left.
+                .layoutPriority(-1)
                 .alignmentGuide(.lastTextBaseline) { $0[.bottom] + 3 }
                 .accessibilityHidden(true)
             value
@@ -91,7 +93,8 @@ struct AdaptiveRow<Leading: View, Trailing: View>: View {
             HStack(alignment: alignment, spacing: Theme.Space.s) {
                 leading
                 Spacer(minLength: Theme.Space.s)
-                trailing
+                // Amounts keep their size; a long name wraps instead.
+                trailing.layoutPriority(1)
             }
         }
     }
@@ -140,6 +143,7 @@ struct ReceiptChoice<Value: Hashable>: View {
                 }
             }
         }
+        .sensoryFeedback(.selection, trigger: selection)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(title)
     }
@@ -148,28 +152,8 @@ struct ReceiptChoice<Value: Hashable>: View {
     private var chips: some View {
         ForEach(options, id: \.self) { option in
             let isOn = option == selection
-            Button { selection = option } label: {
-                Text(label(option))
-                    .font(Theme.Font.label)
-                    .tracking(Theme.Tracking.label)
-                    .textCase(.uppercase)
-                    .lineLimit(1)
-                    .padding(.horizontal, Theme.Space.s + 2)
-                    .frame(minHeight: Theme.Size.chip)
-                    .foregroundStyle(isOn ? Theme.Color.buttonText : Theme.Color.textPrimary)
-                    .background {
-                        RoundedRectangle(cornerRadius: Theme.Radius.chip)
-                            .fill(isOn ? Theme.Color.buttonFill : Theme.Color.background)
-                    }
-                    .overlay {
-                        RoundedRectangle(cornerRadius: Theme.Radius.chip)
-                            .strokeBorder(isOn ? Theme.Color.textPrimary : Theme.Color.separator,
-                                          lineWidth: Theme.Stroke.button)
-                    }
-                    .frame(minHeight: Theme.Size.tapTarget)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
+            Button(label(option)) { selection = option }
+            .buttonStyle(.receiptChip(isOn: isOn))
             .accessibilityAddTraits(isOn ? .isSelected : [])
         }
     }
@@ -198,7 +182,59 @@ struct ReceiptProgress: View {
     }
 }
 
-/// Full-width monospaced buttons: filled ink, or outlined.
+/// A small rounded button in a row: inked in when chosen or the main action, outlined otherwise.
+struct ReceiptChipStyle: ButtonStyle {
+    var isOn = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .labelStyle(CompactLabelStyle())
+            .font(Theme.Font.chip)
+            .lineLimit(1)
+            .padding(.horizontal, Theme.Space.m - 2)
+            .frame(minHeight: Theme.Size.chip)
+            .foregroundStyle(isOn ? Theme.Color.buttonText : Theme.Color.textPrimary)
+            .background {
+                RoundedRectangle(cornerRadius: Theme.Radius.chip)
+                    .fill(isOn ? Theme.Color.buttonFill : Theme.Color.background)
+            }
+            .overlay {
+                RoundedRectangle(cornerRadius: Theme.Radius.chip)
+                    .strokeBorder(isOn ? Theme.Color.buttonFill : Theme.Color.separator, lineWidth: Theme.Stroke.rule)
+            }
+            .opacity(configuration.isPressed ? 0.6 : 1)
+            .frame(minHeight: Theme.Size.tapTarget)
+            .contentShape(Rectangle())
+    }
+}
+
+/// Icon and words close together. Lists otherwise line icons up in a wide column.
+private struct CompactLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: Theme.Space.xs + 2) {
+            configuration.icon
+            configuration.title
+        }
+    }
+}
+
+/// Chips on one line that scrolls sideways when there are many.
+struct ChipRow<Content: View>: View {
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: Theme.Space.s) { content }
+        }
+        .scrollClipDisabled()
+    }
+}
+
+extension ButtonStyle where Self == ReceiptChipStyle {
+    static func receiptChip(isOn: Bool = false) -> ReceiptChipStyle { ReceiptChipStyle(isOn: isOn) }
+}
+
+/// Full-width buttons: filled ink, or outlined. Disabled ones stay readable, so they can say what's missing.
 struct ReceiptButtonStyle: ButtonStyle {
     var prominent = true
 
@@ -212,22 +248,22 @@ private struct ReceiptButtonBody: View {
     let prominent: Bool
 
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
         configuration.label
+            .labelStyle(CompactLabelStyle())
             .font(Theme.Font.button)
-            .tracking(Theme.Tracking.label)
-            .textCase(.uppercase)
             .multilineTextAlignment(.center)
             .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
             .minimumScaleFactor(typeSize.isAccessibilitySize ? 1 : 0.8)
             .padding(.horizontal, Theme.Space.s)
             .padding(.vertical, typeSize.isAccessibilitySize ? Theme.Space.s : 0)
             .frame(maxWidth: .infinity, minHeight: Theme.Size.button)
-            .foregroundStyle(prominent ? Theme.Color.buttonText : Theme.Color.textPrimary)
+            .foregroundStyle(!isEnabled ? Theme.Color.textSecondary : prominent ? Theme.Color.buttonText : Theme.Color.textPrimary)
             .background {
                 RoundedRectangle(cornerRadius: Theme.Radius.button)
-                    .fill(prominent ? Theme.Color.buttonFill : Theme.Color.background)
+                    .fill(prominent ? (isEnabled ? Theme.Color.buttonFill : Theme.Color.track) : Theme.Color.background)
             }
             .overlay {
                 if !prominent {
@@ -236,6 +272,8 @@ private struct ReceiptButtonBody: View {
                 }
             }
             .opacity(configuration.isPressed ? 0.7 : 1)
+            .scaleEffect(configuration.isPressed ? 0.98 : 1)
+            .animation(.snappy(duration: 0.15), value: configuration.isPressed)
             .contentShape(RoundedRectangle(cornerRadius: Theme.Radius.button))
     }
 }
@@ -248,6 +286,7 @@ extension ButtonStyle where Self == ReceiptButtonStyle {
 /// Buttons pinned to the bottom of a screen, on paper.
 /// At accessibility text sizes the buttons stack.
 struct ReceiptActionBar<Content: View>: View {
+    var background = Theme.Color.background
     @ViewBuilder var content: Content
 
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -257,10 +296,9 @@ struct ReceiptActionBar<Content: View>: View {
             ? AnyLayout(VStackLayout(spacing: Theme.Space.s))
             : AnyLayout(HStackLayout(spacing: Theme.Space.s + 2))
         layout { content }
-            .padding(.horizontal, Theme.Space.l)
-            .padding(.top, Theme.Space.s)
-            .padding(.bottom, Theme.Space.s)
-            .background(Theme.Color.background)
+            .padding(.horizontal, Theme.Space.m)
+            .padding(.vertical, Theme.Space.s)
+            .background(background)
     }
 }
 
@@ -277,13 +315,13 @@ extension View {
 
     /// A row of a receipt list, with a dashed rule under it.
     func receiptRow(rule: Bool = true) -> some View {
-        listRowInsets(EdgeInsets(top: Theme.Space.s + 4, leading: Theme.Space.l,
-                                 bottom: Theme.Space.s + 4, trailing: Theme.Space.l))
+        listRowInsets(EdgeInsets(top: Theme.Space.s + 4, leading: Theme.Space.m,
+                                 bottom: Theme.Space.s + 4, trailing: Theme.Space.m))
             .listRowSeparator(.hidden)
             .listRowBackground(
                 VStack(spacing: 0) {
                     Spacer(minLength: 0)
-                    if rule { DashedRule().padding(.horizontal, Theme.Space.l) }
+                    if rule { DashedRule().padding(.horizontal, Theme.Space.m) }
                 }
                 .background(Theme.Color.background)
             )
@@ -297,10 +335,17 @@ extension View {
             .foregroundStyle(Theme.Color.textSecondary)
     }
 
+    /// An explanation under a section of a receipt list.
+    func receiptFooter() -> some View {
+        font(Theme.Font.footnote)
+            .foregroundStyle(Theme.Color.textSecondary)
+    }
+
     /// Sheets and settings: native form controls on paper, in ink.
     func receiptForm() -> some View {
         scrollContentBackground(.hidden)
             .background(Theme.Color.surface)
             .fontDesign(.default)
+            .tint(Theme.Color.accent)
     }
 }

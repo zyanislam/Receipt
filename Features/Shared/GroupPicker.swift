@@ -12,19 +12,17 @@ struct GroupPicker: View {
     var body: some View {
         if !groups.isEmpty {
             Section("Groups") {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: Theme.Space.s) {
-                        ForEach(groups) { group in
-                            let people = group.people.filter { !excluding.contains($0.id) }
-                            Button {
-                                onPick(people)
-                            } label: {
-                                Label(group.name, systemImage: "person.3")
-                            }
-                            .buttonStyle(.bordered)
-                            .disabled(people.isEmpty)
-                            .accessibilityHint("Selects \(people.map(\.displayName).formatted(.list(type: .and)))")
+                ChipRow {
+                    ForEach(groups) { group in
+                        let people = group.people.filter { !excluding.contains($0.id) }
+                        Button {
+                            onPick(people)
+                        } label: {
+                            Label(group.name, systemImage: "person.3")
                         }
+                        .buttonStyle(.receiptChip())
+                        .disabled(people.isEmpty)
+                        .accessibilityHint("Selects \(people.map(\.displayName).formatted(.list(type: .and)))")
                     }
                 }
             }

@@ -1,6 +1,6 @@
 # Design
 
-> **Chosen: C · Receipt** (21 Dec 2026). Paper and ink, monospaced figures and capitals, dashed rules, dotted leaders, `[x]` check boxes. Tokens in `DesignSystem/Tokens.swift`, pieces in `DesignSystem/Components/Receipt.swift`. Dark mode is the same receipt reversed.
+> **Chosen: C · Receipt** (21 Dec 2026). Paper and ink, monospaced figures and capitals, dashed rules, dotted leaders, drawn check boxes (typed `[x]` until M8). Tokens in `DesignSystem/Tokens.swift`, pieces in `DesignSystem/Components/Receipt.swift`. Dark mode is the same receipt reversed.
 
 ## Direction (so far)
 Simple, aesthetically very clean. Calm, lots of space, numbers as the hero.
@@ -40,3 +40,11 @@ Owed/owe use blue/orange (not green/red) so they stay distinct for colour-blind 
 
 ## How it's applied
 Only through `DesignSystem/Tokens.swift` and `DesignSystem/Components/` (ARCHITECTURE §7).
+
+## Interaction rules (M8, 22 Dec 2026)
+- Every action is a visible, labelled button. Swipes and long presses only repeat what a button already does.
+- One filled button per screen, pinned to the bottom. When disabled it says what's missing ("Enter an amount").
+- Monospaced capitals are for captions and headers; buttons and chips use sentence case.
+- Say balances in words ("You owe 1,200"), never a bare + or −.
+- Anything marked by mistake can be undone straight away (`UndoBar`).
+- Amounts stay on one line (`AmountText`), and drop ".00" when whole.

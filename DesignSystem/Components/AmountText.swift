@@ -20,6 +20,11 @@ struct AmountText: View {
         Text(formatter.string(money))
             .font(size == .large ? Theme.Font.amountLarge : Theme.Font.amount)
             .foregroundStyle(color)
+            // Never break a number across lines; shrink it a little instead.
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            // Shrink for width only, never because a row is short.
+            .fixedSize(horizontal: false, vertical: true)
             .contentTransition(.numericText())
     }
 

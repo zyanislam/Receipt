@@ -26,6 +26,7 @@ struct GroupEditorView: View {
             Form {
                 Section {
                     TextField("Name", text: $name, prompt: Text("Uni gang, work lunch…"))
+                        .accessibilityLabel("Name")
                 }
                 Section {
                     ForEach(sortedPeople) { person in

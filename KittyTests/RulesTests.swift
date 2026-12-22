@@ -275,6 +275,20 @@ struct ExpenseEditorModelTests {
         #expect(reopened.amountText == "125")
     }
 
+    @Test func saveButtonSaysWhatsMissing() {
+        let model = ExpenseEditorModel(hangout: hangout, expense: nil, service: hangouts)
+        #expect(model.saveLabel == "Enter an amount")
+        #expect(!model.canSave)
+        model.amountText = "50"
+        #expect(model.saveLabel.hasPrefix("Save ") && model.saveLabel.contains("50"))
+        model.selectAll()
+        #expect(model.saveLabel == "Pick who shares this")
+        #expect(!model.canSave)
+        #expect(!model.titleSuggestions.isEmpty)
+        model.title = "Cab"
+        #expect(model.titleSuggestions.isEmpty)
+    }
+
     @Test func rulesChangeTheLivePreview() {
         let model = ExpenseEditorModel(hangout: hangout, expense: nil, service: hangouts)
         model.amountText = "50"
@@ -282,7 +296,7 @@ struct ExpenseEditorModelTests {
         #expect(model.share(for: ana.id) == Money(minor: 1_000))
         #expect(model.share(for: me.id) == Money(minor: 4_000))
         let summary = model.ruleSummary(for: ana.id) ?? ""
-        #expect(summary.hasPrefix("Fixed ") && summary.contains("10.00"), "currency symbol depends on the region")
+        #expect(summary.hasPrefix("Fixed ") && summary.contains("10"), "currency symbol depends on the region")
 
         model.setRules(MemberRules(share: .fixed(Money(minor: 9_000))), for: ana.id)
         #expect(model.problem?.contains("more than the total") == true)

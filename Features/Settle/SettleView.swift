@@ -1,7 +1,7 @@
 import SplitKit
 import SwiftUI
 
-/// Who pays whom. The check mark records a full payment; tapping the row records part of it.
+/// Who pays whom. Each open row says what you can do: mark it paid, record part of it, or remind them.
 struct SettleView: View {
     let hangout: Hangout
 
@@ -9,11 +9,19 @@ struct SettleView: View {
     @State private var error: Error?
     @State private var paying: PaymentTarget?
     @State private var showingImage = false
+    @State private var justPaid: JustPaid?
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     struct PaymentTarget: Identifiable {
         var transfer: Transfer
         var kind: Payment.Kind
         var id: String { "\(transfer.from.rawValue)-\(transfer.to.rawValue)-\(kind.rawValue)" }
+    }
+
+    /// The last payment marked here, for the Undo bar.
+    struct JustPaid {
+        var payment: Payment
+        var message: String
     }
 
     var body: some View {
@@ -36,27 +44,33 @@ struct SettleView: View {
                     styleChoice
                 }
                 if result.transfers.isEmpty {
-                    ContentUnavailableView(
-                        "Everyone's square",
-                        systemImage: "checkmark.seal",
-                        description: Text("Nobody owes anything for \(hangout.title).")
-                    )
+                    VStack(spacing: Theme.Space.l) {
+                        SettledStamp()
+                        Text("Nobody owes anything for \(hangout.title).")
+                            .font(Theme.Font.body)
+                            .foregroundStyle(Theme.Color.textSecondary)
+                            .multilineTextAlignment(.center)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, Theme.Space.xl)
+                    .accessibilityElement(children: .combine)
                     .receiptRow(rule: false)
                 } else {
                     Section {
                         ForEach(result.transfers, id: \.self) { transfer in
-                            openRow(transfer, kind: .settlement, payments: payments, formatter: formatter)
+                            openRow(transfer, kind: .settlement, payments: payments, formatter: formatter,
+                                    calculation: calculation)
                         }
                     } header: {
-                        Text("To pay · tick [ ] when it's all paid").receiptHeader()
-                            .accessibilityLabel("To pay. Mark each one when it's all paid.")
+                        Text("To pay · \(result.transfers.count)").receiptHeader()
                     }
                 }
 
                 if !result.ious.isEmpty {
                     Section {
                         ForEach(result.ious, id: \.self) { transfer in
-                            openRow(transfer, kind: .iou, payments: payments, formatter: formatter)
+                            openRow(transfer, kind: .iou, payments: payments, formatter: formatter,
+                                    calculation: calculation)
                         }
                     } header: {
                         Text("IOU · outside this bill").receiptHeader()
@@ -89,19 +103,30 @@ struct SettleView: View {
         .navigationTitle("Settle up")
         .navigationBarTitleDisplayMode(.large)
         .safeAreaInset(edge: .bottom) {
-            ReceiptActionBar {
-                ShareLink(item: SummaryFormatter(hangout: hangout, instructions: services.settings.paymentInstructions)
-                    .hangoutText(calculation)) {
-                    Text("Text ↗")
+            VStack(spacing: 0) {
+                if let justPaid {
+                    UndoBar(message: justPaid.message) { undo(justPaid.payment) }
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
-                .buttonStyle(.receiptOutline)
-                .accessibilityLabel("Share as text")
-                Button("Image ↗") { showingImage = true }
-                    .buttonStyle(.receipt)
-                    .accessibilityLabel("Share as image")
+                ReceiptActionBar {
+                    ShareLink(item: SummaryFormatter(hangout: hangout, instructions: services.settings.paymentInstructions)
+                        .hangoutText(calculation)) {
+                        Label("Send text", systemImage: "text.bubble")
+                    }
+                    .buttonStyle(.receiptOutline)
+                    Button("Send receipt", systemImage: "photo") { showingImage = true }
+                        .buttonStyle(.receipt)
+                }
             }
         }
+        .animation(.snappy, value: payments.count)
+        .animation(.snappy, value: justPaid?.payment.id)
         .sensoryFeedback(.success, trigger: payments.count)
+        .task(id: justPaid?.payment.id) {
+            guard justPaid != nil else { return }
+            try? await Task.sleep(for: .seconds(6))
+            if !Task.isCancelled { justPaid = nil }
+        }
         .sheet(isPresented: $showingImage) {
             ShareImageSheet(hangout: hangout)
         }
@@ -137,6 +162,7 @@ struct SettleView: View {
                     AmountText(money: progress.received, formatter: formatter, tone: .positive, size: .large)
                     Text("/ \(formatter.string(progress.total))")
                         .font(Theme.Font.subheadline)
+                        .lineLimit(1)
                         .foregroundStyle(Theme.Color.textSecondary)
                 }
             }
@@ -148,43 +174,55 @@ struct SettleView: View {
         .receiptRow(rule: false)
     }
 
-    private func openRow(_ transfer: Transfer, kind: Payment.Kind, payments: [Payment], formatter: MoneyFormatter) -> some View {
+    private func openRow(_ transfer: Transfer, kind: Payment.Kind, payments: [Payment], formatter: MoneyFormatter,
+                         calculation: Result<HangoutResult, SplitError>) -> some View {
         let paidSoFar = payments
             .filter { $0.kind == kind && $0.fromID == transfer.from.rawValue && $0.toID == transfer.to.rawValue }
             .reduce(Money.zero) { $0 + Money(minor: $1.amountMinor) }
-        return HStack(alignment: .firstTextBaseline, spacing: Theme.Space.s) {
-            Button {
-                do { try services.hangouts.checkOff(transfer, kind: kind, in: hangout) } catch { self.error = error }
-            } label: {
-                SelectionMark(state: paidSoFar.isPositive ? .partial : .off)
-                    .frame(minHeight: 44, alignment: .top)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
+        let payer = hangout.person(transfer.from.rawValue)
+        let spoken = TransferLabel.spoken(from: transfer.from.rawValue, to: transfer.to.rawValue,
+                                          amount: transfer.amount, hangout: hangout, formatter: formatter)
+        let actions = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
+            : AnyLayout(HStackLayout(spacing: Theme.Space.s))
 
-            Button { paying = PaymentTarget(transfer: transfer, kind: kind) } label: {
-                TransferLabel(from: transfer.from.rawValue, to: transfer.to.rawValue, amount: transfer.amount,
-                              hangout: hangout, formatter: formatter, paidSoFar: paidSoFar)
-                    .contentShape(Rectangle())
+        return VStack(alignment: .leading, spacing: Theme.Space.xs) {
+            TransferLabel(from: transfer.from.rawValue, to: transfer.to.rawValue, amount: transfer.amount,
+                          hangout: hangout, formatter: formatter, paidSoFar: paidSoFar)
+            actions {
+                Button("Mark paid", systemImage: "checkmark") { markPaid(transfer, kind: kind, formatter: formatter) }
+                    .buttonStyle(.receiptChip(isOn: true))
+                    .accessibilityLabel("Mark paid: \(spoken)")
+                Button("Paid part") { paying = PaymentTarget(transfer: transfer, kind: kind) }
+                    .buttonStyle(.receiptChip())
+                    .accessibilityLabel("Record part of it, or how it was paid: \(spoken)")
+                if kind == .settlement, let payer, !payer.isMe {
+                    ShareLink(item: SummaryFormatter(hangout: hangout, instructions: services.settings.paymentInstructions)
+                        .personText(payer, calculation)) {
+                        Label("Remind", systemImage: "paperplane")
+                    }
+                    .buttonStyle(.receiptChip())
+                    .accessibilityLabel("Remind \(payer.displayName)")
+                }
             }
-            .buttonStyle(.plain)
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(TransferLabel.spoken(from: transfer.from.rawValue, to: transfer.to.rawValue,
-                                                 amount: transfer.amount, hangout: hangout, formatter: formatter))
-        .accessibilityValue(paidSoFar.isPositive
-                            ? SpokenText.partlyPaid(paidSoFar, left: transfer.amount, formatter: formatter)
-                            : String(localized: "Not paid"))
-        .accessibilityAddTraits(.isButton)
-        .accessibilityHint("Records a payment")
-        .accessibilityAction { paying = PaymentTarget(transfer: transfer, kind: kind) }
-        .accessibilityAction(named: "Mark as paid in full") {
-            do { try services.hangouts.checkOff(transfer, kind: kind, in: hangout) } catch { self.error = error }
         }
         .receiptRow()
     }
 
+    private func markPaid(_ transfer: Transfer, kind: Payment.Kind, formatter: MoneyFormatter) {
+        do {
+            let payment = try services.hangouts.checkOff(transfer, kind: kind, in: hangout)
+            let message = TransferLabel.spoken(from: transfer.from.rawValue, to: transfer.to.rawValue, amount: transfer.amount,
+                                               hangout: hangout, formatter: formatter, done: true)
+            justPaid = JustPaid(payment: payment, message: message)
+            AccessibilityNotification.Announcement(message).post()
+        } catch {
+            self.error = error
+        }
+    }
+
     private func undo(_ payment: Payment) {
+        if justPaid?.payment.id == payment.id { justPaid = nil }
         do { try services.hangouts.undo(payment) } catch { self.error = error }
     }
 }

@@ -35,6 +35,7 @@ struct PaymentSheet: View {
                         PersonLabel(person: from, detail: String(localized: "Paying \(to.displayName)"))
                     }
                     TextField("Amount", text: $amountText, prompt: Text(formatter.string(.zero)))
+                        .accessibilityLabel("Amount")
                         .font(Theme.Font.amountLarge)
                         .keyboardType(.decimalPad)
                 } footer: {
@@ -44,17 +45,17 @@ struct PaymentSheet: View {
 
                 Section("How") {
                     TextField("Method", text: $method, prompt: Text("Cash, bank transfer…"))
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: Theme.Space.s) {
-                            ForEach(services.hangouts.paymentMethods(), id: \.self) { suggestion in
-                                Button(suggestion) { method = suggestion }
-                                    .buttonStyle(.bordered)
-                                    .tint(method == suggestion ? Theme.Color.accent : Theme.Color.textSecondary)
-                            }
+                        .accessibilityLabel("Method")
+                    ChipRow {
+                        ForEach(services.hangouts.paymentMethods(), id: \.self) { suggestion in
+                            Button(suggestion) { method = suggestion }
+                                .buttonStyle(.receiptChip(isOn: method == suggestion))
+                                .accessibilityAddTraits(method == suggestion ? .isSelected : [])
                         }
                     }
                     DatePicker("Paid on", selection: $paidAt, in: ...Date.now)
                     TextField("Note", text: $note, prompt: Text("Optional"))
+                        .accessibilityLabel("Note")
                 }
             }
             .receiptForm()
@@ -64,8 +65,14 @@ struct PaymentSheet: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
                 }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") { save(amount) }
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .safeAreaInset(edge: .bottom) {
+                ReceiptActionBar(background: Theme.Color.surface) {
+                    Button(amount?.isPositive == true
+                           ? String(localized: "Record \(formatter.string(amount ?? .zero))")
+                           : String(localized: "Enter an amount")) { save(amount) }
+                        .buttonStyle(.receipt)
                         .disabled(amount?.isPositive != true)
                 }
             }

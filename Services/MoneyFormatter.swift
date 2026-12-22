@@ -20,10 +20,13 @@ struct MoneyFormatter {
         return formatter.maximumFractionDigits
     }
 
-    /// "৳1,250.00", "$12.50".
+    /// "৳1,250", "$12.50". Whole amounts leave out the ".00".
     func string(_ money: Money) -> String {
-        money.decimal(exponent: exponent).formatted(
-            .currency(code: currencyCode).locale(locale).precision(.fractionLength(exponent))
+        let exponent = exponent
+        let unit = (0..<exponent).reduce(Int64(1)) { value, _ in value * 10 }
+        let digits = money.minor.isMultiple(of: unit) ? 0 : exponent
+        return money.decimal(exponent: exponent).formatted(
+            .currency(code: currencyCode).locale(locale).precision(.fractionLength(digits))
         )
     }
 

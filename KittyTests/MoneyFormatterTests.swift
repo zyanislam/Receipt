@@ -16,6 +16,9 @@ struct MoneyFormatterTests {
     @Test func formatting() {
         #expect(usd.string(Money(minor: 125_050)) == "$1,250.50")
         #expect(jpy.string(Money(minor: 1500)) == "¥1,500")
+        #expect(usd.string(Money(minor: 125_000)) == "$1,250", "whole amounts drop the cents")
+        #expect(usd.string(Money(minor: 125_001)) == "$1,250.01")
+        #expect(usd.string(Money(minor: -5)) == "-$0.05")
         #expect(usd.editingString(Money(minor: 125_050)) == "1250.5")
     }
 

@@ -21,4 +21,4 @@ iOS app (SwiftUI + SwiftData) for splitting hangout costs. Read `docs/` before c
 - App logic tests on macOS (models, mapper, services; no simulator): `scripts/test-core-on-mac.sh`
 - Install on the connected iPhone: `scripts/install-on-iphone.sh` (signing team is set in `project.yml`)
 - Redraw the mark (app icons, launch mark, nav-bar vector) into the asset catalog: `swiftc -O scripts/render-mark.swift -o /tmp/render-mark && /tmp/render-mark`. Don't hand-edit those images.
-- App tests: `xcodebuild test -scheme Kitty -destination 'platform=iOS Simulator,name=iPhone 18 Pro'`
+- App tests: `xcodebuild test -scheme Kitty -destination 'platform=iOS Simulator,name=iPhone 18 Pro'`. On an 8 GB Mac the iOS 27 simulator starves everything else; use an iOS 18 one (UI tests take about 25 seconds there).

@@ -33,6 +33,7 @@ struct PersonLabel: View {
     let person: Person
     var detail: String?
     var showsAvatar = false
+    var detailColor = Theme.Color.textSecondary
 
     var body: some View {
         HStack(spacing: Theme.Space.s + Theme.Space.xs) {
@@ -42,7 +43,7 @@ struct PersonLabel: View {
                     .font(Theme.Font.headline)
                     .foregroundStyle(Theme.Color.textPrimary)
                 if let detail {
-                    ReceiptCaption(detail)
+                    ReceiptCaption(detail, color: detailColor)
                 }
             }
         }

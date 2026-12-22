@@ -62,8 +62,12 @@ enum Theme {
         static let label = SwiftUI.Font.system(.caption, design: .monospaced, weight: .medium)
         static let caption = SwiftUI.Font.system(.caption, design: .monospaced)
         /// Buttons and check boxes.
-        static let button = SwiftUI.Font.system(.subheadline, design: .monospaced, weight: .semibold)
-        static let checkBox = SwiftUI.Font.system(.body, design: .monospaced, weight: .semibold)
+        static let button = SwiftUI.Font.system(.headline, weight: .semibold)
+        static let chip = SwiftUI.Font.system(.subheadline, weight: .medium)
+        static let callout = SwiftUI.Font.system(.subheadline, weight: .medium)
+        /// Explanations under a section, in sentence case.
+        static let footnote = SwiftUI.Font.footnote
+        static let checkBox = SwiftUI.Font.system(.title2, weight: .regular)
         static let avatar = SwiftUI.Font.system(.footnote, design: .monospaced, weight: .semibold)
     }
 
@@ -85,7 +89,11 @@ enum Theme {
         static let selectionMark: CGFloat = 30
         static let button: CGFloat = 54
         /// A small choice chip; its tap area is still `tapTarget`.
-        static let chip: CGFloat = 32
+        static let chip: CGFloat = 34
+        /// The thin "who has paid" meter on a hangout.
+        static let meter: CGFloat = 4
+        /// The mark on the first-run screen.
+        static let heroMark: CGFloat = 72
         static let tapTarget: CGFloat = 44
         /// The mark in the navigation bar.
         static let navMark: CGFloat = 24
@@ -97,10 +105,10 @@ enum Theme {
     }
 
     enum Radius {
-        static let card: CGFloat = 6
-        static let button: CGFloat = 6
-        static let avatar: CGFloat = 4
-        static let chip: CGFloat = 4
+        static let card: CGFloat = 16
+        static let button: CGFloat = 16
+        static let avatar: CGFloat = 8
+        static let chip: CGFloat = 17
     }
 
     enum Stroke {
@@ -108,6 +116,7 @@ enum Theme {
         static let dash: [CGFloat] = [4, 3]
         static let dot: [CGFloat] = [1, 3]
         static let button: CGFloat = 1.5
+        static let stamp: CGFloat = 3
     }
 }
 

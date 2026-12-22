@@ -21,6 +21,7 @@ struct NewHangoutView: View {
             Form {
                 Section {
                     TextField("Title", text: $title, prompt: Text(services.hangouts.defaultTitle(for: date)))
+                        .accessibilityLabel("Title")
                     DatePicker("Date", selection: $date, displayedComponents: .date)
                 }
 
@@ -45,8 +46,6 @@ struct NewHangoutView: View {
                     }
                 } header: {
                     Text("Who's coming")
-                } footer: {
-                    Text("\(selected.count) selected")
                 }
             }
             .receiptForm()
@@ -56,13 +55,22 @@ struct NewHangoutView: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
                 }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Create", action: create)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .safeAreaInset(edge: .bottom) {
+                ReceiptActionBar(background: Theme.Color.surface) {
+                    Button(selected.count < 2
+                           ? String(localized: "Pick at least one friend")
+                           : String(localized: "Create for \(selected.count) people"), action: create)
+                        .buttonStyle(.receipt)
                         .disabled(selected.count < 2)
+                        .accessibilityIdentifier("create")
                 }
             }
             .onAppear {
                 if selected.isEmpty, let me = people.first(where: \.isMe) { selected.insert(me.id) }
+                // Nobody to pick yet: go straight to typing a name.
+                if people.allSatisfy(\.isMe) { addingPerson = true }
             }
             .errorAlert($error)
         }

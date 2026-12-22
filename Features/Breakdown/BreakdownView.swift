@@ -22,6 +22,7 @@ struct BreakdownView: View {
                 Section {
                     Label(SplitErrorText.message(for: error, in: hangout), systemImage: "exclamationmark.triangle")
                         .foregroundStyle(Theme.Color.negative)
+                        .receiptRow()
                 }
             case .success(let result):
                 let lines = result.explanations[member] ?? []
@@ -29,30 +30,34 @@ struct BreakdownView: View {
                     VStack(alignment: .leading, spacing: Theme.Space.xs) {
                         AmountText(money: result.responsibility[member] ?? .zero, formatter: formatter, size: .large)
                         Text(person.isMe ? "Your share of \(hangout.title)" : "\(person.displayName)'s share of \(hangout.title)")
-                            .font(Theme.Font.subheadline)
+                            .font(Theme.Font.callout)
                             .foregroundStyle(Theme.Color.textSecondary)
                     }
-                    .padding(.vertical, Theme.Space.s)
                     .accessibilityElement(children: .combine)
+                    .receiptRow()
                 }
 
                 ForEach(hangout.orderedExpenses) { expense in
                     let expenseLines = lines.filter { $0.expense == ExpenseID(expense.id) }
                     if !expenseLines.isEmpty {
-                        Section(expense.title) {
+                        Section {
                             ForEach(Array(expenseLines.enumerated()), id: \.offset) { _, line in
                                 lineRow(text.line(line.kind, for: person.id), line.amount, formatter)
                             }
+                        } header: {
+                            Text(expense.title).receiptHeader()
                         }
                     }
                 }
 
                 let nightLines = lines.filter { $0.expense == nil }
                 if !nightLines.isEmpty {
-                    Section("Whole night") {
+                    Section {
                         ForEach(Array(nightLines.enumerated()), id: \.offset) { _, line in
                             lineRow(text.line(line.kind, for: person.id), line.amount, formatter)
                         }
+                    } header: {
+                        Text("Whole night").receiptHeader()
                     }
                 }
 
@@ -60,16 +65,25 @@ struct BreakdownView: View {
                     Section {
                         Text(person.isMe ? "You don't owe anything here." : "\(person.displayName) doesn't owe anything here.")
                             .foregroundStyle(Theme.Color.textSecondary)
+                            .receiptRow(rule: false)
                     }
                 }
 
                 Section {
-                    LabeledContent("Paid for expenses") {
+                    LeaderRow {
+                        Text("Paid for expenses")
+                    } value: {
                         AmountText(money: result.paid[member] ?? .zero, formatter: formatter)
                     }
-                    LabeledContent("Balance") {
+                    .receiptRow(rule: false)
+                    LeaderRow {
+                        Text("Balance")
+                    } value: {
                         balance(result.net[member] ?? .zero, formatter)
                     }
+                    .receiptRow()
+                } header: {
+                    Text("Balance").receiptHeader()
                 }
             }
 
@@ -81,7 +95,7 @@ struct BreakdownView: View {
                             .foregroundStyle(Theme.Color.textSecondary)
                     } label: {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("Rules for the night").foregroundStyle(Theme.Color.textPrimary)
+                            Text("Rules for the night").font(Theme.Font.headline).foregroundStyle(Theme.Color.textPrimary)
                             Text(text.summary(nightRules, scope: .hangout) ?? String(localized: "Splits equally"))
                                 .font(Theme.Font.caption)
                                 .foregroundStyle(Theme.Color.textSecondary)
@@ -90,8 +104,12 @@ struct BreakdownView: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-            } footer: {
+                .receiptRow(rule: false)
                 Text("Not sharing tonight, a fixed total, or someone paying for them. Each expense can still have its own rules.")
+                    .receiptFooter()
+                    .receiptRow(rule: false)
+            } header: {
+                Text("Exceptions").receiptHeader()
             }
         }
         .receiptList()
@@ -113,9 +131,12 @@ struct BreakdownView: View {
     }
 
     private func lineRow(_ label: String, _ amount: Money, _ formatter: MoneyFormatter) -> some View {
-        LabeledContent(label) {
+        LeaderRow {
+            Text(label)
+        } value: {
             AmountText(money: amount, formatter: formatter, tone: amount.isNegative ? .muted : .neutral)
         }
+        .receiptRow(rule: false)
     }
 
     @ViewBuilder

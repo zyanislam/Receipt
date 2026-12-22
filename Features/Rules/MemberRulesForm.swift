@@ -31,6 +31,7 @@ struct MemberRulesForm: View {
             case .fixed:
                 LabeledContent(scope == .expense ? "Pays" : "Pays for the night") {
                     TextField("Amount", text: $state.fixedText, prompt: Text(formatter.string(.zero)))
+                        .accessibilityLabel("Amount")
                         .keyboardType(.decimalPad)
                         .multilineTextAlignment(.trailing)
                         .font(Theme.Font.amount)
@@ -47,7 +48,9 @@ struct MemberRulesForm: View {
                 ForEach($state.extras) { $row in
                     HStack {
                         TextField("Item", text: $row.title, prompt: Text("Cocktail"))
+                            .accessibilityLabel("Item")
                         TextField("Amount", text: $row.amountText, prompt: Text(formatter.string(.zero)))
+                            .accessibilityLabel("Amount")
                             .keyboardType(.decimalPad)
                             .multilineTextAlignment(.trailing)
                             .font(Theme.Font.amount)

@@ -295,7 +295,8 @@ final class HangoutService {
     }
 
     /// Records that a transfer was paid in full. `kind: .iou` checks off a coverage IOU.
-    func checkOff(_ transfer: Transfer, kind: Payment.Kind = .settlement, in hangout: Hangout) throws {
+    @discardableResult
+    func checkOff(_ transfer: Transfer, kind: Payment.Kind = .settlement, in hangout: Hangout) throws -> Payment {
         try record(PaymentDraft(from: transfer.from.rawValue, to: transfer.to.rawValue, amount: transfer.amount, kind: kind),
                    in: hangout)
     }

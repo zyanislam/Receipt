@@ -125,16 +125,16 @@ struct SharingTests {
         let text = summary.hangoutText(hangouts.calculate(dinner))
         #expect(text == """
         Dinner · Dec 21, 2026
-        Total: $2,000.00
+        Total: $2,000
 
-        Alex: $600.00
-        Ana: $600.00 (incl. Cocktail $200.00)
-        Rafi: $800.00 (incl. Sam's $400.00)
+        Alex: $600
+        Ana: $600 (incl. Cocktail $200)
+        Rafi: $800 (incl. Sam's $400)
         Sam: covered by Rafi
 
         Still to pay:
-        • Rafi → Alex: $800.00
-        • Ana → Alex: $600.00
+        • Rafi → Alex: $800
+        • Ana → Alex: $600
 
         Pay by bank transfer.
         """)
@@ -145,18 +145,18 @@ struct SharingTests {
                              instructions: " Pay by bank transfer. ", locale: locale)
         #expect(card.title == "Dinner")
         #expect(card.subtitle == "Dec 21, 2026 · 5 people")
-        #expect(card.items == [.init(label: "Dinner", note: "Alex", amount: "$2,000.00")])
-        #expect(card.total == "$2,000.00")
+        #expect(card.items == [.init(label: "Dinner", note: "Alex", amount: "$2,000")])
+        #expect(card.total == "$2,000")
         #expect(card.shares == [
-            .init(label: "Alex", amount: "$600.00"),
-            .init(label: "Ana", amount: "$600.00"),
-            .init(label: "Rafi", amount: "$800.00"),
-            .init(label: "Sam", note: "Covered by Rafi", amount: "$0.00"),
-            .init(label: "Tia", amount: "$0.00"),
+            .init(label: "Alex", amount: "$600"),
+            .init(label: "Ana", amount: "$600"),
+            .init(label: "Rafi", amount: "$800"),
+            .init(label: "Sam", note: "Covered by Rafi", amount: "$0"),
+            .init(label: "Tia", amount: "$0"),
         ])
         #expect(card.transfers == [
-            .init(label: "Rafi → Alex", amount: "$800.00"),
-            .init(label: "Ana → Alex", amount: "$600.00"),
+            .init(label: "Rafi → Alex", amount: "$800"),
+            .init(label: "Ana → Alex", amount: "$600"),
         ])
         #expect(card.instructions == "Pay by bank transfer.")
         #expect(!card.isSettled)
@@ -166,10 +166,10 @@ struct SharingTests {
     @Test func personSummary() {
         #expect(summary.personText(ana, hangouts.calculate(dinner)) == """
         Hi Ana! For Dinner (Dec 21, 2026):
-        • Cocktail: $200.00
-        • Equal share, split 3 ways: $400.00
-        Your share: $600.00
-        Please pay Alex $600.00.
+        • Cocktail: $200
+        • Equal share, split 3 ways: $400
+        Your share: $600
+        Please pay Alex $600.
 
         Pay by bank transfer.
         """)
@@ -177,8 +177,8 @@ struct SharingTests {
 
     @Test func coveredPersonSummaryHasNothingToPay() {
         let text = summary.personText(sam, hangouts.calculate(dinner))
-        #expect(text.contains("• Covered by Rafi: -$400.00"))
-        #expect(text.contains("Your share: $0.00"))
+        #expect(text.contains("• Covered by Rafi: -$400"))
+        #expect(text.contains("Your share: $0"))
         #expect(text.hasSuffix("You're all settled up. Thanks!"), "no payment instructions when there's nothing to pay")
     }
 

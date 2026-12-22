@@ -6,7 +6,7 @@ final class LaunchTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-ui-testing"]
         app.launch()
-        XCTAssertTrue(app.navigationBars["Hangouts"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Start a hangout"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.tabBars.buttons["People"].exists)
     }
 
@@ -17,21 +17,32 @@ final class LaunchTests: XCTestCase {
         app.launchArguments = ["-ui-testing"]
         app.launch()
 
-        app.buttons["New hangout"].firstMatch.tap()
+        app.buttons["Start a hangout"].tap()
         let addField = app.textFields["Add someone new"]
         addField.tap()
         addField.typeText("Ana\n")
         addField.typeText("Rafi\n")
-        app.buttons["Create"].tap()
+        app.buttons["create"].tap()
 
         app.buttons["Add expense"].firstMatch.tap()
-        app.textFields["Amount"].typeText("90")
-        app.buttons["Save"].tap()
+        let amount = app.textFields["Amount"]
+        XCTAssertTrue(amount.waitForExistence(timeout: 10))
+        amount.tap()
+        amount.typeText("90")
+        app.buttons["save"].tap()
 
-        XCTAssertTrue(app.staticTexts["You paid · split 3 ways"].waitForExistence(timeout: 5))
-        app.buttons["Settle up · 2 to pay"].tap()
-        app.buttons.matching(NSPredicate(format: "label CONTAINS 'Pays you'")).firstMatch.tap()
-        app.buttons.matching(NSPredicate(format: "label CONTAINS 'Pays you'")).firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["Everyone's square"].waitForExistence(timeout: 5))
+        app.buttons["Settle up"].tap()
+        let markPaid = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Mark paid'"))
+        XCTAssertTrue(markPaid.firstMatch.waitForExistence(timeout: 5))
+
+        // Marking paid can be undone.
+        markPaid.firstMatch.tap()
+        app.buttons["Undo"].tap()
+        XCTAssertEqual(markPaid.count, 2)
+
+        markPaid.firstMatch.tap()
+        markPaid.firstMatch.tap()
+        let square = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Nobody owes anything'")).firstMatch
+        XCTAssertTrue(square.waitForExistence(timeout: 5))
     }
 }

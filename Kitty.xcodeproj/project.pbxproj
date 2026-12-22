@@ -41,6 +41,7 @@
 		6238A2C0221621A21EC196CD /* SpokenTextTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF78654DF827BF214CE0F75F /* SpokenTextTests.swift */; };
 		6E23BBBC7C06F0E1BB251FBE /* PeopleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57C8F3FBD9EDB35A03265CD3 /* PeopleView.swift */; };
 		6E9B3944E6076B79A5CF6502 /* BalanceText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3893BA7999A3137B6F608FC1 /* BalanceText.swift */; };
+		743E5AD9E5FE5ED075550EB1 /* WelcomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 021C11E516C46F003612B12B /* WelcomeView.swift */; };
 		76AF5FADC4F7ED22482F9C4C /* SharingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E603F736E0879E8B0C3112F /* SharingTests.swift */; };
 		7D0D90B69B72FDB54A525C0D /* Person.swift in Sources */ = {isa = PBXBuildFile; fileRef = F002000F0CD0EF1C44304C1C /* Person.swift */; };
 		7FE70AD3A38EBAD3580B3259 /* BillCalculator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6560C100E2FAB37D67C33DA5 /* BillCalculator.swift */; };
@@ -53,6 +54,7 @@
 		A397112CC1B3DADF451A4822 /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9ADAD7795DF5701C80300C18 /* AppSettings.swift */; };
 		A823FC9FDC48FEF13646D801 /* Receipt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C614F5E2A7C400AB0222E12 /* Receipt.swift */; };
 		AA477386C040659D75D4925B /* SettleProgress.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0028AE3CFBD641B5C899471 /* SettleProgress.swift */; };
+		B97A385C254286E88F371FAA /* Feedback.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77EC8669EC668E7C7227CDA4 /* Feedback.swift */; };
 		BB5165799F7E763C06229863 /* KittyApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8331E62E36723CC711F15B44 /* KittyApp.swift */; };
 		BC55157F289759797767F9C2 /* PersonDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 163334E72DD3846C53A51F44 /* PersonDetailView.swift */; };
 		BF19D2ECC70B0703688040D1 /* ExportService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60CA235AE57DD13D4FD6EEA1 /* ExportService.swift */; };
@@ -102,6 +104,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		021C11E516C46F003612B12B /* WelcomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WelcomeView.swift; sourceTree = "<group>"; };
 		04016F45EB295BD3FDD1D538 /* ErrorAlert.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ErrorAlert.swift; sourceTree = "<group>"; };
 		0661956AA90C893970D8CE3E /* SettingsLabels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsLabels.swift; sourceTree = "<group>"; };
 		0843D22CBEE944CF2B996F53 /* CurrencyPickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CurrencyPickerView.swift; sourceTree = "<group>"; };
@@ -145,6 +148,7 @@
 		6BFF27F2728C071FB975C992 /* PaymentSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaymentSheet.swift; sourceTree = "<group>"; };
 		724DCC5AACE8E3DAEA16083C /* ExpenseEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpenseEditorView.swift; sourceTree = "<group>"; };
 		7635F8959AD2D00DDAC2C528 /* RuleText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuleText.swift; sourceTree = "<group>"; };
+		77EC8669EC668E7C7227CDA4 /* Feedback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Feedback.swift; sourceTree = "<group>"; };
 		77F3B9D33489AC4CBB78ED9B /* LedgerService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LedgerService.swift; sourceTree = "<group>"; };
 		8331E62E36723CC711F15B44 /* KittyApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KittyApp.swift; sourceTree = "<group>"; };
 		8377F94339162B42606224DF /* KittyUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = KittyUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -314,6 +318,7 @@
 			isa = PBXGroup;
 			children = (
 				4ABD1A811D08360AD408C340 /* AmountText.swift */,
+				77EC8669EC668E7C7227CDA4 /* Feedback.swift */,
 				8EB47F5DC444C4820D25BE4E /* KittyMark.swift */,
 				93DCA23A853D884716FA68E3 /* PersonAvatar.swift */,
 				8C614F5E2A7C400AB0222E12 /* Receipt.swift */,
@@ -365,6 +370,7 @@
 			children = (
 				3BC1FD2AD3E6D0F25C7678E6 /* HangoutsView.swift */,
 				1171BDA50D3B8F35CCB9B8B2 /* NewHangoutView.swift */,
+				021C11E516C46F003612B12B /* WelcomeView.swift */,
 			);
 			path = Hangouts;
 			sourceTree = "<group>";
@@ -605,6 +611,7 @@
 				E2E89BEE36340267B1612B8D /* ExpenseMemberRuleSheet.swift in Sources */,
 				2B027CE37AFD69AD98DDB335 /* ExportFile.swift in Sources */,
 				BF19D2ECC70B0703688040D1 /* ExportService.swift in Sources */,
+				B97A385C254286E88F371FAA /* Feedback.swift in Sources */,
 				390BCCDDAD9B917325477791 /* FriendGroup.swift in Sources */,
 				8EC900BA32DE805E565A7A59 /* GroupEditorView.swift in Sources */,
 				31863D4B51FC7F9D76A802A5 /* GroupPicker.swift in Sources */,
@@ -651,6 +658,7 @@
 				F32895F2594766D93E109453 /* SummaryFormatter.swift in Sources */,
 				41A61D0C1F22C1E75B1914C0 /* Tokens.swift in Sources */,
 				37075B1FEB3F6C8314AA6AA1 /* TornPaper.swift in Sources */,
+				743E5AD9E5FE5ED075550EB1 /* WelcomeView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

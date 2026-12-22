@@ -161,7 +161,7 @@ struct ShareImageSheet: View {
             }
             .safeAreaInset(edge: .bottom) {
                 if let image, let data = image.pngData() {
-                    ReceiptActionBar {
+                    ReceiptActionBar(background: Theme.Color.surface) {
                         ShareLink(
                             item: ExportFile(name: card.fileName, data: data, type: .png),
                             preview: SharePreview(card.title, image: Image(uiImage: image))

@@ -145,7 +145,7 @@ struct TrackingTests {
         #expect(all.person(sam.id).entries.isEmpty)
         #expect(all.owedToMe == Amounts(money(600), currency: "USD"))
         #expect(all.iOwe == Amounts(money(100), currency: "USD"))
-        #expect(BalanceText.withMe(all.person(ana.id).withMe, locale: Locale(identifier: "en_US")) == "Owes you $200.00")
+        #expect(BalanceText.withMe(all.person(ana.id).withMe, locale: Locale(identifier: "en_US")) == "Owes you $200")
     }
 
     @Test func currenciesAreNeverAddedTogether() throws {
@@ -153,7 +153,7 @@ struct TrackingTests {
         try hangout("Tea", [me, ana], total: 300, currency: "EUR")
         let withAna = ledger.ledger().person(ana.id).withMe
         #expect(withAna.byCurrency == ["USD": money(50), "EUR": money(150)])
-        #expect(withAna.formatted(locale: Locale(identifier: "en_US")) == "€150.00 · $50.00")
+        #expect(withAna.formatted(locale: Locale(identifier: "en_US")) == "€150 · $50")
     }
 
     @Test func owingSomeoneElseIsCounted() throws {
@@ -161,7 +161,7 @@ struct TrackingTests {
         let rafiLedger = ledger.ledger().person(rafi.id)
         #expect(rafiLedger.withMe.isZero)
         #expect(rafiLedger.owesAnyone == Amounts(money(100), currency: "USD"))
-        #expect(BalanceText.withMe(ledger.ledger().person(ana.id).withMe, locale: Locale(identifier: "en_US")) == "You owe $100.00")
+        #expect(BalanceText.withMe(ledger.ledger().person(ana.id).withMe, locale: Locale(identifier: "en_US")) == "You owe $100")
     }
 
     @Test func archivedHangoutsAreLeftOut() throws {

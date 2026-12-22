@@ -63,6 +63,13 @@ Each milestone ends with something that works on a phone.
       Increase Contrast colours)
 - [x] Share as image card: a torn-paper receipt PNG from the hangout's Share menu and Settle up
 
+## M8 — Friendlier to use
+- [x] Amounts never wrap; whole amounts drop ".00"
+- [x] Settle up: Mark paid, Paid part and Remind on every row, Undo bar, "All square" stamp
+- [x] Save buttons say what's missing; payer and name chips in the expense editor
+- [x] First-run screen, All/Unpaid filter, paid meter, swipe or long-press to settle
+- [x] People, person and breakdown screens in the Receipt style
+
 ## Later
 - iCloud sync across your devices
 - Receipt scanning → extra items
