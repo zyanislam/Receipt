@@ -1,0 +1,13 @@
+{
+  // The email service. Setup: server/README.md
+  "name": "receipt-mail",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-09-01",
+  "workers_dev": true,
+  "durable_objects": { "bindings": [{ "name": "BOOK", "class_name": "Book" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Book"] }],
+  // Reminders and clean-up, once a day (UTC).
+  "triggers": { "crons": ["0 10 * * *"] },
+  "vars": { "REMIND_AFTER_DAYS": "3", "MAX_REMINDERS": "3" }
+  // Secrets, never in this file: APP_KEY, MAIL_KEY, MAIL_FROM
+}

@@ -56,8 +56,14 @@ struct MemberRulesForm: View {
                             .font(Theme.Font.amount)
                             .frame(maxWidth: 130)
                     }
+                    .swipeActions {
+                        Button("Delete", systemImage: "trash", role: .destructive) {
+                            let id = row.id
+                            state.extras.removeAll { $0.id == id }
+                        }
+                        .tint(Theme.Color.swipeDelete)
+                    }
                 }
-                .onDelete { state.extras.remove(atOffsets: $0) }
                 Button("Add an item", systemImage: "plus") { state.extras.append(.init()) }
             } header: {
                 Text("Their own items")

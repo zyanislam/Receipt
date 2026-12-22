@@ -1,0 +1,306 @@
+import Foundation
+import SplitKit
+import SwiftData
+import Testing
+@testable import Kitty
+
+/// Stands in for the email service: keeps requests and notes every call.
+private actor FakeService {
+    var requests: [String: [String: Any]] = [:]
+    var calls: [String] = []
+    var bodies: [Data] = []
+    var status = 200
+    var isOffline = false
+
+    func set(status: Int) { self.status = status }
+    func set(offline: Bool) { isOffline = offline }
+    func set(state: String, of id: String? = nil) {
+        for key in requests.keys where id == nil || key == id { requests[key]!["state"] = state }
+    }
+    func clearCalls() { calls = [] }
+    func isEmpty() -> Bool { requests.isEmpty }
+    func states() -> [String] { requests.values.map { $0["state"] as! String }.sorted() }
+
+    func answer(_ request: URLRequest) throws -> (Data, URLResponse) {
+        if isOffline { throw URLError(.notConnectedToInternet) }
+        let parts = request.url!.path().split(separator: "/").map(String.init)
+        func reply(_ code: Int, _ body: Any = [String: Any]()) -> (Data, URLResponse) {
+            (try! JSONSerialization.data(withJSONObject: body),
+             HTTPURLResponse(url: request.url!, statusCode: code, httpVersion: nil, headerFields: nil)!)
+        }
+        guard request.value(forHTTPHeaderField: "Authorization") == "Bearer \(MailTests.key)" else { return reply(401) }
+        let action = parts.count > 3 ? parts[3] : ""
+        if request.httpMethod != "GET" { calls.append(action.isEmpty ? request.httpMethod! : action) }
+        if status != 200 { return reply(status) }
+
+        switch (request.httpMethod!, action) {
+        case ("GET", _):
+            return reply(200, ["requests": requests.values.filter { ["open", "claimed", "confirmed"].contains($0["state"] as! String) }])
+        case ("DELETE", _):
+            requests = [:]
+        case ("PUT", _):
+            bodies.append(request.httpBody!)
+            var body = try JSONSerialization.jsonObject(with: request.httpBody!) as! [String: Any]
+            body["id"] = parts[2]
+            body["state"] = body["claimed"] as! Bool ? "claimed" : "open"
+            body["mailedAt"] = 1_800_000_000_000
+            requests[parts[2]] = body
+        case (_, "claim"): requests[parts[2]]!["state"] = "claimed"
+        case (_, "confirm"): requests[parts[2]]!["state"] = "confirmed"
+        case (_, "reject"): requests[parts[2]]!["state"] = "open"
+        case (_, "recorded"): requests[parts[2]]!["state"] = "done"
+        case (_, "close"): if requests[parts[2]]!["state"] as! String != "confirmed" { requests[parts[2]]!["state"] = "closed" }
+        default: break
+        }
+        return reply(200)
+    }
+}
+
+@MainActor
+@Suite("Email")
+struct MailTests {
+    nonisolated static let key = "0123456789abcdef0123456789abcdef"
+
+    let container: ModelContainer
+    let people: PeopleService
+    let hangouts: HangoutService
+    let settings = AppSettings.ephemeral()
+    let defaults = UserDefaults(suiteName: "kitty.mail.\(UUID().uuidString)")!
+    let mail: MailService
+    let me: Person, ana: Person, sam: Person
+    let dinner: Hangout
+    private let service = FakeService()
+
+    /// Ana and Sam each owe Alex 300.
+    init() async throws {
+        container = try AppEnvironment.makeModelContainer(inMemory: true)
+        people = PeopleService(context: container.mainContext)
+        hangouts = HangoutService(context: container.mainContext, settings: settings)
+        me = try people.ensureMe()
+        try people.rename(me, to: "Alex")
+        ana = try people.add(name: "Ana", email: " Ana@Example.com ")
+        sam = try people.add(name: "Sam", email: "sam@example.com")
+        dinner = try hangouts.create(title: "Dinner", date: .now, people: [me, ana, sam], currencyCode: "USD")
+        try hangouts.save(ExpenseDraft(id: UUID(), title: "Food", total: Money(minor: 90_000), payerID: me.id,
+                                       participantIDs: Set(dinner.memberIDs)), in: dinner)
+        let service = service
+        mail = MailService(context: container.mainContext, hangouts: hangouts, settings: settings, store: .inMemory(),
+                           defaults: defaults) { try await service.answer($0) }
+        try await mail.connect(code: "https://mail.example.com#\(Self.key)\n")
+    }
+
+    private func transfer(from person: Person) throws -> Transfer {
+        try #require(try hangouts.calculate(dinner).get().transfers.first { $0.from.rawValue == person.id })
+    }
+
+    private var payments: [Payment] { dinner.payments ?? [] }
+
+    @Test func connectionCodes() {
+        #expect(MailConnection(code: "https://a.workers.dev#\(Self.key)")?.key == Self.key)
+        #expect(MailConnection(code: "http://localhost:8787#\(Self.key)") != nil)
+        #expect(MailConnection(code: "http://a.workers.dev#\(Self.key)") == nil, "never unencrypted")
+        #expect(MailConnection(code: "https://a.workers.dev") == nil)
+        #expect(MailConnection(code: "https://a.workers.dev#short") == nil)
+        #expect(MailConnection(code: "hello") == nil)
+    }
+
+    @Test func aWrongKeyIsNotKept() async throws {
+        try mail.disconnect()
+        await #expect(throws: MailError.wrongKey) {
+            try await mail.connect(code: "https://mail.example.com#ffffffffffffffffffffffff")
+        }
+        #expect(!mail.isConnected)
+    }
+
+    @Test func emailAddresses() throws {
+        #expect(ana.email == "ana@example.com")
+        #expect(try EmailAddress.cleaned("  ") == nil)
+        for bad in ["ana", "ana@", "ana@example", "a b@example.com", "a@b.com,c@d.com", "<a@b.com>"] {
+            #expect(throws: MailError.badEmail) { try EmailAddress.cleaned(bad) }
+        }
+        #expect(throws: MailError.badEmail) { try people.add(name: "Bad", email: "nope") }
+        try people.setEmail("", of: ana)
+        #expect(ana.email == nil)
+    }
+
+    @Test func askingSendsOnlyWhatsNeeded() async throws {
+        settings.paymentInstructions = "Cash please"
+        try await mail.ask(transfer(from: ana), in: dinner)
+        let body = try #require(try JSONSerialization.jsonObject(with: await service.bodies[0]) as? [String: Any])
+        #expect(body["payerEmail"] as? String == "ana@example.com")
+        #expect(body["amountText"] as? String == dinner.formatter.string(Money(minor: 30_000)))
+        #expect(body["instructions"] as? String == "Cash please")
+        #expect(body["claimed"] as? Bool == false)
+        #expect(!String(describing: body).contains("sam@example.com"), "Sam isn't part of this payment")
+        #expect(mail.request(for: try transfer(from: ana), kind: .settlement, in: dinner)?.state == .open)
+        #expect(payments.isEmpty)
+    }
+
+    @Test func aClaimIsNotPaidUntilConfirmed() async throws {
+        try await mail.ask(transfer(from: ana), in: dinner)
+        await service.set(state: "claimed")
+        await mail.refresh()
+        #expect(mail.claims(in: dinner).count == 1)
+        #expect(payments.isEmpty)
+        #expect(hangouts.status(for: dinner).paid == 0)
+
+        await service.set(state: "confirmed")
+        await mail.refresh()
+        #expect(payments.map(\.amountMinor) == [30_000])
+        #expect(payments.first?.fromID == ana.id)
+        #expect(hangouts.status(for: dinner).paid == 1)
+        #expect(mail.requests.isEmpty)
+        #expect(await service.states() == ["done"])
+        await mail.refresh()
+        #expect(payments.count == 1)
+    }
+
+    @Test func confirmingInTheAppWorksOfflineAndCatchesUp() async throws {
+        try await mail.ask(transfer(from: ana), in: dinner)
+        await service.set(state: "claimed")
+        await mail.refresh()
+        await service.set(offline: true)
+        try await mail.confirm(try #require(mail.claims(in: dinner).first))
+        #expect(payments.count == 1)
+        #expect(mail.problem == .offline)
+
+        await service.set(offline: false)
+        await mail.refresh()
+        #expect(await service.states() == ["done"])
+        #expect(payments.count == 1)
+        #expect(mail.problem == nil)
+    }
+
+    @Test func undoingBeforeTheServiceHearsDoesNotBringItBack() async throws {
+        try await mail.ask(transfer(from: ana), in: dinner)
+        await service.set(state: "claimed")
+        await mail.refresh()
+        await service.set(offline: true)
+        try await mail.confirm(try #require(mail.claims(in: dinner).first))
+        try hangouts.undo(try #require(payments.first))
+        await service.set(offline: false)
+        await mail.refresh()
+        #expect(payments.isEmpty)
+        #expect(mail.requests.isEmpty)
+    }
+
+    @Test func markingPaidByHandNeverCountsTwice() async throws {
+        try await mail.ask(transfer(from: ana), in: dinner)
+        try hangouts.checkOff(try transfer(from: ana), in: dinner)
+        await service.set(state: "confirmed")
+        await mail.refresh()
+        #expect(payments.count == 1)
+        #expect(await service.states() == ["done"])
+    }
+
+    @Test func markingPaidByHandClosesTheRequest() async throws {
+        try await mail.ask(transfer(from: ana), in: dinner)
+        try await mail.ask(transfer(from: sam), in: dinner)
+        await service.set(state: "claimed", of: mail.requests.first { $0.payerID == sam.id }?.id.uuidString)
+        try hangouts.checkOff(try transfer(from: ana), in: dinner)
+        try hangouts.checkOff(try transfer(from: sam), in: dinner)
+        await mail.refresh()
+        #expect(await service.states() == ["closed", "closed"])
+        #expect(payments.count == 2)
+    }
+
+    @Test func aChangedAmountClosesTheRequestButKeepsAClaim() async throws {
+        try await mail.ask(transfer(from: ana), in: dinner)
+        try await mail.ask(transfer(from: sam), in: dinner)
+        await service.set(state: "claimed", of: mail.requests.first { $0.payerID == sam.id }?.id.uuidString)
+        try hangouts.save(ExpenseDraft(id: UUID(), title: "Taxi", total: Money(minor: 9_000), payerID: me.id,
+                                       participantIDs: Set(dinner.memberIDs)), in: dinner)
+        await mail.refresh()
+        #expect(await service.states() == ["claimed", "closed"])
+
+        try await mail.confirm(try #require(mail.claims(in: dinner).first))
+        #expect(try transfer(from: sam).amount == Money(minor: 3_000), "300 paid of 330")
+    }
+
+    @Test func whenYouPaidTheReceiverIsAsked() async throws {
+        try hangouts.save(ExpenseDraft(id: UUID(), title: "Hotel", total: Money(minor: 300_000), payerID: ana.id,
+                                       participantIDs: Set(dinner.memberIDs)), in: dinner)
+        let mine = try transfer(from: me)
+        #expect(mail.recipient(of: mine, in: dinner)?.id == ana.id)
+        try await mail.ask(mine, in: dinner)
+        #expect(mail.claims(in: dinner).count == 1)
+
+        // Ana says it hasn't arrived, so you say it again.
+        await service.set(state: "open")
+        await mail.refresh()
+        await service.clearCalls()
+        try await mail.ask(mine, in: dinner)
+        #expect(await service.calls == ["claim"])
+        #expect(mail.claims(in: dinner).count == 1)
+    }
+
+    @Test func askingTwiceReminds() async throws {
+        try await mail.ask(transfer(from: ana), in: dinner)
+        try await mail.ask(transfer(from: ana), in: dinner)
+        #expect(await service.calls == ["PUT", "remind"])
+    }
+
+    @Test func whatStopsAnEmail() async throws {
+        let anas = try transfer(from: ana)
+        await service.set(status: 409)
+        await #expect(throws: MailError.stopped(name: "Ana")) { try await mail.ask(anas, in: dinner) }
+        await service.set(status: 502)
+        await #expect(throws: MailError.notSent) { try await mail.ask(anas, in: dinner) }
+        await service.set(status: 200)
+        try people.setEmail("", of: ana)
+        await #expect(throws: MailError.noEmail(name: "Ana")) { try await mail.ask(anas, in: dinner) }
+        try people.setEmail("ana@example.com", of: ana)
+        try people.rename(me, to: PeopleService.defaultMyName)
+        await #expect(throws: MailError.yourName) { try await mail.ask(anas, in: dinner) }
+        #expect(mail.requests.isEmpty)
+    }
+
+    @Test func deletingOnlineKeepsConfirmedPayments() async throws {
+        try await mail.ask(transfer(from: ana), in: dinner)
+        await service.set(state: "confirmed")
+        try await mail.deleteEverythingOnline()
+        #expect(payments.count == 1)
+        #expect(await service.isEmpty())
+    }
+
+    @Test func requestsAreRememberedUntilDisconnected() async throws {
+        try await mail.ask(transfer(from: ana), in: dinner)
+        let code = try #require(MailConnection(code: "https://mail.example.com#\(Self.key)"))
+        func reopened() -> MailService {
+            MailService(context: container.mainContext, hangouts: hangouts, settings: settings, store: .inMemory(code), defaults: defaults)
+        }
+        #expect(reopened().requests.count == 1)
+        try mail.disconnect()
+        #expect(reopened().requests.isEmpty)
+    }
+}
+
+@MainActor
+@Suite("Migration")
+struct MigrationTests {
+    /// A database made by the 0.8.0 app opens with everything in it.
+    @Test func version1StoreStillOpens() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let fixture = URL(filePath: #filePath).resolvingSymlinksInPath().deletingLastPathComponent()
+            .appending(path: "Fixtures/store-v1.store")
+        let url = folder.appending(path: "copy.store")
+        try FileManager.default.copyItem(at: fixture, to: url)
+
+        let container = try AppEnvironment.makeModelContainer(url: url)
+        let context = container.mainContext
+        let dinner = try #require(try context.fetch(FetchDescriptor<Hangout>()).first)
+        #expect(dinner.title == "Old dinner")
+        #expect(dinner.orderedPeople.map(\.name) == ["Alex", "Ana"])
+        #expect(dinner.orderedPeople.allSatisfy { $0.email == nil })
+        #expect(dinner.orderedPeople.first?.isMe == true)
+        #expect(dinner.orderedExpenses.first?.participantIDs.count == 2)
+        #expect(dinner.orderedExpenses.first?.rules?.first?.amountMinor == 5_000)
+        #expect(dinner.payments?.first?.method == "Cash")
+        #expect(try context.fetch(FetchDescriptor<FriendGroup>()).first?.people.count == 1)
+
+        try PeopleService(context: context).setEmail("ana@example.com", of: dinner.orderedPeople[1])
+        #expect(try HangoutService(context: context).calculate(dinner).get().transfers.count == 1)
+    }
+}

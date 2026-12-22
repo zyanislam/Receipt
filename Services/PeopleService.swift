@@ -4,6 +4,9 @@ import SwiftData
 /// Friends you split with. People are archived, never deleted, so history stays intact.
 @MainActor
 final class PeopleService {
+    /// Your name until you change it.
+    static let defaultMyName = String(localized: "Me")
+
     private let context: ModelContext
 
     init(context: ModelContext) {
@@ -16,16 +19,18 @@ final class PeopleService {
         var descriptor = FetchDescriptor<Person>(predicate: #Predicate { $0.isMe })
         descriptor.fetchLimit = 1
         if let me = try context.fetch(descriptor).first { return me }
-        let me = Person(name: String(localized: "Me"), colorSeed: 0, isMe: true)
+        let me = Person(name: Self.defaultMyName, colorSeed: 0, isMe: true)
         context.insert(me)
         try context.save()
         return me
     }
 
     @discardableResult
-    func add(name: String, emoji: String? = nil) throws -> Person {
+    func add(name: String, emoji: String? = nil, email: String = "") throws -> Person {
         let name = try cleaned(name)
+        let email = try EmailAddress.cleaned(email)
         let person = Person(name: name, emoji: emoji, colorSeed: Int.random(in: 0..<1000))
+        person.email = email
         context.insert(person)
         try context.save()
         return person
@@ -33,6 +38,12 @@ final class PeopleService {
 
     func rename(_ person: Person, to name: String) throws {
         person.name = try cleaned(name)
+        try context.save()
+    }
+
+    /// Empty removes it.
+    func setEmail(_ email: String, of person: Person) throws {
+        person.email = try EmailAddress.cleaned(email)
         try context.save()
     }
 

@@ -18,6 +18,7 @@ struct ExpenseDraft {
 
 /// A payment as the payment sheet holds it.
 struct PaymentDraft {
+    var id = UUID()
     var from: UUID
     var to: UUID
     var amount: Money
@@ -310,6 +311,7 @@ final class HangoutService {
             throw ServiceError.invalidPayment
         }
         let payment = Payment(fromID: draft.from, toID: draft.to, amountMinor: draft.amount.minor, kind: draft.kind)
+        payment.id = draft.id
         let method = draft.method.trimmingCharacters(in: .whitespacesAndNewlines)
         let note = draft.note.trimmingCharacters(in: .whitespacesAndNewlines)
         payment.method = method.isEmpty ? nil : method

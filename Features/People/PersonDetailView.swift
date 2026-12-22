@@ -12,6 +12,8 @@ struct PersonDetailView: View {
 
     @State private var renaming = false
     @State private var name = ""
+    @State private var editingEmail = false
+    @State private var email = ""
     @State private var error: Error?
 
     var body: some View {
@@ -24,6 +26,13 @@ struct PersonDetailView: View {
                     Text(BalanceText.withMe(ledger.withMe) ?? String(localized: "You're square"))
                         .font(Theme.Font.title)
                         .foregroundStyle(Self.tone(ledger.withMe))
+                    if let address = person.email {
+                        Text(address)
+                            .font(Theme.Font.caption)
+                            .foregroundStyle(Theme.Color.textSecondary)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                    }
                     if let others = othersText(ledger) {
                         Text(others)
                             .font(Theme.Font.caption)
@@ -64,6 +73,11 @@ struct PersonDetailView: View {
                         name = person.name
                         renaming = true
                     }
+                    Button(person.email == nil ? "Add email" : "Email", systemImage: "envelope") {
+                        email = person.email ?? ""
+                        editingEmail = true
+                    }
+                    .accessibilityLabel(person.email == nil ? "Add email" : "Change email")
                     if person.isArchived {
                         Button("Restore", systemImage: "arrow.uturn.backward") { run { try services.people.restore(person) } }
                     } else {
@@ -85,6 +99,16 @@ struct PersonDetailView: View {
             TextField("Name", text: $name)
             Button("Cancel", role: .cancel) {}
             Button("Save") { run { try services.people.rename(person, to: name) } }
+        }
+        .alert("Email", isPresented: $editingEmail) {
+            TextField("Email", text: $email)
+                .keyboardType(.emailAddress)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+            Button("Cancel", role: .cancel) {}
+            Button("Save") { run { try services.people.setEmail(email, of: person) } }
+        } message: {
+            Text("For payment emails. Leave it empty to remove it.")
         }
         .errorAlert($error)
     }

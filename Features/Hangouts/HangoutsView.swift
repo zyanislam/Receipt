@@ -114,9 +114,10 @@ struct HangoutsView: View {
         .receiptRow()
         .swipeActions {
             Button("Delete", systemImage: "trash", role: .destructive) { pendingDelete = hangout }
+                .tint(Theme.Color.swipeDelete)
         }
         .swipeActions(edge: .leading) {
-            if status.hasExpenses && !status.isSettled { settleButton(hangout).tint(Theme.Color.accent) }
+            if status.hasExpenses && !status.isSettled { settleButton(hangout).tint(Theme.Color.swipeAction) }
         }
         .contextMenu {
             if status.hasExpenses && !status.isSettled { settleButton(hangout) }

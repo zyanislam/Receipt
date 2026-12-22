@@ -18,9 +18,11 @@ fi
 
 cd "$ROOT"
 xcodegen generate >/dev/null
-echo "Building for $DEVICE…"
+# Every commit gets a higher build number, shown in Settings > About.
+NUMBER="$(git rev-list --count HEAD)"
+echo "Building $NUMBER for $DEVICE…"
 xcodebuild build -scheme Kitty -configuration Debug -destination "id=$DEVICE" \
-  -allowProvisioningUpdates -derivedDataPath "$BUILD" -quiet
+  -allowProvisioningUpdates -derivedDataPath "$BUILD" CURRENT_PROJECT_VERSION="$NUMBER" -quiet
 
 APP="$BUILD/Build/Products/Debug-iphoneos/Kitty.app"
 echo "Installing…"

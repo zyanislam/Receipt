@@ -9,8 +9,9 @@ struct PeopleView: View {
     @Query private var hangouts: [Hangout]
 
     @State private var addingPerson = false
-    @State private var renamingMe = false
+    @State private var showsArchived = false
     @State private var name = ""
+    @State private var email = ""
     @State private var editingGroup: GroupTarget?
     @State private var error: Error?
 
@@ -28,137 +29,118 @@ struct PeopleView: View {
 
     var body: some View {
         let ledger = services.ledger.ledger()
+        let sections = PeopleSections(friends: friends) { ledger.person($0.id).withMe }
         NavigationStack {
             List {
-                if !ledger.owedToMe.isZero || !ledger.iOwe.isZero {
-                    BalanceLines(owedToMe: ledger.owedToMe, iOwe: ledger.iOwe)
-                        .receiptRow()
-                }
-
-                if let me = people.first(where: \.isMe) {
-                    Section {
-                        Button {
-                            name = me.name
-                            renamingMe = true
-                        } label: {
-                            HStack {
-                                PersonLabel(person: me, detail: String(localized: "Name on receipts: \(me.name)"), showsAvatar: true)
-                                Spacer()
-                                Image(systemName: "pencil").foregroundStyle(Theme.Color.textSecondary)
-                            }
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityHint("Changes your name on receipts")
-                        .receiptRow()
-                    }
-                }
-
-                Section {
-                    if friends.isEmpty {
-                        VStack(alignment: .leading, spacing: Theme.Space.s) {
-                            Text("Add the people you hang out with.")
-                                .foregroundStyle(Theme.Color.textSecondary)
-                            Button("Add a friend", systemImage: "plus") {
-                                name = ""
-                                addingPerson = true
-                            }
+                if friends.isEmpty {
+                    ContentUnavailableView {
+                        Label("No friends yet", systemImage: "person.2")
+                    } actions: {
+                        Button("Add a friend", systemImage: "plus", action: addPerson)
                             .buttonStyle(.receiptChip(isOn: true))
-                        }
-                        .receiptRow(rule: false)
-                    }
-                    ForEach(friends) { person in
-                        let balance = ledger.person(person.id).withMe
-                        NavigationLink {
-                            PersonDetailView(person: person)
-                        } label: {
-                            PersonLabel(person: person, detail: BalanceText.withMe(balance), showsAvatar: true,
-                                        detailColor: PersonDetailView.tone(balance))
-                        }
-                        .receiptRow()
-                        .swipeActions {
-                            Button("Archive", systemImage: "archivebox") {
-                                do { try services.people.archive(person) } catch { self.error = error }
-                            }
-                        }
-                    }
-                } header: {
-                    Text("Friends").receiptHeader()
-                }
-
-                Section {
-                    ForEach(groups) { group in
-                        Button { editingGroup = .edit(group) } label: {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(group.name).font(Theme.Font.headline).foregroundStyle(Theme.Color.textPrimary)
-                                Text(group.people.map(\.displayName).formatted(.list(type: .and)))
-                                    .font(Theme.Font.caption)
-                                    .foregroundStyle(Theme.Color.textSecondary)
-                                    .lineLimit(1)
-                            }
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .receiptRow()
-                    }
-                    VStack(alignment: .leading, spacing: Theme.Space.xs) {
-                        Button("New group", systemImage: "person.3") { editingGroup = .new }
-                            .buttonStyle(.receiptChip())
-                        Text("Add a whole group to a hangout in one tap.").receiptFooter()
                     }
                     .receiptRow(rule: false)
-                } header: {
-                    Text("Groups").receiptHeader()
+                }
+
+                if !sections.owesYou.isEmpty {
+                    Section {
+                        ForEach(sections.owesYou) { row in
+                            personRow(row.person, amount: row.amount, color: Theme.Color.positive,
+                                      spoken: String(localized: "owes you \(row.amount.formatted())"))
+                        }
+                    } header: {
+                        Text("Owes you").receiptHeader()
+                    }
+                }
+                if !sections.youOwe.isEmpty {
+                    Section {
+                        ForEach(sections.youOwe) { row in
+                            personRow(row.person, amount: row.amount, color: Theme.Color.negative,
+                                      spoken: String(localized: "you owe \(row.amount.formatted())"))
+                        }
+                    } header: {
+                        Text("You owe").receiptHeader()
+                    }
+                }
+                if !sections.square.isEmpty {
+                    Section {
+                        ForEach(sections.square) { personRow($0) }
+                    } header: {
+                        Text("All square").receiptHeader()
+                    }
+                }
+
+                if !groups.isEmpty {
+                    Section {
+                        ForEach(groups) { group in
+                            Button { editingGroup = .edit(group) } label: {
+                                HStack {
+                                    Text(group.name)
+                                        .font(Theme.Font.headline)
+                                        .foregroundStyle(Theme.Color.textPrimary)
+                                    Spacer()
+                                    Label("\(group.people.count)", systemImage: "person.2")
+                                        .font(Theme.Font.subheadline)
+                                        .foregroundStyle(Theme.Color.textSecondary)
+                                }
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("\(group.name), \(group.people.count) people")
+                            .receiptRow()
+                        }
+                    } header: {
+                        Text("Groups").receiptHeader()
+                    }
                 }
 
                 if !archived.isEmpty {
                     Section {
-                        ForEach(archived) { person in
-                            NavigationLink {
-                                PersonDetailView(person: person)
-                            } label: {
-                                PersonLabel(person: person, showsAvatar: true)
-                            }
-                            .receiptRow()
-                            .swipeActions {
-                                Button("Restore", systemImage: "arrow.uturn.backward") {
-                                    do { try services.people.restore(person) } catch { self.error = error }
+                        Button(showsArchived ? "Hide archived" : "Show archived (\(archived.count))",
+                               systemImage: "archivebox") { showsArchived.toggle() }
+                            .buttonStyle(.receiptChip())
+                            .receiptRow(rule: false)
+                        if showsArchived {
+                            ForEach(archived) { person in
+                                NavigationLink {
+                                    PersonDetailView(person: person)
+                                } label: {
+                                    PersonLabel(person: person, showsAvatar: true)
                                 }
-                                .tint(Theme.Color.accent)
+                                .receiptRow()
+                                .swipeActions {
+                                    Button("Restore", systemImage: "arrow.uturn.backward") {
+                                        do { try services.people.restore(person) } catch { self.error = error }
+                                    }
+                                    .tint(Theme.Color.swipeAction)
+                                }
                             }
                         }
-                        Text("Archived people stay in past hangouts but aren't offered for new ones.")
-                            .receiptFooter()
-                            .receiptRow(rule: false)
-                    } header: {
-                        Text("Archived").receiptHeader()
                     }
                 }
             }
+            .animation(.snappy, value: showsArchived)
             .receiptList()
             .navigationTitle("People")
             .toolbar {
                 KittyMarkToolbarItem()
                 ToolbarItem(placement: .primaryAction) {
-                    Button("Add person", systemImage: "plus") {
-                        name = ""
-                        addingPerson = true
+                    Menu("Add", systemImage: "plus") {
+                        Button("Add a friend", systemImage: "person.badge.plus", action: addPerson)
+                        Button("New group", systemImage: "person.3") { editingGroup = .new }
+                            .disabled(friends.isEmpty)
                     }
                 }
             }
             .alert("Add person", isPresented: $addingPerson) {
                 TextField("Name", text: $name)
+                TextField("Email (optional)", text: $email)
+                    .keyboardType(.emailAddress)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
                 Button("Cancel", role: .cancel) {}
                 Button("Add") {
-                    do { try services.people.add(name: name) } catch { self.error = error }
-                }
-            }
-            .alert("Your name", isPresented: $renamingMe) {
-                TextField("Name", text: $name)
-                Button("Cancel", role: .cancel) {}
-                Button("Save") {
-                    guard let me = people.first(where: \.isMe) else { return }
-                    do { try services.people.rename(me, to: name) } catch { self.error = error }
+                    do { try services.people.add(name: name, email: email) } catch { self.error = error }
                 }
             }
             .sheet(item: $editingGroup) { target in
@@ -169,6 +151,41 @@ struct PeopleView: View {
             }
             .errorAlert($error)
         }
+    }
+
+    /// "Rafi ... ৳1,240". VoiceOver hears which way it goes.
+    private func personRow(_ person: Person, amount: Amounts? = nil, color: Color = Theme.Color.textPrimary,
+                           spoken: String? = nil) -> some View {
+        NavigationLink {
+            PersonDetailView(person: person)
+        } label: {
+            AdaptiveRow(alignment: .center) {
+                PersonLabel(person: person, showsAvatar: true)
+            } trailing: {
+                if let amount {
+                    Text(amount.formatted())
+                        .font(Theme.Font.amount)
+                        .foregroundStyle(color)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                }
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel([person.displayName, spoken].compactMap { $0 }.joined(separator: ", "))
+        }
+        .receiptRow()
+        .swipeActions {
+            Button("Archive", systemImage: "archivebox") {
+                do { try services.people.archive(person) } catch { self.error = error }
+            }
+            .tint(Theme.Color.swipeNeutral)
+        }
+    }
+
+    private func addPerson() {
+        name = ""
+        email = ""
+        addingPerson = true
     }
 
     private var friends: [Person] { people.filter { !$0.isMe && !$0.isArchived } }

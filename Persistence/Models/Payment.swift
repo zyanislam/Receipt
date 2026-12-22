@@ -1,7 +1,7 @@
 import Foundation
 import SwiftData
 
-extension KittySchemaV1 {
+extension KittySchemaV2 {
     /// A recorded payment. "Checked off" is never stored as a flag: a member is paid
     /// when their payments bring the computed balance to zero.
     @Model

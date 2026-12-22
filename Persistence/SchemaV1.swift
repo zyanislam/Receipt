@@ -1,0 +1,168 @@
+import Foundation
+import SwiftData
+
+/// Version 1, as it shipped up to 0.8.0. Frozen: never edit it, or phones that still have it can't
+/// be updated. The app uses the current version; this is only for migrating.
+enum KittySchemaV1: VersionedSchema {
+    static let versionIdentifier = Schema.Version(1, 0, 0)
+
+    static var models: [any PersistentModel.Type] {
+        [
+            Person.self,
+            FriendGroup.self,
+            GroupMembership.self,
+            Hangout.self,
+            Membership.self,
+            Expense.self,
+            RuleRecord.self,
+            Payment.self,
+        ]
+    }
+}
+
+extension KittySchemaV1 {
+    @Model
+    final class Person {
+        var id: UUID = UUID()
+        var name: String = ""
+        var emoji: String?
+        var colorSeed: Int = 0
+        var isMe: Bool = false
+        var isArchived: Bool = false
+        var createdAt: Date = Date.now
+
+        @Relationship(deleteRule: .cascade, inverse: \Membership.person)
+        var memberships: [Membership]? = []
+
+        @Relationship(deleteRule: .cascade, inverse: \GroupMembership.person)
+        var groupMemberships: [GroupMembership]? = []
+
+        init() {}
+    }
+}
+
+extension KittySchemaV1 {
+    @Model
+    final class FriendGroup {
+        var id: UUID = UUID()
+        var name: String = ""
+        var createdAt: Date = Date.now
+
+        @Relationship(deleteRule: .cascade, inverse: \GroupMembership.group)
+        var memberships: [GroupMembership]? = []
+
+        init() {}
+    }
+
+    @Model
+    final class GroupMembership {
+        var sortIndex: Int = 0
+        var person: Person?
+        var group: FriendGroup?
+
+        init() {}
+    }
+}
+
+extension KittySchemaV1 {
+    @Model
+    final class Hangout {
+        var id: UUID = UUID()
+        var title: String = ""
+        var date: Date = Date.now
+        var currencyCode: String = "USD"
+        var roundingUnitMinor: Int64 = 1
+        var settlementStyle: String = "simplified"
+        var note: String?
+        var isArchived: Bool = false
+        var createdAt: Date = Date.now
+        var updatedAt: Date = Date.now
+
+        @Relationship(deleteRule: .cascade, inverse: \Membership.hangout)
+        var memberships: [Membership]? = []
+
+        @Relationship(deleteRule: .cascade, inverse: \Expense.hangout)
+        var expenses: [Expense]? = []
+
+        @Relationship(deleteRule: .cascade, inverse: \RuleRecord.hangout)
+        var rules: [RuleRecord]? = []
+
+        @Relationship(deleteRule: .cascade, inverse: \Payment.hangout)
+        var payments: [Payment]? = []
+
+        init() {}
+
+    }
+
+    @Model
+    final class Membership {
+        var sortIndex: Int = 0
+        var person: Person?
+        var hangout: Hangout?
+
+        init() {}
+    }
+}
+
+extension KittySchemaV1 {
+    @Model
+    final class Expense {
+        var id: UUID = UUID()
+        var title: String = ""
+        var totalMinor: Int64 = 0
+        var subtotalMinor: Int64?
+        var taxBasisPoints: Int?
+        var tipBasisPoints: Int?
+        var payerID: UUID = UUID()
+        var participantIDs: [UUID] = []
+        var sortIndex: Int = 0
+        var createdAt: Date = Date.now
+
+        var hangout: Hangout?
+
+        @Relationship(deleteRule: .cascade, inverse: \RuleRecord.expense)
+        var rules: [RuleRecord]? = []
+
+        init() {}
+    }
+}
+
+extension KittySchemaV1 {
+    @Model
+    final class RuleRecord {
+
+        var id: UUID = UUID()
+        var kindRaw: String = "excluded"
+        var scopeRaw: String = "expense"
+        var memberID: UUID = UUID()
+        var amountMinor: Int64?
+        var title: String?
+        var weightHundredths: Int?
+        var covererID: UUID?
+        var trackIOU: Bool = false
+
+        var hangout: Hangout?
+        var expense: Expense?
+
+        init() {}
+    }
+}
+
+extension KittySchemaV1 {
+    @Model
+    final class Payment {
+
+        var id: UUID = UUID()
+        var fromID: UUID = UUID()
+        var toID: UUID = UUID()
+        var amountMinor: Int64 = 0
+        var kindRaw: String = "settlement"
+        var method: String?
+        var paidAt: Date = Date.now
+        var note: String?
+
+        var hangout: Hangout?
+
+        init() {}
+    }
+}

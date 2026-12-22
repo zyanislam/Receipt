@@ -1,0 +1,70 @@
+export interface Env {
+  BOOK: DurableObjectNamespace<import("./book.ts").Book>;
+  /** Shared with the app. Also signs the links in emails. */
+  APP_KEY: string;
+  /** A Gmail app password (16 letters), or a Resend ("re_…") or Brevo ("xkeysib-…") API key. */
+  MAIL_KEY: string;
+  /** The sender address: that Gmail account, or one verified with the email provider. */
+  MAIL_FROM: string;
+  REMIND_AFTER_DAYS: string;
+  MAX_REMINDERS: string;
+  /** Tests only: where to post emails instead of the real provider. */
+  MAIL_URL?: string;
+}
+
+export type Role = "payer" | "receiver";
+
+/**
+ * open: to pay. claimed: the payer says they've paid. confirmed: the receiver has it, and the app
+ * still has to record it. done: the app recorded it. closed: paid another way, or the amount changed.
+ */
+export type State = "open" | "claimed" | "confirmed" | "done" | "closed";
+
+/** What the app sends to ask for one payment. */
+export interface NewRequest {
+  hangoutID: string;
+  hangoutTitle: string;
+  kind: "settlement" | "iou";
+  amountMinor: number;
+  /** Already formatted: "৳400". */
+  amountText: string;
+  payerID: string;
+  payerName: string;
+  payerEmail: string | null;
+  receiverID: string;
+  receiverName: string;
+  receiverEmail: string | null;
+  /** Whose app this is. */
+  ownerName: string;
+  replyTo: string | null;
+  /** How to pay, when the owner is the receiver. */
+  instructions: string | null;
+  /** True when the payer already said they paid (the owner, in the app). */
+  claimed: boolean;
+}
+
+export interface Row extends Record<string, SqlStorageValue> {
+  id: string;
+  hangoutID: string;
+  hangoutTitle: string;
+  kind: string;
+  amountMinor: number;
+  amountText: string;
+  payerID: string;
+  payerName: string;
+  payerEmail: string | null;
+  receiverID: string;
+  receiverName: string;
+  receiverEmail: string | null;
+  ownerName: string;
+  replyTo: string | null;
+  instructions: string | null;
+  state: State;
+  createdAt: number;
+  updatedAt: number;
+  /** Last email about the current state, to whoever has to act. */
+  mailedAt: number | null;
+  reminders: number;
+  /** Every email ever sent for this request. */
+  mails: number;
+}

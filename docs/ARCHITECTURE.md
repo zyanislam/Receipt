@@ -166,7 +166,12 @@ Features use only components from `DesignSystem/Components`. When the design arr
 | View models | Draft validation, live preview | Main paths |
 | UI tests | New hangout → equal split → check off; exception flow (fixed + covered) | 2–3 flows |
 
-## 9. Later-phase architecture notes
+## 9. Email service
+Optional, in `server/` (Cloudflare Worker with one SQLite Durable Object; see its README). The phone stays
+the source of truth: `MailService` sends one payment at a time, reads back states, and turns a confirmed
+request into a `Payment` with the same id. The connection key is in the Keychain.
+
+## 10. Later-phase architecture notes
 
 - **iCloud sync:** switch `ModelConfiguration` to `cloudKitDatabase: .automatic`. Possible only if §6 rules are kept.
 - **Receipt scanning:** VisionKit `DataScannerViewController` / Vision text recognition → parse lines into extra items.

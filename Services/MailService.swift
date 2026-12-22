@@ -1,0 +1,350 @@
+import Foundation
+import Observation
+import SplitKit
+import SwiftData
+
+/// One payment someone was emailed about, as the email service keeps it.
+struct PaymentRequest: Codable, Equatable, Identifiable, Sendable {
+    enum State: String, Codable, Sendable {
+        /// Emailed, not paid yet.
+        case open
+        /// The payer says they've paid. Still owed until the receiver confirms.
+        case claimed
+        /// The receiver has it. Becomes a `Payment` here on the next refresh.
+        case confirmed
+    }
+
+    var id: UUID
+    var hangoutID: UUID
+    var kind: String
+    var amountMinor: Int64
+    var payerID: UUID
+    var receiverID: UUID
+    var state: State
+    /// Milliseconds since 1970. Nil when the last email hasn't gone out yet.
+    var mailedAt: Double?
+
+    var amount: Money { Money(minor: amountMinor) }
+    var mailedDate: Date? { mailedAt.map { Date(timeIntervalSince1970: $0 / 1000) } }
+
+    func matches(_ transfer: Transfer, kind: Payment.Kind) -> Bool {
+        samePeople(transfer, kind: kind) && transfer.amount == amount
+    }
+
+    func samePeople(_ transfer: Transfer, kind: Payment.Kind) -> Bool {
+        self.kind == kind.rawValue && transfer.from.rawValue == payerID && transfer.to.rawValue == receiverID
+    }
+}
+
+/// Emails friends about payments, and records the ones both sides agree on.
+/// Only talks to the service you set up yourself (server/README.md); does nothing until it's connected.
+@MainActor
+@Observable
+final class MailService {
+    typealias Transport = @Sendable (URLRequest) async throws -> (Data, URLResponse)
+
+    private(set) var connection: MailConnection?
+    /// Requests nobody has finished yet.
+    private(set) var requests: [PaymentRequest] = []
+    /// Why the last refresh failed, if it did.
+    private(set) var problem: MailError?
+
+    var isConnected: Bool { connection != nil }
+
+    @ObservationIgnored private let context: ModelContext
+    @ObservationIgnored private let hangouts: HangoutService
+    @ObservationIgnored private let settings: AppSettings
+    @ObservationIgnored private let store: MailConnectionStore
+    @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private let transport: Transport
+    @ObservationIgnored private var refreshing = false
+    @ObservationIgnored private var refreshAgain = false
+
+    init(context: ModelContext, hangouts: HangoutService, settings: AppSettings, store: MailConnectionStore,
+         defaults: UserDefaults = .standard, transport: Transport? = nil) {
+        self.context = context
+        self.hangouts = hangouts
+        self.settings = settings
+        self.store = store
+        self.defaults = defaults
+        self.transport = transport ?? Self.network
+        connection = store.load()
+        if connection != nil, let data = defaults.data(forKey: Keys.requests) {
+            requests = (try? JSONDecoder().decode([PaymentRequest].self, from: data)) ?? []
+        }
+    }
+
+    // MARK: Connecting
+
+    /// Checks the code works before keeping it.
+    func connect(code: String) async throws {
+        guard let new = MailConnection(code: code) else { throw MailError.badCode }
+        _ = try await call("GET", "", on: new)
+        try store.save(new)
+        connection = new
+        await refresh()
+    }
+
+    /// Forgets the service on this iPhone. Links already emailed keep working.
+    func disconnect() throws {
+        try store.save(nil)
+        connection = nil
+        problem = nil
+        keep([])
+    }
+
+    /// Deletes every request, name and address from the service. Links already emailed stop working.
+    func deleteEverythingOnline() async throws {
+        // Payments confirmed since the last look would be lost otherwise.
+        await refresh()
+        if let problem { throw problem }
+        _ = try await call("DELETE", "")
+        keep([])
+    }
+
+    // MARK: Asking
+
+    func request(for transfer: Transfer, kind: Payment.Kind, in hangout: Hangout) -> PaymentRequest? {
+        requests.first { $0.hangoutID == hangout.id && $0.matches(transfer, kind: kind) }
+    }
+
+    /// Requests in this hangout where the payer says they've paid.
+    func claims(in hangout: Hangout) -> [PaymentRequest] {
+        requests.filter { $0.hangoutID == hangout.id && $0.state == .claimed }
+    }
+
+    /// Who has to get the first email: the payer, or the receiver when you're the one who paid.
+    func recipient(of transfer: Transfer, in hangout: Hangout) -> Person? {
+        let payer = hangout.person(transfer.from.rawValue)
+        return payer?.isMe == true ? hangout.person(transfer.to.rawValue) : payer
+    }
+
+    /// Emails the payer to pay. When you're the payer, says you've paid and asks the receiver to confirm.
+    /// Asking again about the same payment sends a reminder.
+    func ask(_ transfer: Transfer, kind: Payment.Kind = .settlement, in hangout: Hangout) async throws {
+        guard let payer = hangout.person(transfer.from.rawValue), let receiver = hangout.person(transfer.to.rawValue),
+              let recipient = recipient(of: transfer, in: hangout), let me = try me() else { throw ServiceError.invalidPayment }
+        guard me.name != PeopleService.defaultMyName else { throw MailError.yourName }
+
+        if let existing = request(for: transfer, kind: kind, in: hangout) {
+            if existing.state == .open && payer.isMe {
+                // They said it hadn't arrived; you say again that you've paid.
+                _ = try await call("POST", "/\(existing.id.uuidString)/claim")
+            } else {
+                try await remind(existing, in: hangout)
+                return
+            }
+        } else {
+            guard recipient.email != nil else { throw MailError.noEmail(name: recipient.displayName) }
+            let instructions = settings.paymentInstructions.trimmingCharacters(in: .whitespacesAndNewlines)
+            let body = NewRequest(
+                hangoutID: hangout.id, hangoutTitle: String(hangout.title.prefix(200)), kind: kind.rawValue,
+                amountMinor: transfer.amount.minor, amountText: hangout.formatter.string(transfer.amount),
+                payerID: payer.id, payerName: String(payer.name.prefix(100)), payerEmail: payer.email,
+                receiverID: receiver.id, receiverName: String(receiver.name.prefix(100)), receiverEmail: receiver.email,
+                ownerName: String(me.name.prefix(100)), replyTo: me.email,
+                instructions: receiver.isMe && !instructions.isEmpty ? instructions : nil,
+                claimed: payer.isMe
+            )
+            _ = try await call("PUT", "/\(UUID().uuidString)", body: JSONEncoder().encode(body), person: recipient.displayName)
+        }
+        await refresh()
+    }
+
+    /// Emails whoever has to act next: the payer to pay, or the receiver to confirm.
+    func remind(_ request: PaymentRequest, in hangout: Hangout) async throws {
+        guard let next = hangout.person(request.state == .open ? request.payerID : request.receiverID) else {
+            throw ServiceError.invalidPayment
+        }
+        guard next.email != nil else { throw MailError.noEmail(name: next.displayName) }
+        _ = try await call("POST", "/\(request.id.uuidString)/remind", person: next.displayName)
+        await refresh()
+    }
+
+    // MARK: Answering in the app
+
+    /// The money arrived: records the payment now, and tells the service.
+    func confirm(_ request: PaymentRequest) async throws {
+        try record(request)
+        keep(requests.filter { $0.id != request.id })
+        await refresh()
+    }
+
+    /// It didn't arrive: the payer is emailed to check.
+    func reject(_ request: PaymentRequest) async throws {
+        _ = try await call("POST", "/\(request.id.uuidString)/reject")
+        await refresh()
+    }
+
+    // MARK: Refreshing
+
+    /// Gets answers from friends, records confirmed payments, and closes requests that no longer apply.
+    func refresh() async {
+        guard isConnected else { return }
+        if refreshing {
+            refreshAgain = true
+            return
+        }
+        refreshing = true
+        defer { refreshing = false }
+        repeat {
+            refreshAgain = false
+            do {
+                try await refreshOnce()
+                problem = nil
+            } catch {
+                problem = isConnected ? (error as? MailError ?? .server) : nil
+            }
+        } while refreshAgain && isConnected
+    }
+
+    private func refreshOnce() async throws {
+        let using = connection
+        let data = try await call("GET", "")
+        guard connection == using else { return }
+        guard let list = try? JSONDecoder().decode(List.self, from: data).requests else { throw MailError.server }
+
+        var active: [PaymentRequest] = []
+        // What to tell the service. Everything here is recorded first, so losing the connection loses nothing.
+        var messages: [(PaymentRequest, [String])] = []
+        for request in list {
+            let hangout = try hangout(request.hangoutID)
+            let isRecorded = (hangout?.payments ?? []).contains { $0.id == request.id }
+            if isRecorded {
+                messages.append((request, ["confirm", "recorded"]))
+            } else if handled.contains(request.id) {
+                // Recorded before, then undone here.
+                messages.append((request, ["close", "recorded"]))
+            } else if request.state == .confirmed {
+                try record(request)
+                messages.append((request, ["recorded"]))
+            } else if let hangout, stillApplies(request, in: hangout) {
+                active.append(request)
+            } else {
+                messages.append((request, ["close"]))
+            }
+        }
+        keep(active)
+        for (request, actions) in messages {
+            for action in actions { _ = try await call("POST", "/\(request.id.uuidString)/\(action)") }
+        }
+    }
+
+    /// Adds the confirmed payment, unless you already marked the same one paid yourself.
+    private func record(_ request: PaymentRequest) throws {
+        defer { handled.insert(request.id) }
+        guard let hangout = try hangout(request.hangoutID),
+              !(hangout.payments ?? []).contains(where: { $0.id == request.id }),
+              !markedPaidByHand(request, in: hangout) else { return }
+        let members = Set(hangout.memberIDs)
+        guard members.contains(request.payerID), members.contains(request.receiverID) else { return }
+        let receiver = hangout.person(request.receiverID)
+        try hangouts.record(PaymentDraft(
+            id: request.id, from: request.payerID, to: request.receiverID, amount: request.amount,
+            kind: Payment.Kind(rawValue: request.kind) ?? .settlement,
+            note: receiver?.isMe == true ? String(localized: "Confirmed by you") : String(localized: "Confirmed by \(receiver?.name ?? "")")
+        ), in: hangout)
+    }
+
+    private func stillApplies(_ request: PaymentRequest, in hangout: Hangout) -> Bool {
+        // A claim is about money that may have moved, so it stays until someone answers it.
+        if request.state == .claimed { return !markedPaidByHand(request, in: hangout) }
+        guard let owed = owed(in: hangout) else { return true }
+        return owed.contains { request.matches($0.transfer, kind: $0.kind) }
+    }
+
+    /// True when there's a payment just like it here and the debt is gone.
+    private func markedPaidByHand(_ request: PaymentRequest, in hangout: Hangout) -> Bool {
+        guard let owed = owed(in: hangout) else { return false }
+        let stillOwed = owed.contains { request.samePeople($0.transfer, kind: $0.kind) && $0.transfer.amount >= request.amount }
+        return !stillOwed && (hangout.payments ?? []).contains {
+            $0.fromID == request.payerID && $0.toID == request.receiverID && $0.amountMinor == request.amountMinor
+                && $0.kindRaw == request.kind && !handled.contains($0.id)
+        }
+    }
+
+    /// Nil when the hangout can't be calculated right now.
+    private func owed(in hangout: Hangout) -> [(transfer: Transfer, kind: Payment.Kind)]? {
+        guard let result = try? hangouts.calculate(hangout).get() else { return nil }
+        return result.transfers.map { ($0, .settlement) } + result.ious.map { ($0, .iou) }
+    }
+
+    // MARK: Helpers
+
+    private func hangout(_ id: UUID) throws -> Hangout? {
+        var descriptor = FetchDescriptor<Hangout>(predicate: #Predicate { $0.id == id })
+        descriptor.fetchLimit = 1
+        return try context.fetch(descriptor).first
+    }
+
+    private func me() throws -> Person? {
+        try context.fetch(FetchDescriptor<Person>(predicate: #Predicate { $0.isMe })).first
+    }
+
+    private func keep(_ new: [PaymentRequest]) {
+        if requests != new { requests = new }
+        defaults.set(try? JSONEncoder().encode(new), forKey: Keys.requests)
+    }
+
+    /// Requests already turned into payments, so undoing one doesn't bring it back.
+    private var handled: Set<UUID> {
+        get { Set((defaults.stringArray(forKey: Keys.handled) ?? []).compactMap(UUID.init)) }
+        set { defaults.set(newValue.map(\.uuidString).sorted(), forKey: Keys.handled) }
+    }
+
+    private enum Keys {
+        static let requests = "mail.requests"
+        static let handled = "mail.handled"
+    }
+
+    private struct List: Decodable {
+        var requests: [PaymentRequest]
+    }
+
+    private struct NewRequest: Encodable {
+        var hangoutID: UUID
+        var hangoutTitle: String
+        var kind: String
+        var amountMinor: Int64
+        var amountText: String
+        var payerID: UUID
+        var payerName: String
+        var payerEmail: String?
+        var receiverID: UUID
+        var receiverName: String
+        var receiverEmail: String?
+        var ownerName: String
+        var replyTo: String?
+        var instructions: String?
+        var claimed: Bool
+    }
+
+    private func call(_ method: String, _ path: String, body: Data? = nil, on other: MailConnection? = nil,
+                      person: String = "") async throws -> Data {
+        guard let connection = other ?? connection else { throw MailError.wrongKey }
+        var request = URLRequest(url: connection.url.appending(path: "v1/requests\(path)"))
+        request.httpMethod = method
+        request.setValue("Bearer \(connection.key)", forHTTPHeaderField: "Authorization")
+        if let body {
+            request.httpBody = body
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        }
+        let data: Data, response: URLResponse
+        do { (data, response) = try await transport(request) } catch { throw MailError.offline }
+        switch (response as? HTTPURLResponse)?.statusCode {
+        case 200: return data
+        case 401: throw MailError.wrongKey
+        case 409: throw MailError.stopped(name: person)
+        case 502: throw MailError.notSent
+        default: throw MailError.server
+        }
+    }
+
+    /// No cookies and nothing cached on disk.
+    private static let network: Transport = {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.timeoutIntervalForRequest = 25
+        let session = URLSession(configuration: configuration)
+        return { try await session.data(for: $0) }
+    }()
+}

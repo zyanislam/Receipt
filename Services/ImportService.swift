@@ -48,7 +48,7 @@ final class ImportService {
         guard let archive = try? ExportService.decoder().decode(ExportArchive.self, from: data) else {
             throw ImportError.unreadable
         }
-        guard archive.version == 1 else { throw ImportError.unsupportedVersion(archive.version) }
+        guard (1...ExportArchive.currentVersion).contains(archive.version) else { throw ImportError.unsupportedVersion(archive.version) }
         try validate(archive)
         return archive
     }
@@ -75,6 +75,8 @@ final class ImportService {
                 let person = Person(name: record.name, emoji: record.emoji, colorSeed: Int.random(in: 0..<1000), isMe: record.isMe)
                 person.id = record.id
                 person.isArchived = record.isArchived
+                // A damaged address isn't worth refusing the whole backup for.
+                person.email = try? EmailAddress.cleaned(record.email ?? "")
                 context.insert(person)
                 personByID[record.id] = person
                 summary.peopleAdded += 1

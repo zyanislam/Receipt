@@ -68,13 +68,20 @@ Each milestone ends with something that works on a phone.
 - [x] Settle up: Mark paid, Paid part and Remind on every row, Undo bar, "All square" stamp
 - [x] Save buttons say what's missing; payer and name chips in the expense editor
 - [x] First-run screen, All/Unpaid filter, paid meter, swipe or long-press to settle
+- [x] Appearance setting: System, Light or Dark
 - [x] People, person and breakdown screens in the Receipt style
+
+## M9 — Email and confirming
+- [x] Emails on people (schema version 2, backup format 2; version 1 of both still opens)
+- [x] `server/`: emails who owes, "I've paid" and "Yes, I got it" pages, reminders, stop emails
+- [x] Settle up: Email, Email all, Say I paid, and a "Says paid" section to confirm in the app
+- [x] A payment counts only once the receiver (or you) confirms it
+- [ ] Put the service online (`server/setup.sh`, sends through Gmail) and try it with a real email
 
 ## Later
 - iCloud sync across your devices
 - Receipt scanning → extra items
 - Multiple payers on one expense
 - Home Screen widget ("You're owed 2,400")
-- Reminders to nudge unpaid friends
 - Face ID lock
 - Per-hangout currency conversion

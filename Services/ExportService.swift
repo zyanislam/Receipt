@@ -8,6 +8,8 @@ struct ExportArchive: Codable, Equatable {
         var id: UUID
         var name: String
         var emoji: String?
+        /// Since version 2.
+        var email: String?
         var isMe: Bool
         var isArchived: Bool
     }
@@ -67,7 +69,10 @@ struct ExportArchive: Codable, Equatable {
         var payments: [PaymentRecord]
     }
 
-    var version = 1
+    /// 2 added people's emails. ImportService reads every version up to this one.
+    static let currentVersion = 2
+
+    var version = currentVersion
     var exportedAt: Date
     var people: [PersonRecord]
     var groups: [GroupRecord]
@@ -99,7 +104,7 @@ final class ExportService {
         return ExportArchive(
             exportedAt: now,
             people: people.map {
-                .init(id: $0.id, name: $0.name, emoji: $0.emoji, isMe: $0.isMe, isArchived: $0.isArchived)
+                .init(id: $0.id, name: $0.name, emoji: $0.emoji, email: $0.email, isMe: $0.isMe, isArchived: $0.isArchived)
             },
             groups: groups.map { group in
                 .init(id: group.id, name: group.name,

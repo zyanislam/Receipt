@@ -1,3 +1,4 @@
+import Foundation
 import Observation
 import SwiftData
 
@@ -11,21 +12,25 @@ final class AppServices {
     let settings: AppSettings
     let export: ExportService
     let importer: ImportService
+    let mail: MailService
 
-    init(context: ModelContext, settings: AppSettings = AppSettings()) {
+    init(context: ModelContext, settings: AppSettings = AppSettings(),
+         mailStore: MailConnectionStore = .keychain, mailDefaults: UserDefaults = .standard) {
         self.settings = settings
         people = PeopleService(context: context)
         hangouts = HangoutService(context: context, settings: settings)
         export = ExportService(context: context, hangouts: hangouts)
         importer = ImportService(context: context, people: people)
         ledger = LedgerService(context: context, hangouts: hangouts)
+        mail = MailService(context: context, hangouts: hangouts, settings: settings, store: mailStore, defaults: mailDefaults)
         _ = try? people.ensureMe()
     }
 
     /// In-memory services for previews.
     static func preview(seed: (PeopleService, HangoutService) throws -> Void = { _, _ in }) -> (AppServices, ModelContainer) {
         let container = try! AppEnvironment.makeModelContainer(inMemory: true)
-        let services = AppServices(context: container.mainContext, settings: .ephemeral())
+        let services = AppServices(context: container.mainContext, settings: .ephemeral(), mailStore: .inMemory(),
+                                   mailDefaults: UserDefaults(suiteName: "kitty.preview.\(UUID().uuidString)")!)
         try? seed(services.people, services.hangouts)
         return (services, container)
     }

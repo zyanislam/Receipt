@@ -6,6 +6,10 @@ struct SettingsView: View {
     /// Refresh the export when data changes.
     @Query private var hangouts: [Hangout]
 
+    @Query(filter: #Predicate<Person> { $0.isMe }) private var me: [Person]
+
+    @State private var renamingMe = false
+    @State private var name = ""
     @State private var importing = false
     @State private var pendingImport: ExportArchive?
     @State private var importResult: String?
@@ -15,6 +19,18 @@ struct SettingsView: View {
         @Bindable var settings = services.settings
         NavigationStack {
             Form {
+                Section {
+                    Picker("Appearance", selection: $settings.appearance) {
+                        ForEach(Appearance.allCases, id: \.self) { Text($0.label).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    .sensoryFeedback(.selection, trigger: settings.appearance)
+                } header: {
+                    Text("Appearance")
+                } footer: {
+                    Text("System follows your iPhone's light or dark setting.")
+                }
+
                 Section {
                     NavigationLink {
                         CurrencyPickerView(selection: $settings.currencyCode)
@@ -34,13 +50,34 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    if let me = me.first {
+                        Button {
+                            name = me.name
+                            renamingMe = true
+                        } label: {
+                            LabeledContent("Your name", value: me.name)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityHint("Changes your name on receipts")
+                    }
                     TextField("How to pay you", text: $settings.paymentInstructions,
                               prompt: Text("Pay me by bank transfer or cash. Thanks!"), axis: .vertical)
                         .lineLimit(2...5)
                 } header: {
-                    Text("Payment instructions")
+                    Text("On your receipts")
                 } footer: {
-                    Text("Added to the end of summaries you share. Shared summaries use your name from the People tab.")
+                    Text("Your name, and how to pay you, on everything you share.")
+                }
+
+                Section {
+                    NavigationLink {
+                        EmailSettingsView()
+                    } label: {
+                        LabeledContent("Email", value: services.mail.isConnected ? String(localized: "On") : String(localized: "Off"))
+                    }
+                } footer: {
+                    Text("Email friends what they owe, and let them confirm payments.")
                 }
 
                 Section {
@@ -64,7 +101,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Your data")
                 } footer: {
-                    Text("Everything is stored on this iPhone. JSON is a full copy you can import again; CSV has each person's share and balance per hangout, for spreadsheets.")
+                    Text("Your hangouts are stored on this iPhone. Only payments you email about go online. JSON is a full copy you can import again; CSV has each person's share and balance per hangout, for spreadsheets.")
                 }
 
                 Section("About") {
@@ -74,6 +111,14 @@ struct SettingsView: View {
             .receiptForm()
             .navigationTitle("Settings")
             .toolbar { KittyMarkToolbarItem() }
+            .alert("Your name", isPresented: $renamingMe) {
+                TextField("Name", text: $name)
+                Button("Cancel", role: .cancel) {}
+                Button("Save") {
+                    guard let me = me.first else { return }
+                    do { try services.people.rename(me, to: name) } catch { self.error = error }
+                }
+            }
             .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
                 do {
                     let url = try result.get()

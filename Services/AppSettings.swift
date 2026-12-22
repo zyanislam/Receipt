@@ -33,6 +33,11 @@ enum RoundingChoice: String, CaseIterable, Sendable {
     }
 }
 
+/// Light or dark, or whatever the iPhone is set to.
+enum Appearance: String, CaseIterable, Sendable {
+    case system, light, dark
+}
+
 /// Your defaults for new hangouts and shared summaries. Saved in UserDefaults.
 @MainActor
 @Observable
@@ -53,12 +58,17 @@ final class AppSettings {
         didSet { defaults.set(paymentInstructions, forKey: Keys.instructions) }
     }
 
+    var appearance: Appearance {
+        didSet { defaults.set(appearance.rawValue, forKey: Keys.appearance) }
+    }
+
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         currencyCode = defaults.string(forKey: Keys.currency) ?? Locale.current.currency?.identifier ?? "USD"
         rounding = defaults.string(forKey: Keys.rounding).flatMap(RoundingChoice.init(rawValue:)) ?? .exact
         settleUpStyle = defaults.string(forKey: Keys.style).flatMap(SettleUpStyle.init(rawValue:)) ?? .simplified
         paymentInstructions = defaults.string(forKey: Keys.instructions) ?? ""
+        appearance = defaults.string(forKey: Keys.appearance).flatMap(Appearance.init(rawValue:)) ?? .system
     }
 
     /// Settings that aren't saved anywhere, for tests and previews.
@@ -71,5 +81,6 @@ final class AppSettings {
         static let rounding = "settings.rounding"
         static let style = "settings.settleUpStyle"
         static let instructions = "settings.paymentInstructions"
+        static let appearance = "settings.appearance"
     }
 }

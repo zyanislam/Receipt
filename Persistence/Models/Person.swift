@@ -1,12 +1,14 @@
 import Foundation
 import SwiftData
 
-extension KittySchemaV1 {
+extension KittySchemaV2 {
     @Model
     final class Person {
         var id: UUID = UUID()
         var name: String = ""
         var emoji: String?
+        /// For payment emails. Optional, and only sent to the email service when you ask for a payment.
+        var email: String?
         var colorSeed: Int = 0
         /// Exactly one person is "Me", the owner of the app.
         var isMe: Bool = false
@@ -29,7 +31,7 @@ extension KittySchemaV1 {
     }
 }
 
-extension KittySchemaV1.Person {
+extension KittySchemaV2.Person {
     /// "You" for the owner, otherwise their name.
     var displayName: String { isMe ? String(localized: "You") : name }
 }

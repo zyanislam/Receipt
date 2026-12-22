@@ -28,6 +28,12 @@ enum Theme {
         static let buttonFill = textPrimary
         static let buttonText = background
 
+        /// Behind swipe buttons. Their icons are always white, so these stay the same in dark mode,
+        /// and every swipe button sets one: the app's ink tint would turn them white on white.
+        static let swipeDelete = dynamic(light: 0xC62828, dark: 0xC62828)
+        static let swipeAction = dynamic(light: 0x2747D9, dark: 0x2747D9)
+        static let swipeNeutral = dynamic(light: 0x5E5E5E, dark: 0x5E5E5E)
+
         /// Kept for emoji-less avatars; Receipt draws them in ink.
         static func avatar(_ seed: Int) -> SwiftUI.Color { textPrimary }
 

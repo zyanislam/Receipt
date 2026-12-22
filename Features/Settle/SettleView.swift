@@ -10,12 +10,22 @@ struct SettleView: View {
     @State private var paying: PaymentTarget?
     @State private var showingImage = false
     @State private var justPaid: JustPaid?
+    @State private var sending: Set<String> = []
+    @State private var needsEmail: EmailTarget?
+    @State private var emailText = ""
+    @State private var emailingEveryone = false
     @Environment(\.dynamicTypeSize) private var typeSize
 
     struct PaymentTarget: Identifiable {
         var transfer: Transfer
         var kind: Payment.Kind
         var id: String { "\(transfer.from.rawValue)-\(transfer.to.rawValue)-\(kind.rawValue)" }
+    }
+
+    /// Someone to email who has no address yet.
+    struct EmailTarget {
+        var payment: PaymentTarget
+        var person: Person
     }
 
     /// The last payment marked here, for the Undo bar.
@@ -40,8 +50,19 @@ struct SettleView: View {
                 if !(result.transfers.isEmpty && payments.isEmpty) {
                     progressHeader(SettleProgress(result: result, payments: payments), formatter: formatter)
                 }
+                let claims = services.mail.claims(in: hangout)
+                // A payment someone says they made is listed there, not twice.
+                let toPay = result.transfers.filter { transfer in !claims.contains { $0.matches(transfer, kind: .settlement) } }
+                let ious = result.ious.filter { transfer in !claims.contains { $0.matches(transfer, kind: .iou) } }
                 if !result.transfers.isEmpty {
                     styleChoice
+                }
+                if !claims.isEmpty {
+                    Section {
+                        ForEach(claims) { ClaimRow(request: $0, hangout: hangout, formatter: formatter, error: $error) }
+                    } header: {
+                        Text("Says paid · \(claims.count)").receiptHeader()
+                    }
                 }
                 if result.transfers.isEmpty {
                     VStack(spacing: Theme.Space.l) {
@@ -55,20 +76,21 @@ struct SettleView: View {
                     .padding(.vertical, Theme.Space.xl)
                     .accessibilityElement(children: .combine)
                     .receiptRow(rule: false)
-                } else {
+                } else if !toPay.isEmpty {
                     Section {
-                        ForEach(result.transfers, id: \.self) { transfer in
+                        emailEveryone(toPay)
+                        ForEach(toPay, id: \.self) { transfer in
                             openRow(transfer, kind: .settlement, payments: payments, formatter: formatter,
                                     calculation: calculation)
                         }
                     } header: {
-                        Text("To pay · \(result.transfers.count)").receiptHeader()
+                        Text("To pay · \(toPay.count)").receiptHeader()
                     }
                 }
 
-                if !result.ious.isEmpty {
+                if !ious.isEmpty {
                     Section {
-                        ForEach(result.ious, id: \.self) { transfer in
+                        ForEach(ious, id: \.self) { transfer in
                             openRow(transfer, kind: .iou, payments: payments, formatter: formatter,
                                     calculation: calculation)
                         }
@@ -92,6 +114,7 @@ struct SettleView: View {
                         .accessibilityHint("Marks this as not paid")
                         .swipeActions {
                             Button("Delete", systemImage: "trash", role: .destructive) { undo(payment) }
+                                .tint(Theme.Color.swipeDelete)
                         }
                     }
                 } header: {
@@ -120,6 +143,28 @@ struct SettleView: View {
             }
         }
         .animation(.snappy, value: payments.count)
+        .animation(.snappy, value: services.mail.requests)
+        .refreshable { await services.mail.refresh() }
+        // Also closes requests for anything just marked paid.
+        .task(id: payments.count) { await services.mail.refresh() }
+        .alert("Email for \(needsEmail?.person.displayName ?? "")",
+               isPresented: Binding(get: { needsEmail != nil }, set: { if !$0 { needsEmail = nil } }),
+               presenting: needsEmail) { target in
+            TextField("Email", text: $emailText)
+                .keyboardType(.emailAddress)
+                .textContentType(.emailAddress)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+            Button("Cancel", role: .cancel) {}
+            Button("Save and email") {
+                do {
+                    try services.people.setEmail(emailText, of: target.person)
+                    email(target.payment)
+                } catch { self.error = error }
+            }
+        } message: { _ in
+            Text("Saved with this person, so you only add it once.")
+        }
         .animation(.snappy, value: justPaid?.payment.id)
         .sensoryFeedback(.success, trigger: payments.count)
         .task(id: justPaid?.payment.id) {
@@ -189,6 +234,11 @@ struct SettleView: View {
         return VStack(alignment: .leading, spacing: Theme.Space.xs) {
             TransferLabel(from: transfer.from.rawValue, to: transfer.to.rawValue, amount: transfer.amount,
                           hangout: hangout, formatter: formatter, paidSoFar: paidSoFar)
+            if let request = services.mail.request(for: transfer, kind: kind, in: hangout) {
+                ReceiptCaption(request.mailedDate.map {
+                    String(localized: "Emailed \($0.formatted(.dateTime.day().month(.abbreviated)))")
+                } ?? String(localized: "Email waiting to be sent"))
+            }
             actions {
                 Button("Mark paid", systemImage: "checkmark") { markPaid(transfer, kind: kind, formatter: formatter) }
                     .buttonStyle(.receiptChip(isOn: true))
@@ -196,7 +246,13 @@ struct SettleView: View {
                 Button("Paid part") { paying = PaymentTarget(transfer: transfer, kind: kind) }
                     .buttonStyle(.receiptChip())
                     .accessibilityLabel("Record part of it, or how it was paid: \(spoken)")
-                if kind == .settlement, let payer, !payer.isMe {
+                if services.mail.isConnected {
+                    let target = PaymentTarget(transfer: transfer, kind: kind)
+                    Button(emailLabel(target), systemImage: "envelope") { email(target) }
+                        .buttonStyle(.receiptChip())
+                        .disabled(sending.contains(target.id))
+                        .accessibilityLabel("\(emailLabel(target)): \(spoken)")
+                } else if kind == .settlement, let payer, !payer.isMe {
                     ShareLink(item: SummaryFormatter(hangout: hangout, instructions: services.settings.paymentInstructions)
                         .personText(payer, calculation)) {
                         Label("Remind", systemImage: "paperplane")
@@ -207,6 +263,49 @@ struct SettleView: View {
             }
         }
         .receiptRow()
+    }
+
+    private func emailLabel(_ target: PaymentTarget) -> String {
+        if sending.contains(target.id) { return String(localized: "Sending…") }
+        if hangout.person(target.transfer.from.rawValue)?.isMe == true { return String(localized: "Say I paid") }
+        return services.mail.request(for: target.transfer, kind: target.kind, in: hangout) == nil
+            ? String(localized: "Email") : String(localized: "Email again")
+    }
+
+    private func email(_ target: PaymentTarget) {
+        if let person = services.mail.recipient(of: target.transfer, in: hangout), person.email == nil {
+            emailText = ""
+            needsEmail = EmailTarget(payment: target, person: person)
+            return
+        }
+        Task {
+            sending.insert(target.id)
+            defer { sending.remove(target.id) }
+            do { try await services.mail.ask(target.transfer, kind: target.kind, in: hangout) } catch { self.error = error }
+        }
+    }
+
+    /// One tap for everyone who owes, has an address and hasn't been emailed.
+    @ViewBuilder
+    private func emailEveryone(_ transfers: [Transfer]) -> some View {
+        let waiting = transfers.filter { transfer in
+            guard services.mail.isConnected, let payer = hangout.person(transfer.from.rawValue) else { return false }
+            return !payer.isMe && payer.email != nil && services.mail.request(for: transfer, kind: .settlement, in: hangout) == nil
+        }
+        if waiting.count > 1 {
+            let names = waiting.compactMap { hangout.person($0.from.rawValue)?.name }.formatted(.list(type: .and))
+            Button("Email all \(waiting.count)", systemImage: "envelope") { emailingEveryone = true }
+                .buttonStyle(.receiptChip(isOn: true))
+                .disabled(!sending.isEmpty)
+                .confirmationDialog("Email \(names)?", isPresented: $emailingEveryone, titleVisibility: .visible) {
+                    Button("Send \(waiting.count) emails") {
+                        for transfer in waiting { email(PaymentTarget(transfer: transfer, kind: .settlement)) }
+                    }
+                } message: {
+                    Text("Each person gets what they owe, a button to say they've paid, and up to three reminders.")
+                }
+                .receiptRow()
+        }
     }
 
     private func markPaid(_ transfer: Transfer, kind: Payment.Kind, formatter: MoneyFormatter) {

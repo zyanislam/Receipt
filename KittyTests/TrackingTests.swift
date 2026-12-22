@@ -90,6 +90,21 @@ struct TrackingTests {
         #expect(hangouts.status(for: dinner).mine == money(600))
     }
 
+    @Test func peopleAreGroupedByWhoOwes() throws {
+        try hangout("Dinner", [me, ana], total: 100)
+        try hangout("Cab", [me, rafi], total: 40, payer: rafi)
+        // Ana owes you dollars, and you owe her euros: she's in both lists.
+        try hangout("Paris", [me, ana], total: 60, payer: ana, currency: "EUR")
+        let balances = ledger.ledger()
+        let sections = PeopleSections(friends: [ana, rafi, sam]) { balances.person($0.id).withMe }
+
+        #expect(sections.owesYou.map(\.person.name) == ["Ana"])
+        #expect(sections.owesYou.first?.amount == Amounts(money(50), currency: "USD"))
+        #expect(sections.youOwe.map(\.person.name) == ["Ana", "Rafi"])
+        #expect(sections.youOwe.last?.amount == Amounts(money(20), currency: "USD"))
+        #expect(sections.square.map(\.name) == ["Sam"])
+    }
+
     @Test func badPaymentsAreRejected() throws {
         let dinner = try hangout("Dinner", [me, ana], total: 100)
         #expect(throws: ServiceError.invalidAmount) {

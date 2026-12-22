@@ -1,7 +1,7 @@
 import Foundation
 import SwiftData
 
-extension KittySchemaV1 {
+extension KittySchemaV2 {
     @Model
     final class Expense {
         var id: UUID = UUID()

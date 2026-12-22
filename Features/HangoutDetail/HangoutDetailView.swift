@@ -60,6 +60,7 @@ struct HangoutDetailView: View {
                         Button("Delete", systemImage: "trash", role: .destructive) {
                             do { try services.hangouts.delete(expense) } catch { self.error = error }
                         }
+                        .tint(Theme.Color.swipeDelete)
                     }
                 }
                 if !hasExpenses {
@@ -195,6 +196,7 @@ struct HangoutDetailView: View {
                 Button("Remove", systemImage: "person.badge.minus", role: .destructive) {
                     do { try services.hangouts.removeMember(person, from: hangout) } catch { self.error = error }
                 }
+                .tint(Theme.Color.swipeDelete)
             }
         }
     }

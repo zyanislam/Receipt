@@ -45,6 +45,7 @@ Only through `DesignSystem/Tokens.swift` and `DesignSystem/Components/` (ARCHITE
 - Every action is a visible, labelled button. Swipes and long presses only repeat what a button already does.
 - One filled button per screen, pinned to the bottom. When disabled it says what's missing ("Enter an amount").
 - Monospaced capitals are for captions and headers; buttons and chips use sentence case.
-- Say balances in words ("You owe 1,200"), never a bare + or −.
+- Say balances in words ("You owe 1,200"), never a bare + or −. In a list, let the heading say it once (People: "Owes you", "You owe").
+- Explain only what isn't obvious; a list row is a name and an amount.
 - Anything marked by mistake can be undone straight away (`UndoBar`).
 - Amounts stay on one line (`AmountText`), and drop ".00" when whole.

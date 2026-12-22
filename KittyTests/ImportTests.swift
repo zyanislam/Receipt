@@ -135,8 +135,8 @@ struct ImportTests {
         #expect(throws: ImportService.ImportError.unreadable) { try phone.importer.read(Data("not json".utf8)) }
 
         var archive = try original.export.archive(now: now)
-        archive.version = 2
-        #expect(throws: ImportService.ImportError.unsupportedVersion(2)) {
+        archive.version = ExportArchive.currentVersion + 1
+        #expect(throws: ImportService.ImportError.unsupportedVersion(ExportArchive.currentVersion + 1)) {
             try phone.importer.read(try ExportService.encoder().encode(archive))
         }
 
@@ -150,5 +150,24 @@ struct ImportTests {
 
         #expect(try phone.count(Person.self) == 1)
         #expect(try phone.count(Hangout.self) == 0)
+    }
+
+    @Test func version1BackupsStillImport() throws {
+        var old = try original.export.archive(now: now)
+        old.version = 1
+        old.people = old.people.map { var person = $0; person.email = nil; return person }
+        let data = try ExportService.encoder().encode(old)
+        #expect(!String(decoding: data, as: UTF8.self).contains("email"), "looks like a version 1 file")
+        let phone = try Store()
+        try phone.importer.restore(phone.importer.read(data), mode: .replace)
+        #expect(try phone.count(Hangout.self) == original.count(Hangout.self))
+    }
+
+    @Test func emailsAreInBackups() throws {
+        let person = try original.people.add(name: "Mail", email: "mail@example.com")
+        let phone = try Store()
+        try phone.importer.restore(phone.importer.read(original.export.json(now: now)), mode: .replace)
+        let copy = try phone.container.mainContext.fetch(FetchDescriptor<Person>()).first { $0.id == person.id }
+        #expect(copy?.email == "mail@example.com")
     }
 }

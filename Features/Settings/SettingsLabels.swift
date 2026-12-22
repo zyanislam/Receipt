@@ -11,6 +11,16 @@ extension RoundingChoice {
     }
 }
 
+extension Appearance {
+    var label: String {
+        switch self {
+        case .system: String(localized: "System")
+        case .light: String(localized: "Light")
+        case .dark: String(localized: "Dark")
+        }
+    }
+}
+
 extension SettleUpStyle {
     var label: String {
         switch self {

@@ -17,12 +17,15 @@ struct SettingsTests {
         settings.rounding = .ten
         settings.settleUpStyle = .direct
         settings.paymentInstructions = "Cash please"
+        #expect(settings.appearance == .system, "follows the iPhone until changed")
+        settings.appearance = .dark
 
         let reread = AppSettings(defaults: defaults)
         #expect(reread.currencyCode == "BDT")
         #expect(reread.rounding == .ten)
         #expect(reread.settleUpStyle == .direct)
         #expect(reread.paymentInstructions == "Cash please")
+        #expect(reread.appearance == .dark)
     }
 
     @Test func roundingUnitsFollowTheCurrency() {
