@@ -6,19 +6,20 @@ sends through your own Gmail, or a Resend or Brevo account. The app works withou
 ## Set up (once)
 1. **Hosting:** a free [Cloudflare](https://dash.cloudflare.com/sign-up) account.
 2. **Sending**, one of:
-   - **Gmail** (simplest, no web domain): turn on
-     [2-Step Verification](https://myaccount.google.com/security), then make an
-     [app password](https://myaccount.google.com/apppasswords). Emails come from your own address and
-     show up in your Sent folder.
+   - **Gmail** (simplest, no web domain): `gmail-script.js` runs in your own Google account and sends as
+     you. `setup.sh` copies it and lists the clicks. It can send email but not read any.
    - [Resend](https://resend.com): for when you own a domain. Verify it there, then create an API key.
    - [Brevo](https://www.brevo.com): works without a domain, but swaps in one of its own addresses.
-3. Run `server/setup.sh` and answer its two questions.
+3. Run `server/setup.sh` and follow its steps.
 4. On the iPhone: Settings > Email, paste the code, Connect.
 
-A Gmail app password can read and send mail as you, so it's kept only as a Cloudflare secret, never in this
-folder. Delete it on the app passwords page to cut the service off at any time. Changing your Google
-password deletes it too; then make a new one and run the script again. A separate Gmail account just for
-this works as well.
+**Why a script and not Gmail's mail server:** that needs an app password, which can also read your mail.
+The script can only send.
+
+To cut the script off, open it at script.google.com and archive its deployment, or remove its access at
+[your Google account's connections](https://myaccount.google.com/connections). After changing
+`gmail-script.js`, paste it again and use Deploy > Manage deployments > edit > New version, so its address
+stays the same.
 
 Brevo starts blocking servers it hasn't seen after 30 quiet days, and Cloudflare's addresses change. If
 emails stop with "couldn't be sent", look at Settings > Security > Authorized IPs in Brevo.

@@ -1,98 +1,95 @@
-// Sending through Gmail, against a small stand-in for its server.
+// Sending through gmail-script.js: the real script, run here with stand-ins for Google's services.
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { createServer } from "node:net";
-import { after, before, test } from "node:test";
+import { readFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { after, before, beforeEach, test } from "node:test";
+import vm from "node:vm";
 import { startService } from "./start.js";
 
-let service, gmail;
-let mails = [];
-let password = "abcdefghijklmnop";
-let refuseRecipient = false;
+let service, google;
+let sent = [], failing = false, broken = false, answers = 0;
+
+const script = vm.createContext({
+  MailApp: {
+    getRemainingDailyQuota: () => 100,
+    sendEmail: (to, subject, text, options) => {
+      if (failing) throw new Error("Service invoked too many times for one day: email.");
+      sent.push({ to, subject, text, ...options });
+    },
+  },
+  ContentService: { MimeType: { JSON: "json" }, createTextOutput: (text) => ({ text, setMimeType() { return this; } }) },
+});
+vm.runInContext(readFileSync(new URL("../gmail-script.js", import.meta.url), "utf8").replace("__SECRET__", "s3cret"), script);
+const run = (contents) => script.doPost({ postData: { contents } }).text;
 
 before(async () => {
-  gmail = createServer((socket) => {
-    let buffer = "", inData = false;
-    const mail = {};
-    socket.on("error", () => {});
-    socket.write("220 stand-in ready\r\n");
-    socket.on("data", (chunk) => {
-      buffer += chunk;
-      for (;;) {
-        const end = buffer.indexOf(inData ? "\r\n.\r\n" : "\r\n");
-        if (end < 0) return;
-        const line = buffer.slice(0, end);
-        buffer = buffer.slice(end + (inData ? 5 : 2));
-        if (inData) {
-          inData = false;
-          mails.push({ ...mail, data: line });
-          socket.write("250 OK\r\n");
-        } else if (line.startsWith("EHLO")) {
-          // In pieces, as a real network does.
-          socket.write("250-stand-in\r\n250-SI");
-          setTimeout(() => socket.write("ZE 35882577\r\n250 AUTH PLAIN\r\n"), 20);
-        } else if (line.startsWith("AUTH PLAIN ")) {
-          const [, user, given] = Buffer.from(line.slice(11), "base64").toString().split("\0");
-          socket.write(user === "alex@example.com" && given === password ? "235 OK\r\n" : "535-No\r\n535 BadCredentials\r\n");
-        } else if (line.startsWith("MAIL FROM:")) { mail.from = line.slice(10); socket.write("250 OK\r\n"); }
-        else if (line.startsWith("RCPT TO:")) { mail.to = line.slice(8); socket.write(refuseRecipient ? "550 No\r\n" : "250 OK\r\n"); }
-        else if (line === "DATA") { inData = true; socket.write("354 Go\r\n"); }
-        else if (line === "QUIT") socket.end("221 Bye\r\n");
-      }
+  const replies = new Map();
+  google = createServer((req, res) => {
+    if (req.method === "GET") return res.end(replies.get(req.url));
+    let body = "";
+    req.on("data", (c) => (body += c)).on("end", () => {
+      if (broken) return res.end("<html>Sorry, unable to open the file</html>");
+      // Google answers from another address, after a redirect.
+      const path = `/echo/${++answers}`;
+      replies.set(path, run(body));
+      res.writeHead(302, { location: path }).end();
     });
   });
-  await new Promise((r) => gmail.listen(0, "127.0.0.1", r));
+  await new Promise((r) => google.listen(0, "127.0.0.1", r));
   service = await startService({
-    APP_KEY: "k", MAIL_KEY: "abcd efgh ijkl mnop", MAIL_FROM: "alex@example.com", MAIL_URL: `smtp://127.0.0.1:${gmail.address().port}`,
+    APP_KEY: "k", MAIL_KEY: "https://script.google.com/macros/s/abc/exec#s3cret", MAIL_FROM: "alex@example.com", MAIL_NAME: "Alexander Doe",
+    MAIL_URL: `http://127.0.0.1:${google.address().port}/`,
   });
 }, { timeout: 60_000 });
 
-after(() => { service?.stop(); gmail?.close(); });
+after(() => { service?.stop(); google?.close(); });
+beforeEach(async () => {
+  sent = [];
+  failing = broken = false;
+  await fetch(`${service.base}/v1/requests`, { method: "DELETE", headers: { authorization: "Bearer k" } });
+});
 
 const ask = (changes = {}) => fetch(`${service.base}/v1/requests/${randomUUID()}`, {
   method: "PUT", headers: { authorization: "Bearer k", "content-type": "application/json" },
   body: JSON.stringify({
-    hangoutID: randomUUID(), hangoutTitle: "ধানমন্ডি dinner with everyone we know, finally", kind: "settlement", amountMinor: 40000, amountText: "৳400",
+    hangoutID: randomUUID(), hangoutTitle: "ধানমন্ডি dinner", kind: "settlement", amountMinor: 40000, amountText: "৳400",
     payerID: randomUUID(), payerName: "Rafi", payerEmail: "rafi@example.com", receiverID: randomUUID(), receiverName: "Zoë",
     receiverEmail: null, ownerName: "Alex", replyTo: "alex@example.com", instructions: null, claimed: false, ...changes,
   }),
 });
-const decodeWords = (text) => text.replace(/\r\n /g, "").replace(/=\?UTF-8\?B\?(.*?)\?=/g, (_, b) => Buffer.from(b, "base64").toString());
 
-test("a whole email arrives, with every letter intact", async () => {
+test("a whole email is sent once, as the owner", async () => {
   assert.equal((await ask()).status, 200, service.log());
-  const { from, to, data } = mails[0];
-  assert.equal(from, "<alex@example.com>");
-  assert.equal(to, "<rafi@example.com>");
-  const [head] = data.split("\r\n\r\n");
-  assert.match(head, /^From: "Alex" <alex@example.com>\r\n/);
-  assert.doesNotMatch(head, /Reply-To|Message-ID/, "same as the sender; Gmail makes the id");
-  assert.match(head, /\r\nDate: \w{3}, \d{2} \w{3} \d{4} [\d:]{8} \+0000\r\n/);
-  const subject = head.match(/\r\nSubject: ((?:.|\r\n )*)\r\n/)[1];
-  assert.equal(decodeWords(subject), "Your share of ধানমন্ডি dinner with everyone we know, finally");
-  assert.ok(data.split("\r\n").every((l) => l.length <= 78 && /^[\t -~]*$/.test(l)), "short, plain lines");
-  const parts = [...data.matchAll(/base64\r\n\r\n([\s\S]*?)\r\n--/g)].map((m) => Buffer.from(m[1], "base64").toString());
-  assert.equal(parts.length, 2);
-  assert.match(parts[0], /comes to ৳400, to Zoë[\s\S]*\/p\//);
-  assert.match(parts[1], /^<!doctype html>/);
+  assert.equal(sent.length, 1);
+  const [mail] = sent;
+  assert.equal(mail.to, "rafi@example.com");
+  assert.equal(mail.subject, "Your share of ধানমন্ডি dinner");
+  assert.equal(mail.name, "Alexander Doe", "the account's name, not the app's");
+  assert.equal(mail.replyTo, undefined, "same as the sender");
+  assert.match(mail.text, /You owe Zoë ৳400/);
+  assert.match(mail.htmlBody, /<table role="presentation"/);
+  await ask({ replyTo: "other@example.com" });
+  assert.equal(sent[1].replyTo, "other@example.com");
 });
 
-test("a name can't add headers", async () => {
-  mails = [];
-  await ask({ ownerName: "Alex\r\nBcc: x@example.com", receiverName: 'Sam" <x@example.com>' });
-  assert.doesNotMatch(mails[0].data.split("\r\n\r\n")[0], /^Bcc:/m);
-  assert.equal(mails[0].to, "<rafi@example.com>");
+test("nothing is kept when Google can't send it, or the script is gone", async () => {
+  failing = true;
+  assert.equal((await ask()).status, 502);
+  failing = false;
+  broken = true;
+  assert.equal((await ask()).status, 502);
+  assert.equal(sent.length, 0);
+  const list = await (await fetch(`${service.base}/v1/requests`, { headers: { authorization: "Bearer k" } })).json();
+  assert.equal(list.requests.length, 0);
 });
 
-test("a refused password or address is reported, and nothing is kept", async () => {
-  mails = [];
-  password = "changed";
-  assert.equal((await ask()).status, 502);
-  password = "abcdefghijklmnop";
-  refuseRecipient = true;
-  assert.equal((await ask()).status, 502);
-  refuseRecipient = false;
-  assert.equal(mails.length, 0);
-  assert.match(service.log(), /Gmail answered 535 to sign-in/);
-  assert.doesNotMatch(service.log(), /Email not sent.*(rafi|alex)@/);
+test("the script only works with its secret", () => {
+  const mail = { to: "x@example.com", subject: "s", text: "t", html: "h", name: "n" };
+  for (const body of [JSON.stringify(mail), JSON.stringify({ ...mail, secret: "wrong" }), "not json", "{}"]) {
+    assert.equal(JSON.parse(run(body)).ok, false);
+  }
+  assert.equal(sent.length, 0);
+  assert.deepEqual(JSON.parse(run(JSON.stringify({ secret: "s3cret", check: true }))), { ok: true, left: 100 });
+  assert.equal(sent.length, 0, "checking sends nothing");
 });

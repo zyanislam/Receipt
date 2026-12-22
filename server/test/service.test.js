@@ -65,7 +65,7 @@ test("the whole way: ask, paid, received, recorded", async () => {
   assert.equal(mails[0].to[0].email, request.payerEmail);
   assert.equal(mails[0].headers["api-key"], "xkeysib-test");
   assert.equal(mails[0].replyTo.email, "alex@example.com");
-  assert.match(mails[0].textContent, /comes to ৳400, to Sam/);
+  assert.match(mails[0].textContent, /You owe Sam ৳400/);
   assert.match(mails[0].textContent, /bKash 0123/);
 
   const payerLink = linkIn(mails[0]);
@@ -126,6 +126,26 @@ test("the link is shown in full, and older long links still work", async () => {
   assert.ok(link.endsWith(`/${hmac.slice(0, 32)}`));
   assert.equal((await fetch(link.replace(hmac.slice(0, 32), hmac))).status, 200);
   assert.equal((await fetch(link.slice(0, -1))).status, 404);
+});
+
+test("every kind of email has the same design", async () => {
+  const { id } = await ask();                                    // ask
+  await api("POST", `/${id}/remind`);                            // reminder by hand
+  await tap(linkIn(mails[0]), "paid");                           // check
+  await api("POST", `/${id}/remind`);                            // reminder to confirm
+  await tap(linkIn(mails[2]), "missing");                        // not yet
+  await daily();                                                 // automatic reminder
+  await api("POST", `/${id}/confirm`);                           // confirmed
+  await ask();                                                   // asked again after an undo
+  assert.equal(mails.length, 8);
+  for (const mail of mails) {
+    assert.match(mail.htmlContent, /<table role="presentation"/, mail.subject);
+    assert.match(mail.htmlContent, /font-size:26px[^>]*>৳400</, mail.subject);
+    assert.match(mail.htmlContent, /background:#111[^>]*>[^<]+<\/a>/, mail.subject);
+    assert.ok(mail.htmlContent.includes(`>${linkIn(mail)}</a>`), mail.subject);
+  }
+  assert.match(mails[1].subject, /^Reminder: /);
+  assert.match(mails[5].subject, /^Reminder: /);
 });
 
 test("double taps and retries send one email", async () => {

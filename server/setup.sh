@@ -1,6 +1,6 @@
 #!/bin/zsh
 # Puts the email service online, or updates it. Safe to run again: links already emailed keep working.
-# The app's key is made here and kept in this Mac's Keychain; the email key goes straight to Cloudflare.
+# Its keys are made here and kept in this Mac's Keychain; Cloudflare gets them as secrets.
 set -euo pipefail
 cd "$(dirname "$0")"
 export WRANGLER_SEND_METRICS=false
@@ -9,49 +9,57 @@ command -v node >/dev/null || { echo "Install Node.js first: https://nodejs.org"
 npm ci --silent
 npx wrangler whoami 2>/dev/null | grep -q "logged in" || npx wrangler login
 
-echo
-echo "Emails are sent from your own Gmail (or an address verified with Resend or Brevo)."
-read -r "from?Address: "
-echo
-echo "Now its key. For Gmail that's an app password, not your normal password:"
-echo "  1. Turn on 2-Step Verification: https://myaccount.google.com/security"
-echo "  2. Make an app password named Receipt: https://myaccount.google.com/apppasswords"
-echo "Paste it here. It won't show as you paste."
-read -rs "mail_key?Key: "; echo
-[[ "$from" == *@*.* ]] || { echo "That isn't an email address."; exit 1; }
-if [[ "$mail_key" != xkeysib-* && "$mail_key" != re_* ]]; then
-  mail_key="${mail_key//[[:space:]]/}"
-  [[ "$mail_key" =~ '^[a-zA-Z]{16}$' ]] || { echo "That isn't a Gmail app password (16 letters), or a Resend or Brevo key."; exit 1; }
-  is_gmail=1
-fi
-
-service="receipt-mail-app-key"
-if ! app_key="$(security find-generic-password -s "$service" -w 2>/dev/null)"; then
-  app_key="$(openssl rand -hex 32)"
-  security add-generic-password -s "$service" -a "$USER" -w "$app_key"
-fi
+# A random key kept in this Mac's Keychain, made the first time it's needed.
+keychain_key() {
+  local key
+  if ! key="$(security find-generic-password -s "$1" -w 2>/dev/null)"; then
+    key="$(openssl rand -hex 32)"
+    security add-generic-password -s "$1" -a "$USER" -w "$key"
+  fi
+  printf '%s' "$key"
+}
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 chmod 700 "$work"
-if [[ -n "${is_gmail:-}" ]]; then
-  # Signs in without sending anything, so a typo shows up now and not in the app.
-  printf 'user = "%s:%s"\n' "$from" "$mail_key" > "$work/gmail"
-  code=0
-  curl -s --max-time 30 -K "$work/gmail" --url "smtps://smtp.gmail.com:465" -X NOOP -o /dev/null || code=$?
-  if [[ $code == 67 ]]; then
-    echo "Gmail didn't accept that address and app password. Check both and run this again."
-    exit 1
-  elif [[ $code != 0 ]]; then
-    echo "Couldn't check with Gmail (curl error $code). Check your connection and run this again."
-    exit 1
-  fi
-  echo "Gmail accepted it."
+
+script_secret="$(keychain_key receipt-mail-script-key)"
+sed "s/__SECRET__/$script_secret/" gmail-script.js | pbcopy
+
+echo
+echo "Emails are sent by a small script in your own Google account. It's on your clipboard now."
+echo "  1. Open https://script.new and sign in with the Gmail account to send from."
+echo "  2. Delete what's there, paste, and save (Cmd-S). Name it Receipt."
+echo "  3. Deploy > New deployment > the gear > Web app."
+echo "     Execute as: Me.  Who has access: Anyone.  Then Deploy."
+echo "  4. Authorize access. Google warns that it hasn't checked the app, because it's your own:"
+echo "     Advanced > Go to Receipt. It asks only to send email as you."
+echo "  5. Copy the Web app URL. It ends in /exec."
+echo "(Or give a Resend or Brevo API key instead.)"
+echo
+read -r "from?Your Gmail address: "
+read -r "name?The name your normal emails show (Gmail > Settings > Accounts > Send mail as): "
+read -r "mail_key?Web app URL: "
+[[ "$from" == *@*.* ]] || { echo "That isn't an email address."; exit 1; }
+if [[ "$mail_key" != xkeysib-* && "$mail_key" != re_* ]]; then
+  mail_key="${mail_key//[[:space:]]/}"
+  [[ "$mail_key" == https://script.google.com/*/exec ]] || { echo "That isn't a Web app URL. It starts with https://script.google.com and ends in /exec."; exit 1; }
+  # Checks the script answers, without sending anything.
+  printf '{"secret":"%s","check":true}' "$script_secret" > "$work/check.json"
+  reply="$(curl -sL --max-time 40 -H 'Content-Type: application/json' --data @"$work/check.json" "$mail_key" || true)"
+  case "$reply" in
+    *'"ok":true'*) echo "The script answers, and may send email." ;;
+    *'wrong secret'*) echo "The script answers, but it's an older copy. Paste the new one, then Deploy > Manage deployments > edit > New version."; exit 1 ;;
+    *) echo "The script didn't answer. Check that access is set to Anyone and that you authorized it, then run this again."; exit 1 ;;
+  esac
+  mail_key="$mail_key#$script_secret"
 fi
 
-APP_KEY="$app_key" MAIL_KEY="$mail_key" MAIL_FROM="$from" node -e '
-  const { APP_KEY, MAIL_KEY, MAIL_FROM } = process.env;
-  require("fs").writeFileSync(process.argv[1], JSON.stringify({ APP_KEY, MAIL_KEY, MAIL_FROM }), { mode: 0o600 });' "$work/secrets.json"
+app_key="$(keychain_key receipt-mail-app-key)"
+
+APP_KEY="$app_key" MAIL_KEY="$mail_key" MAIL_FROM="$from" MAIL_NAME="$name" node -e '
+  const { APP_KEY, MAIL_KEY, MAIL_FROM, MAIL_NAME } = process.env;
+  require("fs").writeFileSync(process.argv[1], JSON.stringify({ APP_KEY, MAIL_KEY, MAIL_FROM, MAIL_NAME }), { mode: 0o600 });' "$work/secrets.json"
 
 WRANGLER_OUTPUT_FILE_PATH="$work/output.ndjson" npx wrangler deploy --secrets-file "$work/secrets.json"
 

@@ -9,5 +9,5 @@
   // Reminders and clean-up, once a day (UTC).
   "triggers": { "crons": ["0 10 * * *"] },
   "vars": { "REMIND_AFTER_DAYS": "3", "MAX_REMINDERS": "3" }
-  // Secrets, never in this file: APP_KEY, MAIL_KEY, MAIL_FROM
+  // Secrets, never in this file: APP_KEY, MAIL_KEY, MAIL_FROM, MAIL_NAME
 }

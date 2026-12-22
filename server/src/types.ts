@@ -2,10 +2,12 @@ export interface Env {
   BOOK: DurableObjectNamespace<import("./book.ts").Book>;
   /** Shared with the app. Also signs the links in emails. */
   APP_KEY: string;
-  /** A Gmail app password (16 letters), or a Resend ("re_…") or Brevo ("xkeysib-…") API key. */
+  /** The Gmail script's address and secret ("https://script.google.com/…/exec#secret"), or a Resend ("re_…") or Brevo ("xkeysib-…") API key. */
   MAIL_KEY: string;
   /** The sender address: that Gmail account, or one verified with the email provider. */
   MAIL_FROM: string;
+  /** The name on the sending account. Emails under another name than its usual one may look like a fake. */
+  MAIL_NAME?: string;
   REMIND_AFTER_DAYS: string;
   MAX_REMINDERS: string;
   /** Tests only: where to post emails instead of the real provider. */

@@ -1,6 +1,5 @@
 import type { Env, Role, Row } from "./types.ts";
 import { escape } from "./html.ts";
-import { sendWithGmail } from "./smtp.ts";
 
 export interface Mail {
   to: string;
@@ -18,70 +17,81 @@ export const recipient: Record<MailKind, Role> = {
 };
 
 /**
- * Written like a note between friends, because that's what it is and because spam filters distrust the
- * opposite: big buttons over hidden links, shouting subjects and heavy layouts. The link is always visible.
+ * Every email looks the same: a receipt with the amount and one button. The full link is always shown
+ * under the button, because mail that hides where a button goes looks like phishing.
  */
 export function compose(kind: MailKind, row: Row, link: string): Mail {
   const { payerName, receiverName, amountText, hangoutTitle, ownerName } = row;
-  const words: Record<MailKind, { subject: string; body: string; ask: string }> = {
+  const words: Record<MailKind, { subject: string; label: string; body: string; button: string }> = {
     ask: {
       subject: `Your share of ${hangoutTitle}`,
-      body: `Your share of ${hangoutTitle} comes to ${amountText}, to ${receiverName}.`,
-      ask: "When you've paid, mark it here:",
+      label: "Your share",
+      body: `Your share of ${hangoutTitle} is ready. You owe ${receiverName} ${amountText}.`,
+      button: "View and mark as paid",
     },
     remind: {
-      subject: `Your share of ${hangoutTitle}`,
-      body: `A reminder that ${amountText} to ${receiverName} for ${hangoutTitle} is still open.`,
-      ask: "If you've already paid, mark it here:",
+      subject: `Reminder: your share of ${hangoutTitle}`,
+      label: "Still open",
+      body: `A reminder that you owe ${receiverName} ${amountText} for ${hangoutTitle}. If you've already paid, just mark it.`,
+      button: "View and mark as paid",
     },
     check: {
       subject: `${payerName} paid you for ${hangoutTitle}`,
+      label: "Did it arrive?",
       body: `${payerName} says they've paid you ${amountText} for ${hangoutTitle}.`,
-      ask: "Did it arrive? Answer here:",
+      button: "Check and confirm",
     },
     remindCheck: {
-      subject: `${payerName} paid you for ${hangoutTitle}`,
-      body: `${payerName} says they've paid you ${amountText} for ${hangoutTitle}, and is waiting to hear if it arrived.`,
-      ask: "You can answer here:",
+      subject: `Reminder: ${payerName} paid you for ${hangoutTitle}`,
+      label: "Did it arrive?",
+      body: `${payerName} says they've paid you ${amountText} for ${hangoutTitle}, and is waiting for you to confirm.`,
+      button: "Check and confirm",
     },
     notYet: {
       subject: `${hangoutTitle}: payment not there yet`,
-      body: `${receiverName} hasn't got your ${amountText} for ${hangoutTitle} yet. Could you check it went through?`,
-      ask: "Once it has, mark it here:",
+      label: "Not there yet",
+      body: `${receiverName} hasn't got your ${amountText} for ${hangoutTitle} yet. Could you check it went through, then mark it again?`,
+      button: "View and mark as paid",
     },
     confirmed: {
       subject: `${receiverName} got your payment for ${hangoutTitle}`,
+      label: "Paid",
       body: `${receiverName} got your ${amountText} for ${hangoutTitle}. You're all square.`,
-      ask: "The details are here:",
+      button: "See the receipt",
     },
   };
   const role = recipient[kind];
   const name = role === "payer" ? payerName : receiverName;
-  const { subject, body, ask } = words[kind];
-  const how = role === "payer" && kind !== "confirmed" && row.instructions ? `How to pay: ${row.instructions}` : null;
+  const { subject, label, body, button } = words[kind];
+  const how = role === "payer" && kind !== "confirmed" ? row.instructions : null;
   const footer = `Sent for ${ownerName} with Receipt, an app for splitting costs with friends. You can stop these emails at the same link.`;
 
-  const paragraphs = [`Hi ${name},`, body, how].filter((p) => p !== null);
-  const text = [...paragraphs, `${ask}\n${link}`, footer].join("\n\n");
-  const html = `<!doctype html><html lang="en"><body>
-${paragraphs.map((p) => `<p>${escape(p).replace(/\n/g, "<br>")}</p>`).join("\n")}
-<p>${escape(ask)}<br><a href="${escape(link)}">${escape(link)}</a></p>
-<p><small>${escape(footer)}</small></p>
-</body></html>`;
+  const text = [`Hi ${name},`, body, how && `How to pay: ${how}`, `${button}:\n${link}`, footer].filter(Boolean).join("\n\n");
+  const p = "margin:0 0 20px;font-size:15px;line-height:1.5";
+  const html = `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${escape(subject)}</title></head>
+<body style="margin:0;padding:24px 12px;background:#f1f1ee;font-family:ui-monospace,Menlo,Consolas,monospace;color:#111">
+<table role="presentation" align="center" width="100%" style="max-width:440px;margin:0 auto;background:#fff;border-collapse:collapse"><tr><td style="padding:28px 24px">
+<p style="${p}">Hi ${escape(name)},</p>
+<p style="${p}">${escape(body)}</p>
+<div style="margin:0 0 20px;padding:14px 0;border-top:1px dashed #999;border-bottom:1px dashed #999">
+<div style="font-size:12px;color:#5e5e5e">${escape(label)}</div>
+<div style="font-size:26px;font-weight:700;line-height:1.4">${escape(amountText)}</div>
+</div>
+${how ? `<p style="${p}"><b>How to pay</b><br>${escape(how).replace(/\n/g, "<br>")}</p>` : ""}
+<p style="margin:0 0 12px"><a href="${escape(link)}" style="display:block;background:#111;color:#fff;text-align:center;text-decoration:none;padding:14px;font-size:15px;font-weight:700">${escape(button)}</a></p>
+<p style="margin:0 0 24px;font-size:12px;line-height:1.5;word-break:break-all"><a href="${escape(link)}" style="color:#5e5e5e">${escape(link)}</a></p>
+<p style="margin:0;font-size:12px;line-height:1.5;color:#5e5e5e">${escape(footer)}</p>
+</td></tr></table></body></html>`;
   return { to: role === "payer" ? row.payerEmail! : row.receiverEmail!, toName: name, subject, text, html };
 }
 
 /** Sends with whichever provider the key belongs to. Throws if it wasn't accepted. */
 export async function send(env: Env, mail: Mail, fromName: string, replyTo: string | null): Promise<void> {
-  // Gmail app passwords are 16 letters, shown in groups of four.
-  const password = env.MAIL_KEY.replace(/\s/g, "");
   const resend = env.MAIL_KEY.startsWith("re_");
-  // The owner's own name: it's their address, and a name that doesn't fit it looks like a fake.
-  const senderName = fromName.replace(/["<>\\]/g, "").trim() || "Receipt";
+  const senderName = (env.MAIL_NAME || fromName).replace(/["<>\\]/g, "").trim() || "Receipt";
   if (replyTo === env.MAIL_FROM.toLowerCase()) replyTo = null;
-  if (/^[a-z]{16}$/i.test(password)) {
-    return sendWithGmail(env.MAIL_FROM, password, mail, senderName, replyTo, env.MAIL_URL);
-  }
+  if (env.MAIL_KEY.startsWith("https://script.google.com/")) return sendWithScript(env, mail, senderName, replyTo);
   const [url, headers, body] = resend
     ? ["https://api.resend.com/emails", { authorization: `Bearer ${env.MAIL_KEY}` }, {
         from: `"${senderName}" <${env.MAIL_FROM}>`, to: [mail.to], subject: mail.subject, text: mail.text, html: mail.html,
@@ -101,4 +111,19 @@ export async function send(env: Env, mail: Mail, fromName: string, replyTo: stri
   await response.body?.cancel();
   // The status only: the provider's answer can repeat addresses.
   if (!response.ok) throw new Error(`Email provider answered ${response.status}`);
+}
+
+/** Asks gmail-script.js, in the owner's Google account, to send it. The script can send mail but not read any. */
+async function sendWithScript(env: Env, mail: Mail, name: string, replyTo: string | null): Promise<void> {
+  const [url, secret] = env.MAIL_KEY.split("#");
+  const { to, subject, text, html } = mail;
+  const response = await fetch(env.MAIL_URL ?? url!, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ secret, to, subject, text, html, name, replyTo }),
+    signal: AbortSignal.timeout(20_000),
+  });
+  // Google answers 200 with a web page when the script is missing or broken, so only a clear yes counts.
+  const answer = await response.json<{ ok?: boolean; error?: string }>().catch(() => null);
+  if (answer?.ok !== true) throw new Error(`Gmail script: ${answer?.error ?? `no answer (${response.status})`}`);
 }
