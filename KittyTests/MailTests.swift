@@ -255,6 +255,53 @@ struct MailTests {
         #expect(mail.requests.isEmpty)
     }
 
+    @Test func friendsAnswersAreNewsOnce() async throws {
+        var popUps: [String] = []
+        mail.onNews = { popUps += $0.map { $0.activity.text(in: $0.hangout) } }
+        let amount = dinner.formatter.string(Money(minor: 30_000))
+        try await mail.ask(transfer(from: ana), in: dinner)
+        #expect(mail.newCount == 0)
+
+        await service.set(state: "claimed")
+        await mail.refresh()
+        await mail.refresh()
+        #expect(popUps == ["Ana says they paid you \(amount)"])
+        #expect(mail.toConfirm.count == 1)
+        #expect(mail.updates.isEmpty, "it's listed once, as something to confirm")
+        #expect(mail.newCount == 1)
+
+        // Reading doesn't answer it. Confirming does, and your own answer isn't news.
+        mail.activity.markRead()
+        #expect(mail.newCount == 1)
+        try await mail.confirm(try #require(mail.toConfirm.first?.request))
+        #expect(mail.newCount == 0)
+        #expect(mail.updates.count == 1)
+        #expect(popUps.count == 1)
+    }
+
+    @Test func youHearWhenYourPaymentIsConfirmedOrMissing() async throws {
+        var popUps: [String] = []
+        mail.onNews = { popUps += $0.map { $0.activity.text(in: $0.hangout) } }
+        try hangouts.save(ExpenseDraft(id: UUID(), title: "Hotel", total: Money(minor: 300_000), payerID: ana.id,
+                                       participantIDs: Set(dinner.memberIDs)), in: dinner)
+        let mine = try transfer(from: me)
+        let amount = dinner.formatter.string(mine.amount)
+        try await mail.ask(mine, in: dinner)
+        #expect(popUps.isEmpty, "you said it yourself")
+        #expect(mail.toConfirm.isEmpty, "it's Ana's to confirm")
+
+        await service.set(state: "open")
+        await mail.refresh()
+        try await mail.ask(mine, in: dinner)
+        await service.set(state: "confirmed")
+        await mail.refresh()
+        #expect(popUps == ["Ana hasn't got your \(amount) yet", "Ana got your \(amount)"])
+        #expect(mail.newCount == 2)
+        mail.activity.markRead()
+        #expect(mail.newCount == 0)
+        #expect(ActivityLog(defaults: defaults).items.count == 2, "kept for next time")
+    }
+
     @Test func deletingOnlineKeepsConfirmedPayments() async throws {
         try await mail.ask(transfer(from: ana), in: dinner)
         await service.set(state: "confirmed")

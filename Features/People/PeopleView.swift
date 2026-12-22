@@ -124,6 +124,7 @@ struct PeopleView: View {
             .navigationTitle("People")
             .toolbar {
                 KittyMarkToolbarItem()
+                if services.mail.isConnected { ActivityToolbarItem(services: services) }
                 ToolbarItem(placement: .primaryAction) {
                     Menu("Add", systemImage: "plus") {
                         Button("Add a friend", systemImage: "person.badge.plus", action: addPerson)

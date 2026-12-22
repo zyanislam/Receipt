@@ -51,6 +51,11 @@ final class MailService {
 
     var isConnected: Bool { connection != nil }
 
+    /// What friends answered lately.
+    let activity: ActivityLog
+    /// Called with news you haven't seen, to show pop-ups.
+    @ObservationIgnored var onNews: ([(activity: Activity, hangout: Hangout)]) -> Void = { _ in }
+
     @ObservationIgnored private let context: ModelContext
     @ObservationIgnored private let hangouts: HangoutService
     @ObservationIgnored private let settings: AppSettings
@@ -68,6 +73,7 @@ final class MailService {
         self.store = store
         self.defaults = defaults
         self.transport = transport ?? Self.network
+        activity = ActivityLog(defaults: defaults)
         connection = store.load()
         if connection != nil, let data = defaults.data(forKey: Keys.requests) {
             requests = (try? JSONDecoder().decode([PaymentRequest].self, from: data)) ?? []
@@ -161,11 +167,34 @@ final class MailService {
         await refresh()
     }
 
+    // MARK: News
+
+    /// Payments to you that friends say they made, waiting for your answer.
+    var toConfirm: [(request: PaymentRequest, hangout: Hangout)] {
+        requests.filter { $0.state == .claimed }.compactMap { request in
+            guard let hangout = try? hangout(request.hangoutID), hangout.person(request.receiverID)?.isMe == true else { return nil }
+            return (request, hangout)
+        }
+    }
+
+    /// Recent news, without what `toConfirm` already shows or hangouts that were deleted.
+    var updates: [(activity: Activity, hangout: Hangout)] {
+        let waiting = Set(toConfirm.map(\.request.id))
+        return activity.items.compactMap { item in
+            guard !waiting.contains(item.requestID), let hangout = try? hangout(item.hangoutID) else { return nil }
+            return (item, hangout)
+        }
+    }
+
+    /// For the bell and the app icon: payments to confirm, and news you haven't looked at.
+    var newCount: Int { toConfirm.count + updates.filter { !$0.activity.isRead }.count }
+
     // MARK: Answering in the app
 
     /// The money arrived: records the payment now, and tells the service.
     func confirm(_ request: PaymentRequest) async throws {
         try record(request)
+        activity.markRead { $0.requestID == request.id }
         keep(requests.filter { $0.id != request.id })
         await refresh()
     }
@@ -204,6 +233,8 @@ final class MailService {
         guard connection == using else { return }
         guard let list = try? JSONDecoder().decode(List.self, from: data).requests else { throw MailError.server }
 
+        let before = Dictionary(uniqueKeysWithValues: requests.map { ($0.id, $0.state) })
+        var news: [(activity: Activity, hangout: Hangout)] = []
         var active: [PaymentRequest] = []
         // What to tell the service. Everything here is recorded first, so losing the connection loses nothing.
         var messages: [(PaymentRequest, [String])] = []
@@ -216,34 +247,46 @@ final class MailService {
                 // Recorded before, then undone here.
                 messages.append((request, ["close", "recorded"]))
             } else if request.state == .confirmed {
-                try record(request)
+                // Your own answers, from your own emails, aren't news.
+                if try record(request), let hangout, hangout.person(request.receiverID)?.isMe != true {
+                    news.append((Activity(.confirmed, request), hangout))
+                }
                 messages.append((request, ["recorded"]))
             } else if let hangout, stillApplies(request, in: hangout) {
                 active.append(request)
+                if request.state == .claimed, before[request.id] != .claimed, hangout.person(request.payerID)?.isMe != true {
+                    news.append((Activity(.saysPaid, request), hangout))
+                } else if request.state == .open, before[request.id] == .claimed, hangout.person(request.receiverID)?.isMe != true {
+                    news.append((Activity(.notYet, request), hangout))
+                }
             } else {
                 messages.append((request, ["close"]))
             }
         }
         keep(active)
+        activity.add(news.map(\.activity))
+        if !news.isEmpty { onNews(news) }
         for (request, actions) in messages {
             for action in actions { _ = try await call("POST", "/\(request.id.uuidString)/\(action)") }
         }
     }
 
-    /// Adds the confirmed payment, unless you already marked the same one paid yourself.
-    private func record(_ request: PaymentRequest) throws {
+    /// Adds the confirmed payment, unless you already marked the same one paid yourself. True if it was added.
+    @discardableResult
+    private func record(_ request: PaymentRequest) throws -> Bool {
         defer { handled.insert(request.id) }
         guard let hangout = try hangout(request.hangoutID),
               !(hangout.payments ?? []).contains(where: { $0.id == request.id }),
-              !markedPaidByHand(request, in: hangout) else { return }
+              !markedPaidByHand(request, in: hangout) else { return false }
         let members = Set(hangout.memberIDs)
-        guard members.contains(request.payerID), members.contains(request.receiverID) else { return }
+        guard members.contains(request.payerID), members.contains(request.receiverID) else { return false }
         let receiver = hangout.person(request.receiverID)
         try hangouts.record(PaymentDraft(
             id: request.id, from: request.payerID, to: request.receiverID, amount: request.amount,
             kind: Payment.Kind(rawValue: request.kind) ?? .settlement,
             note: receiver?.isMe == true ? String(localized: "Confirmed by you") : String(localized: "Confirmed by \(receiver?.name ?? "")")
         ), in: hangout)
+        return true
     }
 
     private func stillApplies(_ request: PaymentRequest, in hangout: Hangout) -> Bool {

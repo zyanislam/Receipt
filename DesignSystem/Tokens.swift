@@ -18,6 +18,8 @@ enum Theme {
         static let positive = accent
         /// Money you owe.
         static let negative = dynamic(light: 0xB5470F, dark: 0xFF9F5A)
+        /// The dot that says something is new.
+        static let alert = dynamic(light: 0xC62828, dark: 0xFF6B6B)
         /// Dashed rules between lines.
         static let separator = dynamic(light: 0xBDBDBD, dark: 0x3D3D3D, highLight: 0x767676, highDark: 0x8A8A8A)
         /// Dotted leaders between a label and its amount.

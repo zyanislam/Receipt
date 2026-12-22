@@ -47,22 +47,23 @@ struct SettleView: View {
                     .foregroundStyle(Theme.Color.negative)
                     .receiptRow()
             case .success(let result):
-                if !(result.transfers.isEmpty && payments.isEmpty) {
-                    progressHeader(SettleProgress(result: result, payments: payments), formatter: formatter)
-                }
                 let claims = services.mail.claims(in: hangout)
-                // A payment someone says they made is listed there, not twice.
-                let toPay = result.transfers.filter { transfer in !claims.contains { $0.matches(transfer, kind: .settlement) } }
-                let ious = result.ious.filter { transfer in !claims.contains { $0.matches(transfer, kind: .iou) } }
-                if !result.transfers.isEmpty {
-                    styleChoice
-                }
+                // First: it's what a notification opens this page for.
                 if !claims.isEmpty {
                     Section {
                         ForEach(claims) { ClaimRow(request: $0, hangout: hangout, formatter: formatter, error: $error) }
                     } header: {
                         Text("Says paid · \(claims.count)").receiptHeader()
                     }
+                }
+                if !(result.transfers.isEmpty && payments.isEmpty) {
+                    progressHeader(SettleProgress(result: result, payments: payments), formatter: formatter)
+                }
+                // A payment someone says they made is listed there, not twice.
+                let toPay = result.transfers.filter { transfer in !claims.contains { $0.matches(transfer, kind: .settlement) } }
+                let ious = result.ious.filter { transfer in !claims.contains { $0.matches(transfer, kind: .iou) } }
+                if !result.transfers.isEmpty {
+                    styleChoice
                 }
                 if result.transfers.isEmpty {
                     VStack(spacing: Theme.Space.l) {
@@ -146,7 +147,10 @@ struct SettleView: View {
         .animation(.snappy, value: services.mail.requests)
         .refreshable { await services.mail.refresh() }
         // Also closes requests for anything just marked paid.
-        .task(id: payments.count) { await services.mail.refresh() }
+        .task(id: payments.count) {
+            services.mail.activity.markRead { $0.hangoutID == hangout.id }
+            await services.mail.refresh()
+        }
         .alert("Email for \(needsEmail?.person.displayName ?? "")",
                isPresented: Binding(get: { needsEmail != nil }, set: { if !$0 { needsEmail = nil } }),
                presenting: needsEmail) { target in
@@ -269,7 +273,7 @@ struct SettleView: View {
         if sending.contains(target.id) { return String(localized: "Sending…") }
         if hangout.person(target.transfer.from.rawValue)?.isMe == true { return String(localized: "Say I paid") }
         return services.mail.request(for: target.transfer, kind: target.kind, in: hangout) == nil
-            ? String(localized: "Email") : String(localized: "Email again")
+            ? String(localized: "Email") : String(localized: "Remind")
     }
 
     private func email(_ target: PaymentTarget) {

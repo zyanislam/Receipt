@@ -5,6 +5,7 @@ import SwiftUI
 struct KittyApp: App {
     private let modelContainer: ModelContainer
     @State private var services: AppServices
+    private let notifier: Notifier
     @State private var showsSplash = !ProcessInfo.processInfo.arguments.contains("-ui-testing")
 
     @Environment(\.scenePhase) private var scenePhase
@@ -16,9 +17,14 @@ struct KittyApp: App {
                 inMemory: isTesting
             )
             modelContainer = container
-            _services = State(initialValue: AppServices(
+            let services = AppServices(
                 context: container.mainContext, mailStore: isTesting ? .inMemory() : .keychain
-            ))
+            )
+            _services = State(initialValue: services)
+            // Set before launch finishes, so tapping a notification can open the app.
+            let notifier = Notifier(router: services.router)
+            services.mail.onNews = { notifier.post($0) }
+            self.notifier = notifier
         } catch {
             fatalError("Could not open the Kitty store: \(error)")
         }
@@ -35,11 +41,44 @@ struct KittyApp: App {
             }
             .environment(services)
             .preferredColorScheme(services.settings.appearance.colorScheme)
-            // Pick up friends' answers whenever the app opens.
-            .task(id: scenePhase) {
-                if scenePhase == .active { await services.mail.refresh() }
+            .onChange(of: services.mail.newCount, initial: true) { _, count in
+                if services.mail.isConnected { notifier.showCount(count) }
             }
+            .task(id: services.mail.isConnected) {
+                if services.mail.isConnected { await notifier.askPermission() }
+            }
+            .task(id: scenePhase) { await followNews() }
         }
         .modelContainer(modelContainer)
+        .backgroundTask(.appRefresh(Notifier.refreshTask)) {
+            await services.mail.refresh()
+            await updateInBackground()
+        }
+    }
+
+    /// While the app is open, checks for answers often enough to feel live. When it closes, asks iOS for a turn later.
+    private func followNews() async {
+        switch scenePhase {
+        case .active:
+            await services.mail.refresh()
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(15))
+                if !Task.isCancelled && !services.mail.requests.isEmpty { await services.mail.refresh() }
+            }
+        case .background:
+            scheduleIfWaiting()
+        default:
+            break
+        }
+    }
+
+    private func updateInBackground() {
+        notifier.showCount(services.mail.newCount)
+        scheduleIfWaiting()
+    }
+
+    /// Only while someone still has something to answer.
+    private func scheduleIfWaiting() {
+        if services.mail.isConnected && !services.mail.requests.isEmpty { notifier.scheduleRefresh() }
     }
 }

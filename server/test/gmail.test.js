@@ -65,15 +65,15 @@ test("a whole email arrives, with every letter intact", async () => {
   assert.equal(from, "<alex@example.com>");
   assert.equal(to, "<rafi@example.com>");
   const [head] = data.split("\r\n\r\n");
-  assert.match(head, /^From: "Alex via Receipt" <alex@example.com>\r\n/);
-  assert.match(head, /\r\nReply-To: <alex@example.com>\r\n/);
+  assert.match(head, /^From: "Alex" <alex@example.com>\r\n/);
+  assert.doesNotMatch(head, /Reply-To|Message-ID/, "same as the sender; Gmail makes the id");
   assert.match(head, /\r\nDate: \w{3}, \d{2} \w{3} \d{4} [\d:]{8} \+0000\r\n/);
   const subject = head.match(/\r\nSubject: ((?:.|\r\n )*)\r\n/)[1];
-  assert.equal(decodeWords(subject), "৳400 to Zoë for ধানমন্ডি dinner with everyone we know, finally");
+  assert.equal(decodeWords(subject), "Your share of ধানমন্ডি dinner with everyone we know, finally");
   assert.ok(data.split("\r\n").every((l) => l.length <= 78 && /^[\t -~]*$/.test(l)), "short, plain lines");
   const parts = [...data.matchAll(/base64\r\n\r\n([\s\S]*?)\r\n--/g)].map((m) => Buffer.from(m[1], "base64").toString());
   assert.equal(parts.length, 2);
-  assert.match(parts[0], /You owe Zoë ৳400[\s\S]*\/p\//);
+  assert.match(parts[0], /comes to ৳400, to Zoë[\s\S]*\/p\//);
   assert.match(parts[1], /^<!doctype html>/);
 });
 

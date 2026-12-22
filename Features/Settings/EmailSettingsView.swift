@@ -23,9 +23,10 @@ struct EmailSettingsView: View {
                         Text(problem.localizedDescription)
                             .foregroundStyle(Theme.Color.negative)
                     }
+                    NotificationsRow()
                     Button("Check now", systemImage: "arrow.clockwise") { run { await mail.refresh() } }
                 } footer: {
-                    Text("Email someone from Settle up. They tap a button to say they've paid, and whoever gets the money confirms. Answers show here when you open the app.")
+                    Text("Email someone from Settle up. They tap a button to say they've paid, and whoever gets the money confirms. Answers pop up while the app is open. While it's closed, iOS decides when it may check, so they can come later.")
                 }
 
                 Section {
@@ -41,7 +42,7 @@ struct EmailSettingsView: View {
                 } header: {
                     Text("Your email")
                 } footer: {
-                    Text("Optional. You get an email when someone says they've paid you, and friends' replies come to you, so they'll see this address.")
+                    Text("For the quickest news: you get an email as soon as someone says they've paid you, and friends' replies come to you, so they'll see this address.")
                 }
 
                 Section {

@@ -110,7 +110,10 @@ struct SettingsView: View {
             }
             .receiptForm()
             .navigationTitle("Settings")
-            .toolbar { KittyMarkToolbarItem() }
+            .toolbar {
+                KittyMarkToolbarItem()
+                if services.mail.isConnected { ActivityToolbarItem(services: services) }
+            }
             .alert("Your name", isPresented: $renamingMe) {
                 TextField("Name", text: $name)
                 Button("Cancel", role: .cancel) {}

@@ -22,7 +22,10 @@ struct HangoutsView: View {
     var body: some View {
         NavigationStack(path: $path) {
             content
-                .toolbar { if !hangouts.isEmpty { KittyMarkToolbarItem() } }
+                .toolbar {
+                    if !hangouts.isEmpty { KittyMarkToolbarItem() }
+                    if services.mail.isConnected { ActivityToolbarItem(services: services) }
+                }
                 .safeAreaInset(edge: .bottom) {
                     if !hangouts.isEmpty {
                         ReceiptActionBar {
@@ -64,6 +67,7 @@ struct HangoutsView: View {
             let settled = unpaidOnly ? [] : rows.filter { $0.1.isSettled }
             let ledger = services.ledger.ledger()
             List {
+                if query.isEmpty { ConfirmSection(error: $error) }
                 if query.isEmpty && (!ledger.owedToMe.isZero || !ledger.iOwe.isZero) {
                     BalanceLines(owedToMe: ledger.owedToMe, iOwe: ledger.iOwe)
                         .receiptRow()
@@ -101,6 +105,8 @@ struct HangoutsView: View {
                 }
             }
             .receiptList()
+            .refreshable { await services.mail.refresh() }
+            .animation(.snappy, value: services.mail.requests)
             .animation(.snappy, value: unpaidOnly)
             .navigationTitle("Hangouts")
             .searchable(text: $query, prompt: "Hangouts or people")

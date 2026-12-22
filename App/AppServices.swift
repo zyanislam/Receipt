@@ -13,6 +13,7 @@ final class AppServices {
     let export: ExportService
     let importer: ImportService
     let mail: MailService
+    let router = Router()
 
     init(context: ModelContext, settings: AppSettings = AppSettings(),
          mailStore: MailConnectionStore = .keychain, mailDefaults: UserDefaults = .standard) {

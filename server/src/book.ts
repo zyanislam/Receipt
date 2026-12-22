@@ -1,5 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
-import { signature } from "./links.ts";
+import { LINK_LENGTH, signature } from "./links.ts";
 import { compose, recipient, send, type MailKind } from "./mail.ts";
 import type { Env, NewRequest, Role, Row, State } from "./types.ts";
 
@@ -163,7 +163,7 @@ export class Book extends DurableObject<Env> {
     const to = this.address(row, role);
     if (!to || this.isStopped(to) || row.mails >= MAX_MAILS) return false;
     const origin = this.ctx.storage.kv.get<string>("origin");
-    const link = `${origin}/p/${id}/${role}/${await signature(this.env.APP_KEY, id, role)}`;
+    const link = `${origin}/p/${id}/${role}/${(await signature(this.env.APP_KEY, id, role)).slice(0, LINK_LENGTH)}`;
     try {
       await send(this.env, compose(kind, row, link), row.ownerName, row.replyTo);
     } catch (error) {

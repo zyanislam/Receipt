@@ -6,6 +6,8 @@ struct ClaimRow: View {
     let request: PaymentRequest
     let hangout: Hangout
     let formatter: MoneyFormatter
+    /// Outside the hangout's own page, says which one it is.
+    var showsHangout = false
     @Binding var error: Error?
 
     @Environment(AppServices.self) private var services
@@ -24,7 +26,7 @@ struct ClaimRow: View {
         VStack(alignment: .leading, spacing: Theme.Space.xs) {
             TransferLabel(from: request.payerID, to: request.receiverID, amount: request.amount,
                           hangout: hangout, formatter: formatter)
-            ReceiptCaption(isMine ? String(localized: "Did it arrive?")
+            ReceiptCaption(showsHangout ? hangout.title : isMine ? String(localized: "Did it arrive?")
                                   : String(localized: "Waiting for \(receiver?.name ?? "") to confirm"))
             actions {
                 Button(isMine ? "I got it" : "They got it", systemImage: "checkmark") {
@@ -38,11 +40,11 @@ struct ClaimRow: View {
                         .accessibilityLabel("It hasn't arrived: \(spoken)")
                         .accessibilityHint("Emails them to check")
                 } else if receiver?.email != nil {
-                    Button("Email again", systemImage: "envelope") {
+                    Button("Remind", systemImage: "envelope") {
                         run { try await services.mail.remind(request, in: hangout) }
                     }
                     .buttonStyle(.receiptChip())
-                    .accessibilityLabel("Email \(receiver?.name ?? "") again")
+                    .accessibilityLabel("Remind \(receiver?.name ?? "") by email")
                 }
             }
             .disabled(working)

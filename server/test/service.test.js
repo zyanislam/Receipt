@@ -1,6 +1,6 @@
 // Runs the real service locally (wrangler dev) with a fake email provider.
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 import { after, before, beforeEach, test } from "node:test";
 import { startService } from "./start.js";
@@ -65,7 +65,7 @@ test("the whole way: ask, paid, received, recorded", async () => {
   assert.equal(mails[0].to[0].email, request.payerEmail);
   assert.equal(mails[0].headers["api-key"], "xkeysib-test");
   assert.equal(mails[0].replyTo.email, "alex@example.com");
-  assert.match(mails[0].textContent, /You owe Sam ৳400/);
+  assert.match(mails[0].textContent, /comes to ৳400, to Sam/);
   assert.match(mails[0].textContent, /bKash 0123/);
 
   const payerLink = linkIn(mails[0]);
@@ -94,7 +94,7 @@ test("the receiver can say it hasn't arrived, and the payer hears", async () => 
   await tap(linkIn(mails[1]), "missing");
   assert.equal(await stateOf(id), "open");
   assert.equal(mails[2].to[0].email, request.payerEmail);
-  assert.match(mails[2].subject, /hasn't got/);
+  assert.match(mails[2].subject, /not there yet/);
 });
 
 test("the payer can't confirm for the receiver", async () => {
@@ -116,6 +116,16 @@ test("wrong links and wrong keys are refused", async () => {
     assert.equal((await api(method, path, method === "PUT" ? sample() : undefined, "wrong")).status, 401);
   }
   assert.equal((await fetch(`${base}/v1/requests`)).status, 401);
+});
+
+test("the link is shown in full, and older long links still work", async () => {
+  const { id } = await ask();
+  const link = linkIn(mails[0]);
+  assert.ok(mails[0].htmlContent.includes(`>${link}</a>`));
+  const hmac = createHmac("sha256", KEY).update(`link:${id}:payer`).digest("hex");
+  assert.ok(link.endsWith(`/${hmac.slice(0, 32)}`));
+  assert.equal((await fetch(link.replace(hmac.slice(0, 32), hmac))).status, 200);
+  assert.equal((await fetch(link.slice(0, -1))).status, 404);
 });
 
 test("double taps and retries send one email", async () => {

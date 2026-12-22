@@ -17,57 +17,57 @@ export const recipient: Record<MailKind, Role> = {
   ask: "payer", remind: "payer", notYet: "payer", confirmed: "payer", check: "receiver", remindCheck: "receiver",
 };
 
+/**
+ * Written like a note between friends, because that's what it is and because spam filters distrust the
+ * opposite: big buttons over hidden links, shouting subjects and heavy layouts. The link is always visible.
+ */
 export function compose(kind: MailKind, row: Row, link: string): Mail {
   const { payerName, receiverName, amountText, hangoutTitle, ownerName } = row;
-  const words: Record<MailKind, { subject: string; body: string; button: string }> = {
+  const words: Record<MailKind, { subject: string; body: string; ask: string }> = {
     ask: {
-      subject: `${amountText} to ${receiverName} for ${hangoutTitle}`,
-      body: `Your share of ${hangoutTitle} is ready. You owe ${receiverName} ${amountText}.`,
-      button: "View and mark as paid",
+      subject: `Your share of ${hangoutTitle}`,
+      body: `Your share of ${hangoutTitle} comes to ${amountText}, to ${receiverName}.`,
+      ask: "When you've paid, mark it here:",
     },
     remind: {
-      subject: `Reminder: ${amountText} to ${receiverName} for ${hangoutTitle}`,
-      body: `You still owe ${receiverName} ${amountText} for ${hangoutTitle}. Already paid? Mark it as paid.`,
-      button: "View and mark as paid",
+      subject: `Your share of ${hangoutTitle}`,
+      body: `A reminder that ${amountText} to ${receiverName} for ${hangoutTitle} is still open.`,
+      ask: "If you've already paid, mark it here:",
     },
     check: {
-      subject: `Did you get ${amountText} from ${payerName}?`,
-      body: `${payerName} says they paid you ${amountText} for ${hangoutTitle}.`,
-      button: "Check and confirm",
+      subject: `${payerName} paid you for ${hangoutTitle}`,
+      body: `${payerName} says they've paid you ${amountText} for ${hangoutTitle}.`,
+      ask: "Did it arrive? Answer here:",
     },
     remindCheck: {
-      subject: `Reminder: did you get ${amountText} from ${payerName}?`,
-      body: `${payerName} says they paid you ${amountText} for ${hangoutTitle}, and is waiting for you to confirm.`,
-      button: "Check and confirm",
+      subject: `${payerName} paid you for ${hangoutTitle}`,
+      body: `${payerName} says they've paid you ${amountText} for ${hangoutTitle}, and is waiting to hear if it arrived.`,
+      ask: "You can answer here:",
     },
     notYet: {
-      subject: `${receiverName} hasn't got your ${amountText} yet`,
-      body: `${receiverName} says your ${amountText} for ${hangoutTitle} hasn't arrived. Check it went through, then mark it as paid again.`,
-      button: "View and mark as paid",
+      subject: `${hangoutTitle}: payment not there yet`,
+      body: `${receiverName} hasn't got your ${amountText} for ${hangoutTitle} yet. Could you check it went through?`,
+      ask: "Once it has, mark it here:",
     },
     confirmed: {
-      subject: `${receiverName} got your ${amountText}`,
-      body: `Your ${amountText} to ${receiverName} for ${hangoutTitle} is confirmed. Nothing left to do.`,
-      button: "See the receipt",
+      subject: `${receiverName} got your payment for ${hangoutTitle}`,
+      body: `${receiverName} got your ${amountText} for ${hangoutTitle}. You're all square.`,
+      ask: "The details are here:",
     },
   };
   const role = recipient[kind];
   const name = role === "payer" ? payerName : receiverName;
-  const { subject, body, button } = words[kind];
-  const how = role === "payer" && kind !== "confirmed" && row.instructions ? row.instructions : null;
-  const footer = `Sent for ${ownerName} by Receipt, an app for splitting costs with friends. You can stop these emails from the link above.`;
+  const { subject, body, ask } = words[kind];
+  const how = role === "payer" && kind !== "confirmed" && row.instructions ? `How to pay: ${row.instructions}` : null;
+  const footer = `Sent for ${ownerName} with Receipt, an app for splitting costs with friends. You can stop these emails at the same link.`;
 
-  const text = [`Hi ${name},`, body, how && `How to pay: ${how}`, `${button}: ${link}`, footer].filter(Boolean).join("\n\n");
-  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head>
-<body style="margin:0;padding:24px 12px;background:#f1f1ee;font-family:ui-monospace,Menlo,Consolas,monospace;color:#111">
-<table role="presentation" align="center" width="100%" style="max-width:440px;background:#fff;border-collapse:collapse"><tr><td style="padding:28px 24px">
-<p style="margin:0 0 16px;font-size:15px;line-height:1.5">Hi ${escape(name)},</p>
-<p style="margin:0 0 20px;font-size:15px;line-height:1.5">${escape(body)}</p>
-<p style="margin:0 0 20px;padding:14px 0;border-top:1px dashed #999;border-bottom:1px dashed #999;font-size:26px;font-weight:700">${escape(amountText)}</p>
-${how ? `<p style="margin:0 0 20px;font-size:14px;line-height:1.5"><b>How to pay</b><br>${escape(how).replace(/\n/g, "<br>")}</p>` : ""}
-<p style="margin:0 0 24px"><a href="${escape(link)}" style="display:block;background:#111;color:#fff;text-align:center;text-decoration:none;padding:14px;font-size:15px;font-weight:700">${escape(button)}</a></p>
-<p style="margin:0;font-size:12px;line-height:1.5;color:#666">${escape(footer)}</p>
-</td></tr></table></body></html>`;
+  const paragraphs = [`Hi ${name},`, body, how].filter((p) => p !== null);
+  const text = [...paragraphs, `${ask}\n${link}`, footer].join("\n\n");
+  const html = `<!doctype html><html lang="en"><body>
+${paragraphs.map((p) => `<p>${escape(p).replace(/\n/g, "<br>")}</p>`).join("\n")}
+<p>${escape(ask)}<br><a href="${escape(link)}">${escape(link)}</a></p>
+<p><small>${escape(footer)}</small></p>
+</body></html>`;
   return { to: role === "payer" ? row.payerEmail! : row.receiverEmail!, toName: name, subject, text, html };
 }
 
@@ -76,7 +76,9 @@ export async function send(env: Env, mail: Mail, fromName: string, replyTo: stri
   // Gmail app passwords are 16 letters, shown in groups of four.
   const password = env.MAIL_KEY.replace(/\s/g, "");
   const resend = env.MAIL_KEY.startsWith("re_");
-  const senderName = `${fromName.replace(/["<>\\]/g, "")} via Receipt`;
+  // The owner's own name: it's their address, and a name that doesn't fit it looks like a fake.
+  const senderName = fromName.replace(/["<>\\]/g, "").trim() || "Receipt";
+  if (replyTo === env.MAIL_FROM.toLowerCase()) replyTo = null;
   if (/^[a-z]{16}$/i.test(password)) {
     return sendWithGmail(env.MAIL_FROM, password, mail, senderName, replyTo, env.MAIL_URL);
   }

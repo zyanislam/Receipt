@@ -9,6 +9,9 @@ export async function signature(key: string, id: string, role: Role): Promise<st
   return [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+/** What goes in the link: 128 bits is plenty, and shorter links look less like spam. */
+export const LINK_LENGTH = 32;
+
 /** Compares without giving away how much matched. */
 export async function same(a: string, b: string): Promise<boolean> {
   const [x, y] = await Promise.all([a, b].map((s) => crypto.subtle.digest("SHA-256", encoder.encode(s))));

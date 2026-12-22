@@ -76,7 +76,9 @@ Each milestone ends with something that works on a phone.
 - [x] `server/`: emails who owes, "I've paid" and "Yes, I got it" pages, reminders, stop emails
 - [x] Settle up: Email, Email all, Say I paid, and a "Says paid" section to confirm in the app
 - [x] A payment counts only once the receiver (or you) confirms it
-- [ ] Put the service online (`server/setup.sh`, sends through Gmail) and try it with a real email
+- [x] Put the service online (`server/setup.sh`, sends through Gmail) and try it with a real email
+- [x] 0.9.1: pop-ups, icon badge, a bell with Activity, and payments to confirm on the home screen
+- [x] 0.9.1: emails written as short notes with a visible link, so fewer land in spam
 
 ## Later
 - iCloud sync across your devices

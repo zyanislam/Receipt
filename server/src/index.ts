@@ -1,5 +1,5 @@
 import { message, requestPage } from "./html.ts";
-import { same, signature } from "./links.ts";
+import { LINK_LENGTH, same, signature } from "./links.ts";
 import type { Env, Role } from "./types.ts";
 import { Invalid, isUUID, parseRequest } from "./validate.ts";
 
@@ -68,7 +68,10 @@ async function link(request: Request, env: Env, url: URL): Promise<Response> {
   const [, , id, role, given] = url.pathname.split("/");
   const gone = () => message("This link doesn't work", "It may be old. Ask whoever sent it for a new one.", 404);
   if (!isUUID(id) || (role !== "payer" && role !== "receiver") || !given) return gone();
-  if (!env.APP_KEY || !(await same(given, await signature(env.APP_KEY, id, role as Role)))) return gone();
+  if (!env.APP_KEY) return gone();
+  const full = await signature(env.APP_KEY, id, role as Role);
+  // The first emails had the whole signature in their links.
+  if (!(await same(given, full.slice(0, LINK_LENGTH))) && !(await same(given, full))) return gone();
 
   if (request.method === "POST") {
     const action = (await request.formData()).get("action");

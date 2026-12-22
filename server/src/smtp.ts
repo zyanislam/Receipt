@@ -37,7 +37,7 @@ export function message(mail: Mail, from: string, senderName: string, replyTo: s
     ...(replyTo ? [`Reply-To: <${replyTo}>`] : []),
     `Subject: ${headerText(mail.subject)}`,
     `Date: ${new Date().toUTCString().replace("GMT", "+0000")}`,
-    `Message-ID: <${crypto.randomUUID()}@${from.split("@")[1]}>`,
+    // No Message-ID: Gmail adds its own, and one it didn't make looks forged.
     "MIME-Version: 1.0",
     `Content-Type: multipart/alternative;\r\n boundary="${boundary}"`,
     "",
@@ -99,7 +99,7 @@ export async function sendWithGmail(
     }
 
     await expect(220, "connect");
-    await say("EHLO receipt.app", 250, "hello");
+    await say("EHLO localhost", 250, "hello");
     await say(`AUTH PLAIN ${base64(`\0${user}\0${password}`)}`, 235, "sign-in");
     await say(`MAIL FROM:<${user}>`, 250, "sender");
     await say(`RCPT TO:<${mail.to}>`, 250, "recipient");
