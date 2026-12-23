@@ -145,11 +145,12 @@ struct SpendingView: View {
                         .buttonStyle(.receiptChip())
                         .receiptRow(rule: false, vertical: Theme.Space.xs)
                 }
-            } header: {
-                Text("Who with").receiptHeader()
-            } footer: {
+                // A row, not the section's footer: iOS 27 gives those a background and a line of their own.
                 Text("Your share of the hangouts each friend was at. They overlap, so they don't add up to the total.")
                     .receiptFooter()
+                    .receiptRow(rule: false, vertical: Theme.Space.s)
+            } header: {
+                Text("Who with").receiptHeader()
             }
         }
     }
