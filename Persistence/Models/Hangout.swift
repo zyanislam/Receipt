@@ -1,7 +1,7 @@
 import Foundation
 import SwiftData
 
-extension KittySchemaV3 {
+extension KittySchemaV4 {
     /// One outing. Stores facts only: shares, balances and transfers are computed by SplitKit.
     @Model
     final class Hangout {
@@ -32,6 +32,9 @@ extension KittySchemaV3 {
         @Relationship(deleteRule: .cascade, inverse: \Payment.hangout)
         var payments: [Payment]? = []
 
+        @Relationship(deleteRule: .cascade, inverse: \ReceiptRecord.hangout)
+        var receipts: [ReceiptRecord]? = []
+
         init(title: String, date: Date = .now, currencyCode: String, roundingUnitMinor: Int64 = 1) {
             self.title = title
             self.date = date
@@ -59,7 +62,7 @@ extension KittySchemaV3 {
     }
 }
 
-extension KittySchemaV3.Hangout {
+extension KittySchemaV4.Hangout {
     var orderedPeople: [Person] { orderedMemberships.compactMap(\.person) }
     var memberIDs: [UUID] { orderedPeople.map(\.id) }
 

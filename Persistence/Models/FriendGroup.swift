@@ -1,7 +1,7 @@
 import Foundation
 import SwiftData
 
-extension KittySchemaV3 {
+extension KittySchemaV4 {
     /// A saved set of people ("Uni gang") for adding them to a hangout in one tap.
     @Model
     final class FriendGroup {
@@ -31,7 +31,7 @@ extension KittySchemaV3 {
     }
 }
 
-extension KittySchemaV3.FriendGroup {
+extension KittySchemaV4.FriendGroup {
     /// Members in order, leaving out archived people.
     var people: [Person] {
         (memberships ?? [])

@@ -10,6 +10,7 @@ struct HangoutDetailView: View {
     @State private var showingAddPeople = false
     @State private var showingSettings = false
     @State private var showingImage = false
+    @State private var scanning = false
     @State private var error: Error?
 
     enum ExpenseSheet: Identifiable {
@@ -71,6 +72,19 @@ struct HangoutDetailView: View {
                         .foregroundStyle(Theme.Color.textSecondary)
                         .receiptRow(rule: false)
                 }
+                ChipRow {
+                    Button("Scan receipts", systemImage: "camera") { scanning = true }
+                        .buttonStyle(.receiptChip())
+                    if let count = hangout.receipts?.count, count > 0 {
+                        NavigationLink {
+                            ReceiptsView(hangout: hangout)
+                        } label: {
+                            Label("Receipts (\(count))", systemImage: "doc.text.image")
+                        }
+                        .buttonStyle(.receiptChip())
+                    }
+                }
+                .receiptRow(rule: false)
                 VStack(spacing: Theme.Space.s + 2) {
                     DoubleRule()
                     AdaptiveRow {
@@ -149,6 +163,9 @@ struct HangoutDetailView: View {
             case .edit(let expense):
                 ExpenseEditorView(model: ExpenseEditorModel(hangout: hangout, expense: expense, service: services.hangouts))
             }
+        }
+        .sheet(isPresented: $scanning) {
+            ScanView(model: ScanModel(hangout: hangout, service: services.receipts))
         }
         .sheet(isPresented: $showingAddPeople) {
             AddPeopleView(hangout: hangout)

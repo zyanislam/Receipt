@@ -31,10 +31,42 @@ enum PhotoData {
         let size = CGSize(width: CGFloat(image.width) * scale, height: CGFloat(image.height) * scale)
         context.draw(image, in: CGRect(x: (CGFloat(side) - size.width) / 2, y: (CGFloat(side) - size.height) / 2,
                                        width: size.width, height: size.height))
+        return context.makeImage().flatMap { jpeg($0, quality: 0.8) }
+    }
+
+    /// A receipt small enough to keep hundreds of, and still readable.
+    static func receipt(from image: CGImage) -> Data? {
+        let scale = min(1, 1600 / CGFloat(max(image.width, image.height)))
+        let width = max(1, Int(CGFloat(image.width) * scale)), height = max(1, Int(CGFloat(image.height) * scale))
+        guard let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                                      space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                      bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
+        context.interpolationQuality = .high
+        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        return context.makeImage().flatMap { jpeg($0, quality: 0.6) }
+    }
+
+    /// Pages of a long receipt as one picture, top to bottom.
+    static func stacked(_ pages: [Data]) -> Data? {
+        guard pages.count > 1 else { return pages.first }
+        let images = pages.compactMap(ReceiptReader.image)
+        guard let width = images.map(\.width).max() else { return nil }
+        let heights = images.map { $0.height * width / $0.width }
+        guard let context = CGContext(data: nil, width: width, height: heights.reduce(0, +), bitsPerComponent: 8, bytesPerRow: 0,
+                                      space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                      bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
+        var top = heights.reduce(0, +)
+        for (image, height) in zip(images, heights) {
+            top -= height
+            context.draw(image, in: CGRect(x: 0, y: top, width: width, height: height))
+        }
+        return context.makeImage().flatMap { jpeg($0, quality: 0.6) }
+    }
+
+    private static func jpeg(_ image: CGImage, quality: Double) -> Data? {
         let result = NSMutableData()
-        guard let square = context.makeImage(),
-              let destination = CGImageDestinationCreateWithData(result, UTType.jpeg.identifier as CFString, 1, nil) else { return nil }
-        CGImageDestinationAddImage(destination, square, [kCGImageDestinationLossyCompressionQuality: 0.8] as CFDictionary)
+        guard let destination = CGImageDestinationCreateWithData(result, UTType.jpeg.identifier as CFString, 1, nil) else { return nil }
+        CGImageDestinationAddImage(destination, image, [kCGImageDestinationLossyCompressionQuality: quality] as CFDictionary)
         return CGImageDestinationFinalize(destination) ? result as Data : nil
     }
 }

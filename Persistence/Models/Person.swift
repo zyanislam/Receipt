@@ -1,7 +1,7 @@
 import Foundation
 import SwiftData
 
-extension KittySchemaV3 {
+extension KittySchemaV4 {
     @Model
     final class Person {
         var id: UUID = UUID()
@@ -33,7 +33,7 @@ extension KittySchemaV3 {
     }
 }
 
-extension KittySchemaV3.Person {
+extension KittySchemaV4.Person {
     /// "You" for the owner, otherwise their name.
     var displayName: String { isMe ? String(localized: "You") : name }
 }

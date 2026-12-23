@@ -14,6 +14,7 @@ final class AppServices {
     let importer: ImportService
     let mail: MailService
     let sample: SampleData
+    let receipts: ReceiptService
     let router = Router()
 
     init(context: ModelContext, settings: AppSettings = AppSettings(),
@@ -25,6 +26,7 @@ final class AppServices {
         importer = ImportService(context: context, people: people)
         ledger = LedgerService(context: context, hangouts: hangouts)
         mail = MailService(context: context, hangouts: hangouts, settings: settings, store: mailStore, defaults: mailDefaults)
+        receipts = ReceiptService(context: context, hangouts: hangouts)
         sample = SampleData(context: context, people: people, hangouts: hangouts, mail: mail)
         _ = try? people.ensureMe()
     }

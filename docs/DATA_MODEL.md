@@ -94,5 +94,17 @@ Flat so it's easy to query and migrate. Mapped to `SplitKit.Rule`.
 ## Settings (UserDefaults, `AppSettings`)
 `settings.currencyCode`, `settings.rounding` (`exact`/`one`/`five`/`ten`, turned into a unit per currency), `settings.settleUpStyle` (`simplified`/`direct`), `settings.paymentInstructions` (added to shared summaries). The hangouts list's filter is `hangouts.unpaidOnly`.
 
+## ReceiptRecord
+| Field | Type | Notes |
+|---|---|---|
+| id | UUID | |
+| merchant / text | String | What could be read |
+| totalMinor | Int64 | What it said was paid |
+| scannedAt | Date | |
+| expenseID | UUID? | The expense made from it, if it still exists |
+| photo | Data? | JPEG, at most 1600 px, no location. Stored outside the database file |
+
+A keepsake, never used in a calculation. Since schema version 4.
+
 ## Export
-JSON (`ExportArchive`, version 3: adds photos): people, groups, hangouts with members, rules, expenses and payments. Amounts in minor units, dates ISO 8601 rounded to the millisecond. Ordered by content (not creation time), so a restored backup exports byte-for-byte the same. `ImportService` reads versions 1 to 3, checks every reference, then merges or replaces. CSV: one row per person per hangout.
+JSON (`ExportArchive`, version 4: adds receipts): people, groups, hangouts with members, rules, expenses and payments. Amounts in minor units, dates ISO 8601 rounded to the millisecond. Ordered by content (not creation time), so a restored backup exports byte-for-byte the same. `ImportService` reads versions 1 to 4, checks every reference, then merges or replaces. CSV: one row per person per hangout.

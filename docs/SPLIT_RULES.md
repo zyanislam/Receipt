@@ -200,3 +200,18 @@ For random valid inputs:
 - `Σ net == 0` after payments.
 - Without rounding, any two pool members with equal weight differ by at most 1 minor unit.
 - Same input → same output (no dictionary-order or set-order dependence).
+
+## 11. Receipts
+
+Turns the lines of a scanned receipt into `extra` rules (`ReceiptSplit`). Each line has a printed price and who had it.
+
+1. Ignore lines of 0. `I = Σ printed prices`, `T` = what was actually paid.
+2. **Tax, tip and discounts follow what you had.** Scale every line so they add up to `T`: `line · T / I`, floored to the minor unit, with the units left over going one each to the largest fractions (ties: earlier line).
+3. A line someone had is divided equally among the people who had it, to the minor unit (leftovers: member order). Each part becomes an `extra` for that person.
+4. Lines nobody claimed make no rule. They stay in the remainder, which §3 splits equally among everyone.
+
+If every line is claimed the extras add up to exactly `T`, so nobody pays for something they didn't have.
+
+### E14 — A receipt
+Paid 1200 for lines of 1000 (Steak 600 Ana, Pizza 300 Me and Rafi, Water 100 everyone), 4 people.
+Scaled: 720, 360, 120. → **Ana 720 + 30 = 750, Me 180 + 30 = 210, Rafi 210, Sam 30.** Σ = 1200 ✓

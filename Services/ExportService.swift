@@ -56,6 +56,16 @@ struct ExportArchive: Codable, Equatable {
         var paidAt: Date
     }
 
+    struct ScannedReceiptRecord: Codable, Equatable {
+        var id: UUID
+        var merchant: String
+        var text: String
+        var totalMinor: Int64
+        var scannedAt: Date
+        var expenseID: UUID?
+        var photo: Data?
+    }
+
     struct HangoutRecord: Codable, Equatable {
         var id: UUID
         var title: String
@@ -69,10 +79,12 @@ struct ExportArchive: Codable, Equatable {
         var rules: [RuleRecordExport]
         var expenses: [ExpenseRecord]
         var payments: [PaymentRecord]
+        /// Since version 4.
+        var receipts: [ScannedReceiptRecord]?
     }
 
-    /// 2 added people's emails, 3 their photos. ImportService reads every version up to this one.
-    static let currentVersion = 3
+    /// 2 added people's emails, 3 their photos, 4 scanned receipts. ImportService reads every version up to this one.
+    static let currentVersion = 4
 
     var version = currentVersion
     var exportedAt: Date
@@ -127,6 +139,10 @@ final class ExportService {
                     payments: (hangout.payments ?? []).sorted { $0.paidAt < $1.paidAt }.map { payment in
                         .init(id: payment.id, fromID: payment.fromID, toID: payment.toID, amountMinor: payment.amountMinor,
                               kind: payment.kindRaw, method: payment.method, note: payment.note, paidAt: payment.paidAt)
+                    },
+                    receipts: (hangout.receipts ?? []).sorted { ($0.scannedAt, $0.id.uuidString) < ($1.scannedAt, $1.id.uuidString) }.map {
+                        .init(id: $0.id, merchant: $0.merchant, text: $0.text, totalMinor: $0.totalMinor,
+                              scannedAt: $0.scannedAt, expenseID: $0.expenseID, photo: $0.photo)
                     }
                 )
             }

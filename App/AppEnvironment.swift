@@ -6,7 +6,7 @@ enum AppEnvironment {
     /// `url` to open a particular file.
     /// iCloud sync is off for now (docs/ARCHITECTURE.md §10).
     static func makeModelContainer(inMemory: Bool = false, url: URL? = nil) throws -> ModelContainer {
-        let schema = Schema(versionedSchema: KittySchemaV3.self)
+        let schema = Schema(versionedSchema: KittySchemaV4.self)
         let configuration = if let url {
             ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
         } else {

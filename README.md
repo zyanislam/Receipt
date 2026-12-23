@@ -65,6 +65,10 @@ Receipt treats those exceptions as normal, shows its working for every number, a
 <td valign="top"><b>Nothing to set up</b><br>No account. Add your first hangout, or look around with a sample.</td>
 <td valign="top"><b>One page per night out</b><br>What was bought, who owes what, and anything waiting for you.</td>
 </tr>
+<tr>
+<td width="33%" align="center"><img src="docs/screenshots/scan.png" alt="Two scanned receipts, Green Garden and Corner Cafe, with their totals and a button to add both" width="250"></td>
+<td colspan="2" valign="middle"><b>Scan the receipts</b><br>Photograph one, or the whole evening's. The app reads what was bought, and you tap who had what; tax and tip follow what each person ordered.<br><br>It's all read on the iPhone, and nothing is added until you've checked it. If the items don't add up to what's printed, it says so.<br><br>Every photo and its text is kept with the hangout, so you can search for "pizza" a year from now.</td>
+</tr>
 </table>
 
 **Also in there:** profile photos · tax and tip calculator · saved groups · rounding to whole amounts · search · pop-ups and an activity list · JSON backup and restore · CSV export · a sample hangout to play with (Settings → Try it out).
@@ -161,7 +165,7 @@ flowchart TD
 
 ## Privacy
 
-No account, no ads, no tracking. Everything stays on your iPhone. If you connect the email service, only the payments you email about go online, to your own server, and they're deleted 30 days after they're settled, or after 90 days without an answer.
+No account, no ads, no tracking. Everything stays on your iPhone, receipt photos included. If you connect the email service, only the payments you email about go online, to your own server, and they're deleted 30 days after they're settled, or after 90 days without an answer.
 
 ## Contributing
 

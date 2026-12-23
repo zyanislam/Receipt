@@ -120,6 +120,10 @@ enum Theme {
         static let badge: CGFloat = 32
         /// The narrowest a column of the People grid gets.
         static let profileColumn: CGFloat = 96
+        /// A receipt's small picture is as wide as `tile`; on its own page the photo is at most this tall.
+        static let thumbnail: CGFloat = 60
+        static let receiptPhoto: CGFloat = 360
+        static let priceField: CGFloat = 110
         /// A hangout's picture.
         static let tile: CGFloat = 46
         static let selectionMark: CGFloat = 30

@@ -148,6 +148,15 @@ final class ImportService {
                 payment.hangout = hangout
                 context.insert(payment)
             }
+            for item in record.receipts ?? [] {
+                let receipt = ReceiptRecord(merchant: item.merchant, text: item.text, totalMinor: item.totalMinor)
+                receipt.id = item.id
+                receipt.scannedAt = item.scannedAt
+                receipt.expenseID = item.expenseID
+                receipt.photo = item.photo.flatMap(ReceiptReader.image).flatMap(PhotoData.receipt)
+                receipt.hangout = hangout
+                context.insert(receipt)
+            }
             summary.hangoutsAdded += 1
         }
 

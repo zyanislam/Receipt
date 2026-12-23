@@ -85,21 +85,22 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    if let json = try? services.export.json() {
-                        ShareLink(
-                            item: ExportFile(name: "Receipt backup.json", data: json, type: .json),
-                            preview: SharePreview("Receipt backup")
-                        ) {
-                            Label("Export everything (JSON)", systemImage: "square.and.arrow.up")
-                        }
+                    NavigationLink {
+                        ReceiptsView(hangout: nil)
+                    } label: {
+                        Label("Scanned receipts", systemImage: "doc.text.image")
                     }
-                    if let csv = try? services.export.csv() {
-                        ShareLink(
-                            item: ExportFile(name: "Receipt balances.csv", data: Data(csv.utf8), type: .commaSeparatedText),
-                            preview: SharePreview("Receipt balances")
-                        ) {
-                            Label("Export balances (CSV)", systemImage: "tablecells")
-                        }
+                    ShareLink(
+                        item: ExportFile(name: "Receipt backup.json", type: .json) { try services.export.json() },
+                        preview: SharePreview("Receipt backup")
+                    ) {
+                        Label("Export everything (JSON)", systemImage: "square.and.arrow.up")
+                    }
+                    ShareLink(
+                        item: ExportFile(name: "Receipt balances.csv", type: .commaSeparatedText) { Data(try services.export.csv().utf8) },
+                        preview: SharePreview("Receipt balances")
+                    ) {
+                        Label("Export balances (CSV)", systemImage: "tablecells")
                     }
                     Button("Import a backup (JSON)", systemImage: "square.and.arrow.down") { importing = true }
                 } header: {

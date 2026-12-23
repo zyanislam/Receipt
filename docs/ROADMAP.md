@@ -90,9 +90,13 @@ Each milestone ends with something that works on a phone.
 - [x] 0.10.1: a slower splash with the maker's name, and an empty home page that matches the full one
 - [x] 0.10.2: calmer: colour only for money and photos, less on each card, and the maker's name at the foot of the splash
 
+## M11 — Receipts
+- [x] Scan one receipt or several with the camera or from photos; read on the phone (`ReceiptReader`, `ReceiptParser`)
+- [x] Say who had what; tax, tip and discounts follow it (`ReceiptSplit`, SPLIT_RULES.md §11)
+- [x] Each receipt becomes an expense; its photo and text are kept with the hangout and can be searched (schema version 4, backup format 4)
+
 ## Later
 - iCloud sync across your devices
-- Receipt scanning → extra items
 - Multiple payers on one expense
 - Home Screen widget ("You're owed 2,400")
 - Face ID lock

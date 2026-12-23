@@ -80,6 +80,43 @@ final class LaunchTests: XCTestCase {
         XCTAssertTrue(confirm.waitForNonExistence(timeout: 5), "answering takes the card away")
     }
 
+    /// Scan a photo from the library. It isn't a receipt, so the total has to be typed; it still becomes an expense.
+    @MainActor
+    func testScanFromPhotos() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-ui-testing"]
+        app.launch()
+        app.buttons["Start a hangout"].tap()
+        let addField = app.textFields["Add someone new"]
+        addField.tap()
+        addField.typeText("Ana\n")
+        app.buttons["create"].tap()
+
+        let photos = app.buttons["Photos"]
+        tap(app.buttons["Scan receipts"], untilExists: photos)
+        photos.tap()
+        let picture = app.images.matching(NSPredicate(format: "label BEGINSWITH 'Photo'")).firstMatch
+        XCTAssertTrue(picture.waitForExistence(timeout: 20))
+        let add = app.buttons["Add"]
+        for _ in 0..<3 where !(add.exists && add.isEnabled) {
+            picture.tap()
+            _ = add.waitForExistence(timeout: 3)
+        }
+        add.tap()
+
+        let card = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Enter the total'")).firstMatch
+        let total = app.textFields["Total"]
+        XCTAssertTrue(card.waitForExistence(timeout: 60), "the photo was read")
+        tap(card, untilExists: total)
+        total.tap()
+        total.typeText("90")
+        app.navigationBars.buttons.firstMatch.tap()
+        let save = app.buttons["addReceipts"]
+        XCTAssertTrue(save.waitForExistence(timeout: 5))
+        save.tap()
+        XCTAssertTrue(app.buttons["Receipts (1)"].waitForExistence(timeout: 10), "it's kept with the hangout")
+    }
+
     /// A tap made while a screen is still sliding in or loading can be lost. Like a person, tries again.
     @MainActor
     private func tap(_ element: XCUIElement, untilExists result: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
