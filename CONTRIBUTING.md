@@ -31,5 +31,7 @@ scripts/test-core-on-mac.sh
 cd server && npm ci && npm run check && npm test
 ```
 
+By opening a pull request, you agree that your contribution is released under the [MIT licence](LICENSE).
+
 ## Writing
 Plain words, short sentences. Buttons say what they do ("Mark paid"). Say balances in words ("You owe 1,200"), never a bare plus or minus.

@@ -16,6 +16,7 @@ the extra cocktail, the friend who left early, and who has *actually* paid.
 ![Swift 6](https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white)
 ![SwiftUI and SwiftData](https://img.shields.io/badge/SwiftUI-SwiftData-2747D9)
 ![No app dependencies](https://img.shields.io/badge/third--party_code_in_the_app-none-111111)
+[![MIT licence](https://img.shields.io/badge/licence-MIT-2747D9)](LICENSE)
 
 [Features](#features) · [How the maths works](#how-the-maths-works) · [Get it running](#get-it-running) · [Under the hood](#under-the-hood) · [Contributing](CONTRIBUTING.md)
 
@@ -153,3 +154,7 @@ No account, no ads, no tracking. Everything stays on your iPhone. If you connect
 ## Contributing
 
 Ideas, bug reports and pull requests are welcome. Start with the [guidelines](CONTRIBUTING.md); they're short.
+
+## Licence
+
+[MIT](LICENSE). Use it, change it and share it; just keep the copyright notice.
