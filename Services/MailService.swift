@@ -3,10 +3,10 @@ import Observation
 import SplitKit
 import SwiftData
 
-/// One payment someone was emailed about, as the email service keeps it.
+/// One payment someone was asked about, as the email service keeps it.
 struct PaymentRequest: Codable, Equatable, Identifiable, Sendable {
     enum State: String, Codable, Sendable {
-        /// Emailed, not paid yet.
+        /// Asked, not paid yet.
         case open
         /// The payer says they've paid. Still owed until the receiver confirms.
         case claimed
@@ -23,9 +23,14 @@ struct PaymentRequest: Codable, Equatable, Identifiable, Sendable {
     var state: State
     /// Milliseconds since 1970. Nil when the last email hasn't gone out yet.
     var mailedAt: Double?
+    var createdAt: Double?
+    /// False when whoever acts next only has a link from you. Nil from an older service, which always emails.
+    var canMail: Bool?
 
     var amount: Money { Money(minor: amountMinor) }
     var mailedDate: Date? { mailedAt.map { Date(timeIntervalSince1970: $0 / 1000) } }
+
+    var createdDate: Date? { createdAt.map { Date(timeIntervalSince1970: $0 / 1000) } }
 
     func matches(_ transfer: Transfer, kind: Payment.Kind) -> Bool {
         samePeople(transfer, kind: kind) && transfer.amount == amount
@@ -34,6 +39,13 @@ struct PaymentRequest: Codable, Equatable, Identifiable, Sendable {
     func samePeople(_ transfer: Transfer, kind: Payment.Kind) -> Bool {
         self.kind == kind.rawValue && transfer.from.rawValue == payerID && transfer.to.rawValue == receiverID
     }
+}
+
+/// A friend's own page for one payment, for you to send however you like.
+struct PaymentLink: Equatable, Identifiable, Sendable {
+    var url: URL
+    var message: String
+    var id: URL { url }
 }
 
 /// Emails friends about payments, and records the ones both sides agree on.
@@ -142,19 +154,70 @@ final class MailService {
             }
         } else {
             guard recipient.email != nil else { throw MailError.noEmail(name: recipient.displayName) }
-            let instructions = settings.paymentInstructions.trimmingCharacters(in: .whitespacesAndNewlines)
-            let body = NewRequest(
-                hangoutID: hangout.id, hangoutTitle: String(hangout.title.prefix(200)), kind: kind.rawValue,
-                amountMinor: transfer.amount.minor, amountText: hangout.formatter.string(transfer.amount),
-                payerID: payer.id, payerName: String(payer.name.prefix(100)), payerEmail: payer.email,
-                receiverID: receiver.id, receiverName: String(receiver.name.prefix(100)), receiverEmail: receiver.email,
-                ownerName: String(me.name.prefix(100)), replyTo: me.email,
-                instructions: receiver.isMe && !instructions.isEmpty ? instructions : nil,
-                claimed: payer.isMe
-            )
+            let body = newRequest(transfer, kind: kind, in: hangout, payer: payer, receiver: receiver, me: me)
             _ = try await call("PUT", "/\(UUID().uuidString)", body: JSONEncoder().encode(body), person: recipient.displayName)
         }
         await refresh()
+    }
+
+    /// The page of whoever acts next, to send yourself. Nobody is emailed, and no address is needed.
+    func link(for transfer: Transfer, kind: Payment.Kind = .settlement, in hangout: Hangout) async throws -> PaymentLink {
+        guard let payer = hangout.person(transfer.from.rawValue), let receiver = hangout.person(transfer.to.rawValue),
+              let me = try me() else { throw ServiceError.invalidPayment }
+        guard me.name != PeopleService.defaultMyName else { throw MailError.yourName }
+
+        let id: UUID
+        if let existing = request(for: transfer, kind: kind, in: hangout) {
+            id = existing.id
+            // They said it hadn't arrived; you say again that you've paid.
+            if existing.state == .open && payer.isMe { _ = try await call("POST", "/\(id.uuidString)/claim") }
+        } else {
+            id = UUID()
+            var body = newRequest(transfer, kind: kind, in: hangout, payer: payer, receiver: receiver, me: me)
+            // Whoever gets the link isn't emailed later either, unless you ask for that.
+            if payer.isMe { body.receiverEmail = nil } else { body.payerEmail = nil }
+            body.byLink = true
+            _ = try await call("PUT", "/\(id.uuidString)", body: JSONEncoder().encode(body), forLink: true)
+        }
+        let url = try await pageURL(id)
+        await refresh()
+        let title = hangout.title, amount = hangout.formatter.string(transfer.amount)
+        return PaymentLink(url: url, message: payer.isMe
+            ? String(localized: "Hi \(receiver.name), I've paid you \(amount) for \(title). Could you confirm it arrived?")
+            : receiver.isMe
+            ? String(localized: "Hi \(payer.name), your share of \(title) is \(amount). You can see it and mark it paid here:")
+            : String(localized: "Hi \(payer.name), you owe \(receiver.name) \(amount) for \(title). You can see it and mark it paid here:"))
+    }
+
+    /// For a payment someone says they made: the receiver's page, to confirm it.
+    func link(for claim: PaymentRequest, in hangout: Hangout) async throws -> PaymentLink {
+        guard let payer = hangout.person(claim.payerID), let receiver = hangout.person(claim.receiverID) else {
+            throw ServiceError.invalidPayment
+        }
+        let url = try await pageURL(claim.id), amount = hangout.formatter.string(claim.amount)
+        return PaymentLink(url: url, message: payer.isMe
+            ? String(localized: "Hi \(receiver.name), I've paid you \(amount) for \(hangout.title). Could you confirm it arrived?")
+            : String(localized: "Hi \(receiver.name), \(payer.name) says they've paid you \(amount) for \(hangout.title). Could you confirm it arrived?"))
+    }
+
+    private func pageURL(_ id: UUID) async throws -> URL {
+        let data = try await call("POST", "/\(id.uuidString)/link", forLink: true)
+        guard let link = try? JSONDecoder().decode(Page.self, from: data).link else { throw MailError.server }
+        return link
+    }
+
+    private func newRequest(_ transfer: Transfer, kind: Payment.Kind, in hangout: Hangout,
+                            payer: Person, receiver: Person, me: Person) -> NewRequest {
+        let instructions = settings.paymentInstructions.trimmingCharacters(in: .whitespacesAndNewlines)
+        return NewRequest(
+            hangoutID: hangout.id, hangoutTitle: String(hangout.title.prefix(200)), kind: kind.rawValue,
+            amountMinor: transfer.amount.minor, amountText: hangout.formatter.string(transfer.amount),
+            payerID: payer.id, payerName: String(payer.name.prefix(100)), payerEmail: payer.email,
+            receiverID: receiver.id, receiverName: String(receiver.name.prefix(100)), receiverEmail: receiver.email,
+            ownerName: String(me.name.prefix(100)), replyTo: me.email,
+            instructions: receiver.isMe && !instructions.isEmpty ? instructions : nil,
+            claimed: payer.isMe
+        )
     }
 
     /// Emails whoever has to act next: the payer to pay, or the receiver to confirm.
@@ -162,8 +225,10 @@ final class MailService {
         guard let next = hangout.person(request.state == .open ? request.payerID : request.receiverID) else {
             throw ServiceError.invalidPayment
         }
-        guard next.email != nil else { throw MailError.noEmail(name: next.displayName) }
-        _ = try await call("POST", "/\(request.id.uuidString)/remind", person: next.displayName)
+        guard let email = next.email else { throw MailError.noEmail(name: next.displayName) }
+        // The service doesn't have the address if they only had a link until now.
+        _ = try await call("POST", "/\(request.id.uuidString)/remind", body: JSONEncoder().encode(["email": email]),
+                           person: next.displayName)
         await refresh()
     }
 
@@ -199,7 +264,7 @@ final class MailService {
         await refresh()
     }
 
-    /// It didn't arrive: the payer is emailed to check.
+    /// It didn't arrive: back to the payer, who is emailed if the service has their address.
     func reject(_ request: PaymentRequest) async throws {
         if request.id == Self.sampleID {
             removeSampleClaim()
@@ -371,6 +436,10 @@ final class MailService {
         var requests: [PaymentRequest]
     }
 
+    private struct Page: Decodable {
+        var link: URL
+    }
+
     private struct NewRequest: Encodable {
         var hangoutID: UUID
         var hangoutTitle: String
@@ -387,10 +456,11 @@ final class MailService {
         var replyTo: String?
         var instructions: String?
         var claimed: Bool
+        var byLink = false
     }
 
     private func call(_ method: String, _ path: String, body: Data? = nil, on other: MailConnection? = nil,
-                      person: String = "") async throws -> Data {
+                      person: String = "", forLink: Bool = false) async throws -> Data {
         guard let connection = other ?? connection else { throw MailError.wrongKey }
         var request = URLRequest(url: connection.url.appending(path: "v1/requests\(path)"))
         request.httpMethod = method
@@ -403,6 +473,8 @@ final class MailService {
         do { (data, response) = try await transport(request) } catch { throw MailError.offline }
         switch (response as? HTTPURLResponse)?.statusCode {
         case 200: return data
+        // What a service from before links answers.
+        case 400 where forLink, 404 where forLink: throw MailError.outdated
         case 401: throw MailError.wrongKey
         case 409: throw MailError.stopped(name: person)
         case 502: throw MailError.notSent

@@ -26,6 +26,10 @@ function id(value: unknown, name: string): string {
   return value.toLowerCase();
 }
 
+/** The address in a reminder's body, if there is one. */
+export const parseEmail = (body: unknown): string | null =>
+  typeof body === "object" && body !== null ? email((body as Record<string, unknown>).email, "email") : null;
+
 export function parseRequest(body: unknown): NewRequest {
   if (typeof body !== "object" || body === null) throw new Invalid("body");
   const b = body as Record<string, unknown>;
@@ -48,9 +52,10 @@ export function parseRequest(body: unknown): NewRequest {
     replyTo: email(b.replyTo, "replyTo"),
     instructions: instructions || null,
     claimed: b.claimed === true,
+    byLink: b.byLink === true,
   };
   if (request.payerID === request.receiverID) throw new Invalid("receiverID");
   // Someone has to be told: the payer to pay, or the receiver to confirm.
-  if (!(request.claimed ? request.receiverEmail : request.payerEmail)) throw new Invalid(request.claimed ? "receiverEmail" : "payerEmail");
+  if (!request.byLink && !(request.claimed ? request.receiverEmail : request.payerEmail)) throw new Invalid(request.claimed ? "receiverEmail" : "payerEmail");
   return request;
 }

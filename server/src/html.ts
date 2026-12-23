@@ -42,7 +42,7 @@ export const message = (title: string, text: string, status = 200): Response =>
 const button = (action: string, label: string, style = ""): string =>
   `<form method="post"><button class="${style}" name="action" value="${action}">${escape(label)}</button></form>`;
 
-/** The page behind an email link. Buttons post, so mail scanners that open links change nothing. */
+/** The page behind a friend's link. Buttons post, so mail scanners that open links change nothing. */
 export function requestPage(row: Row, role: Role, stopped: boolean): Response {
   const { payerName, receiverName, hangoutTitle, amountText } = row;
   const amount = `<div class="amount">${escape(amountText)}</div>`;
@@ -72,8 +72,11 @@ export function requestPage(row: Row, role: Role, stopped: boolean): Response {
     text = `For ${hangoutTitle}. If you already have it, you can confirm now.`;
     actions = button("received", "I got it", "plain");
   }
-  const stop = stopped
-    ? "<p>You won't get any more emails.</p>" + button("resume", "Start emails again", "link")
-    : button("stop", "Stop emails to me", "link");
+  const hasEmail = !!(role === "payer" ? row.payerEmail : row.receiverEmail);
+  const stop = !hasEmail
+    ? ""
+    : stopped
+      ? "<p>You won't get any more emails.</p>" + button("resume", "Start emails again", "link")
+      : button("stop", "Stop emails to me", "link");
   return page(title, `<h1>${escape(title)}</h1><p>${escape(text)}</p>${amount}${actions}${stop}`);
 }

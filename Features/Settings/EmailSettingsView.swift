@@ -26,7 +26,7 @@ struct EmailSettingsView: View {
                     NotificationsRow()
                     Button("Check now", systemImage: "arrow.clockwise") { run { await mail.refresh() } }
                 } footer: {
-                    Text("Email someone from Settle up. They tap a button to say they've paid, and whoever gets the money confirms. Answers pop up while the app is open. While it's closed, iOS decides when it may check, so they can come later.")
+                    Text("Tap Ask in Settle up, then send a link yourself or email it. They tap a button to say they've paid, and whoever gets the money confirms. Answers pop up while the app is open. While it's closed, iOS decides when it may check, so they can come later.")
                 }
 
                 Section {
@@ -70,7 +70,7 @@ struct EmailSettingsView: View {
             }
 
             Section {
-                Text("When you email someone, your service keeps both names and email addresses, the amount, the hangout's title and how to pay you. It deletes them 30 days after the payment is finished, or 90 days after the last answer.")
+                Text("When you ask someone, your service keeps both names, the amount, the hangout's title, how to pay you, and email addresses it may write to. Someone you only send a link to isn't emailed, and their address stays here. Anyone with the link can open that page. It deletes them 30 days after the payment is finished, or 90 days after the last answer.")
                     .font(Theme.Font.subheadline)
                     .foregroundStyle(Theme.Color.textSecondary)
             } header: {

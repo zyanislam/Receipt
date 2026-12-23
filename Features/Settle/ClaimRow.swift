@@ -13,6 +13,7 @@ struct ClaimRow: View {
     @Environment(AppServices.self) private var services
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var working = false
+    @State private var link: PaymentLink?
 
     var body: some View {
         let receiver = hangout.person(request.receiverID)
@@ -28,6 +29,7 @@ struct ClaimRow: View {
             }
         }
         .disabled(working)
+        .paymentLinkSheet($link)
     }
 
     private var actions: AnyLayout {
@@ -59,7 +61,7 @@ struct ClaimRow: View {
                 Button("Not yet") { run { try await services.mail.reject(request) } }
                     .buttonStyle(AttentionButtonStyle(prominent: false))
                     .accessibilityLabel("It hasn't arrived: \(spoken)")
-                    .accessibilityHint("Emails them to check")
+                    .accessibilityHint("Asks them to check")
             }
         }
     }
@@ -76,12 +78,10 @@ struct ClaimRow: View {
                 }
                 .buttonStyle(.receiptChip(isOn: true))
                 .accessibilityLabel("Confirm it arrived: \(spoken)")
-                if receiver?.email != nil {
-                    Button("Remind", systemImage: "envelope") {
-                        run { try await services.mail.remind(request, in: hangout) }
-                    }
-                    .buttonStyle(.receiptChip())
-                    .accessibilityLabel("Remind \(receiver?.name ?? "") by email")
+                AskMenu(title: String(localized: "Remind"), spoken: receiver?.name ?? "") {
+                    run { link = try await services.mail.link(for: request, in: hangout) }
+                } email: {
+                    run { try await services.mail.remind(request, in: hangout) }
                 }
             }
         }

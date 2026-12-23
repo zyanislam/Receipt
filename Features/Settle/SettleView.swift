@@ -13,6 +13,7 @@ struct SettleView: View {
     @State private var sending: Set<String> = []
     @State private var needsEmail: EmailTarget?
     @State private var emailText = ""
+    @State private var link: PaymentLink?
     @State private var emailingEveryone = false
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -181,6 +182,7 @@ struct SettleView: View {
         .sheet(isPresented: $showingImage) {
             ShareImageSheet(hangout: hangout)
         }
+        .paymentLinkSheet($link)
         .sheet(item: $paying) { target in
             PaymentSheet(hangout: hangout, transfer: target.transfer, kind: target.kind)
         }
@@ -241,9 +243,7 @@ struct SettleView: View {
             TransferLabel(from: transfer.from.rawValue, to: transfer.to.rawValue, amount: transfer.amount,
                           hangout: hangout, formatter: formatter, paidSoFar: paidSoFar)
             if let request = services.mail.request(for: transfer, kind: kind, in: hangout) {
-                ReceiptCaption(request.mailedDate.map {
-                    String(localized: "Emailed \($0.formatted(.dateTime.day().month(.abbreviated)))")
-                } ?? String(localized: "Email waiting to be sent"))
+                ReceiptCaption(asked(request))
             }
             actions {
                 Button("Mark paid", systemImage: "checkmark") { markPaid(transfer, kind: kind, formatter: formatter) }
@@ -254,10 +254,8 @@ struct SettleView: View {
                     .accessibilityLabel("Record part of it, or how it was paid: \(spoken)")
                 if services.mail.isConnected {
                     let target = PaymentTarget(transfer: transfer, kind: kind)
-                    Button(emailLabel(target), systemImage: "envelope") { email(target) }
-                        .buttonStyle(.receiptChip())
+                    AskMenu(title: askLabel(target), spoken: spoken) { sendLink(target) } email: { email(target) }
                         .disabled(sending.contains(target.id))
-                        .accessibilityLabel("\(emailLabel(target)): \(spoken)")
                 } else if kind == .settlement, let payer, !payer.isMe {
                     ShareLink(item: SummaryFormatter(hangout: hangout, instructions: services.settings.paymentInstructions)
                         .personText(payer, calculation)) {
@@ -271,11 +269,27 @@ struct SettleView: View {
         .receiptRow()
     }
 
-    private func emailLabel(_ target: PaymentTarget) -> String {
-        if sending.contains(target.id) { return String(localized: "Sending…") }
+    private func asked(_ request: PaymentRequest) -> String {
+        let day = Date.FormatStyle.dateTime.day().month(.abbreviated)
+        if let mailed = request.mailedDate { return String(localized: "Emailed \(mailed.formatted(day))") }
+        guard request.canMail == false else { return String(localized: "Email waiting to be sent") }
+        // Not "sent": iOS doesn't say for sure what happened in the share sheet.
+        return request.createdDate.map { String(localized: "Link made \($0.formatted(day))") } ?? String(localized: "Link made")
+    }
+
+    private func askLabel(_ target: PaymentTarget) -> String {
+        if sending.contains(target.id) { return String(localized: "One moment…") }
         if hangout.person(target.transfer.from.rawValue)?.isMe == true { return String(localized: "Say I paid") }
         return services.mail.request(for: target.transfer, kind: target.kind, in: hangout) == nil
-            ? String(localized: "Email") : String(localized: "Remind")
+            ? String(localized: "Ask") : String(localized: "Remind")
+    }
+
+    private func sendLink(_ target: PaymentTarget) {
+        Task {
+            sending.insert(target.id)
+            defer { sending.remove(target.id) }
+            do { link = try await services.mail.link(for: target.transfer, kind: target.kind, in: hangout) } catch { self.error = error }
+        }
     }
 
     private func email(_ target: PaymentTarget) {

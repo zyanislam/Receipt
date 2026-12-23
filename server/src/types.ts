@@ -43,6 +43,8 @@ export interface NewRequest {
   instructions: string | null;
   /** True when the payer already said they paid (the owner, in the app). */
   claimed: boolean;
+  /** The owner sends the link themself: nobody is emailed now, and no address is needed. */
+  byLink: boolean;
 }
 
 export interface Row extends Record<string, SqlStorageValue> {

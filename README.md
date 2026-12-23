@@ -71,7 +71,7 @@ Receipt treats those exceptions as normal, shows its working for every number, a
 </tr>
 </table>
 
-**Also in there:** several payers on one bill · Face ID lock · automatic backups to iCloud Drive · profile photos · tax and tip calculator · saved groups · rounding to whole amounts · search · pop-ups and an activity list · JSON backup and restore · CSV export · a sample hangout to play with (Settings → Try it out).
+**Also in there:** payment links for WhatsApp or any other app · several payers on one bill · Face ID lock · automatic backups to iCloud Drive · profile photos · tax and tip calculator · saved groups · rounding to whole amounts · search · pop-ups and an activity list · JSON backup and restore · CSV export · a sample hangout to play with (Settings → Try it out).
 
 ### Optional: payments both sides agree on
 
@@ -79,7 +79,7 @@ Connect the small [email service](server/README.md) in this repo, and friends ca
 
 ```mermaid
 flowchart LR
-    A["You tap <b>Email</b>"] --> B["Friend gets<br>their share"]
+    A["You send a link<br>or an email"] --> B["Friend gets<br>their share"]
     B --> C["They tap<br><b>I've paid</b>"]
     C --> D{"Did it<br>arrive?"}
     D -- "Yes, I got it" --> E["Paid ✓"]

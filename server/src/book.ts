@@ -9,6 +9,9 @@ const MAX_MAILS = 20;
 
 export type CreateResult = "ok" | "stopped" | "mailFailed";
 
+/** Who has to act next: the payer to pay, or the receiver to confirm. */
+const actor = (row: Row): Role => (row.state === "open" ? "payer" : "receiver");
+
 /** Every request, in one place. One owner, so one object; its storage makes each change atomic. */
 export class Book extends DurableObject<Env> {
   private sql = this.ctx.storage.sql;
@@ -41,13 +44,14 @@ export class Book extends DurableObject<Env> {
       .map((r) => ({
         id: r.id, hangoutID: r.hangoutID, kind: r.kind, amountMinor: r.amountMinor, payerID: r.payerID,
         receiverID: r.receiverID, state: r.state, createdAt: r.createdAt, updatedAt: r.updatedAt, mailedAt: r.mailedAt,
+        canMail: !!this.address(r, actor(r)),
       }));
   }
 
-  /** Saves a request and emails whoever acts next. Asking twice with one id sends one email. */
+  /** Saves a request and emails whoever acts next, unless the owner sends the link. Asking twice with one id sends one email. */
   async create(id: string, r: NewRequest, origin: string): Promise<CreateResult> {
     if (this.get(id)) return "ok";
-    if (this.isStopped(r.claimed ? r.receiverEmail : r.payerEmail)) return "stopped";
+    if (!r.byLink && this.isStopped(r.claimed ? r.receiverEmail : r.payerEmail)) return "stopped";
     const now = Date.now();
     this.sql.exec(
       `INSERT INTO requests (id, hangoutID, hangoutTitle, kind, amountMinor, amountText, payerID, payerName, payerEmail,
@@ -58,7 +62,7 @@ export class Book extends DurableObject<Env> {
       r.claimed ? "claimed" : "open", now, now,
     );
     this.ctx.storage.kv.put("origin", origin);
-    if (await this.mail(id, r.claimed ? "check" : "ask")) return "ok";
+    if (r.byLink || (await this.mail(id, r.claimed ? "check" : "ask"))) return "ok";
     this.sql.exec("DELETE FROM requests WHERE id = ?", id);
     return "mailFailed";
   }
@@ -88,13 +92,26 @@ export class Book extends DurableObject<Env> {
     this.move(id, ["open", "claimed"], "closed");
   }
 
-  /** The owner asks again by hand. */
-  async remind(id: string): Promise<CreateResult> {
+  /** The page of whoever acts next, for the owner to send. Null when there's nothing left to do. */
+  async link(id: string): Promise<string | null> {
+    const row = this.get(id);
+    return row && (row.state === "open" || row.state === "claimed") ? this.pageLink(id, actor(row)) : null;
+  }
+
+  /** The owner asks again by hand. `email` is used if this person only had a link until now. */
+  async remind(id: string, email: string | null): Promise<CreateResult> {
     const row = this.get(id);
     if (!row || (row.state !== "open" && row.state !== "claimed")) return "ok";
-    const kind = row.state === "open" ? "remind" : "remindCheck";
-    if (this.isStopped(this.address(row, recipient[kind]))) return "stopped";
-    return (await this.mail(id, kind)) ? "ok" : "mailFailed";
+    const role = actor(row);
+    const known = this.address(row, role);
+    if (this.isStopped(known ?? email)) return "stopped";
+    if (!known) this.setAddress(id, role, email);
+    const isFirst = row.mails === 0;
+    const kind = row.state === "open" ? (isFirst ? "ask" : "remind") : isFirst ? "check" : "remindCheck";
+    if (await this.mail(id, kind)) return "ok";
+    // Not sent, so they stay without emails rather than getting one tomorrow.
+    if (!known) this.setAddress(id, role, null);
+    return "mailFailed";
   }
 
   stop(id: string, role: Role): void {
@@ -147,6 +164,15 @@ export class Book extends DurableObject<Env> {
     ).rowsWritten > 0;
   }
 
+  private setAddress(id: string, role: Role, email: string | null): void {
+    this.sql.exec(`UPDATE requests SET ${role === "payer" ? "payerEmail" : "receiverEmail"} = ? WHERE id = ?`, email, id);
+  }
+
+  private async pageLink(id: string, role: Role): Promise<string> {
+    const origin = this.ctx.storage.kv.get<string>("origin");
+    return `${origin}/p/${id}/${role}/${(await signature(this.env.APP_KEY, id, role)).slice(0, LINK_LENGTH)}`;
+  }
+
   private address(row: Row, role: Role): string | null {
     return role === "payer" ? row.payerEmail : row.receiverEmail;
   }
@@ -162,8 +188,7 @@ export class Book extends DurableObject<Env> {
     const role = recipient[kind];
     const to = this.address(row, role);
     if (!to || this.isStopped(to) || row.mails >= MAX_MAILS) return false;
-    const origin = this.ctx.storage.kv.get<string>("origin");
-    const link = `${origin}/p/${id}/${role}/${(await signature(this.env.APP_KEY, id, role)).slice(0, LINK_LENGTH)}`;
+    const link = await this.pageLink(id, role);
     try {
       await send(this.env, compose(kind, row, link), row.ownerName, row.replyTo);
     } catch (error) {

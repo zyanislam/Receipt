@@ -44,11 +44,14 @@ private actor FakeService {
             var body = try JSONSerialization.jsonObject(with: request.httpBody!) as! [String: Any]
             body["id"] = parts[2]
             body["state"] = body["claimed"] as! Bool ? "claimed" : "open"
-            body["mailedAt"] = 1_800_000_000_000
+            if body["byLink"] as? Bool == true { body["canMail"] = false } else { body["mailedAt"] = 1_800_000_000_000 }
+            body["createdAt"] = 1_800_000_000_000
             requests[parts[2]] = body
         case (_, "claim"): requests[parts[2]]!["state"] = "claimed"
         case (_, "confirm"): requests[parts[2]]!["state"] = "confirmed"
         case (_, "reject"): requests[parts[2]]!["state"] = "open"
+        case (_, "link"): return reply(200, ["link": "https://mail.example.com/p/\(parts[2])"])
+        case (_, "remind"): bodies.append(request.httpBody ?? Data())
         case (_, "recorded"): requests[parts[2]]!["state"] = "done"
         case (_, "close"): if requests[parts[2]]!["state"] as! String != "confirmed" { requests[parts[2]]!["state"] = "closed" }
         default: break
@@ -95,6 +98,64 @@ struct MailTests {
     }
 
     private var payments: [Payment] { dinner.payments ?? [] }
+
+    @Test func aLinkNeedsNoAddressAndEmailsNobody() async throws {
+        try people.setEmail("", of: ana)
+        let link = try await mail.link(for: transfer(from: ana), in: dinner)
+        #expect(await service.calls == ["PUT", "link"])
+        #expect(link.message.hasPrefix("Hi Ana, your share of Dinner is \(dinner.formatter.string(Money(minor: 30_000)))."))
+        let request = try #require(mail.requests.first)
+        #expect(link.url.absoluteString == "https://mail.example.com/p/\(request.id.uuidString)")
+        #expect(request.canMail == false && request.mailedDate == nil && request.createdDate != nil)
+
+        #expect(try await mail.link(for: transfer(from: ana), in: dinner) == link, "the same page again")
+        #expect(mail.requests.count == 1)
+        #expect(await service.calls == ["PUT", "link", "link"])
+    }
+
+    @Test func aLinkKeepsTheirAddressOutUntilYouEmail() async throws {
+        _ = try await mail.link(for: transfer(from: sam), in: dinner)
+        let body = String(decoding: try #require(await service.bodies.first), as: UTF8.self)
+        #expect(body.contains(#""byLink":true"#))
+        #expect(!body.contains("sam@example.com"))
+        try await mail.ask(transfer(from: sam), in: dinner)
+        #expect(String(decoding: try #require(await service.bodies.last), as: UTF8.self) == #"{"email":"sam@example.com"}"#)
+        #expect(mail.requests.count == 1)
+    }
+
+    @Test func aPaymentThroughALinkCountsOnceConfirmed() async throws {
+        _ = try await mail.link(for: transfer(from: ana), in: dinner)
+        await service.set(state: "claimed")
+        await mail.refresh()
+        #expect(payments.isEmpty)
+        let claim = try #require(mail.toConfirm.first?.request)
+        try await mail.confirm(claim)
+        #expect(payments.map(\.id) == [claim.id])
+    }
+
+    @Test func sayingYouPaidWithALink() async throws {
+        try hangouts.save(ExpenseDraft(id: UUID(), title: "Hotel", total: Money(minor: 300_000), payerID: sam.id,
+                                       participantIDs: Set(dinner.memberIDs)), in: dinner)
+        let mine = try transfer(from: me)
+        let link = try await mail.link(for: mine, in: dinner)
+        #expect(link.message.contains("I've paid you"))
+        let claim = try #require(mail.claims(in: dinner).first)
+        #expect(try await mail.link(for: claim, in: dinner) == link)
+
+        await service.set(state: "open")
+        await mail.refresh()
+        await service.clearCalls()
+        _ = try await mail.link(for: mine, in: dinner)
+        #expect(await service.calls == ["claim", "link"], "after a \"not yet\", says it again")
+    }
+
+    @Test func anOlderServiceSaysItNeedsAnUpdate() async throws {
+        for status in [400, 404] {
+            await service.set(status: status)
+            await #expect(throws: MailError.outdated) { try await mail.link(for: transfer(from: ana), in: dinner) }
+        }
+        #expect(mail.requests.isEmpty)
+    }
 
     @Test func connectionCodes() {
         #expect(MailConnection(code: "https://a.workers.dev#\(Self.key)")?.key == Self.key)

@@ -105,6 +105,10 @@ Each milestone ends with something that works on a phone.
 ## M14 — Several payers
 - [x] More than one person can pay an expense; one of them covers the rest (SPLIT_RULES.md §6, schema version 5, backup format 5)
 
+## M15 — Send link
+- [x] Send a friend's "I've paid" page through any app, with no email address (`MailService.link`, `AskMenu`)
+- [ ] Update the online service, then try it in WhatsApp and Messenger
+
 ## Later
 - iCloud sync across your devices
 - Home Screen widget ("You're owed 2,400")
