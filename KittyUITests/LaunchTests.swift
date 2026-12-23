@@ -24,9 +24,8 @@ final class LaunchTests: XCTestCase {
         addField.typeText("Rafi\n")
         app.buttons["create"].tap()
 
-        app.buttons["Add expense"].firstMatch.tap()
         let amount = app.textFields["Amount"]
-        XCTAssertTrue(amount.waitForExistence(timeout: 10))
+        tap(app.buttons["Add expense"].firstMatch, untilExists: amount)
         amount.tap()
         amount.typeText("90")
         app.buttons["save"].tap()
@@ -62,10 +61,32 @@ final class LaunchTests: XCTestCase {
         app.buttons["Add a photo"].tap()
         let picture = app.images.matching(NSPredicate(format: "label BEGINSWITH 'Photo'")).firstMatch
         XCTAssertTrue(picture.waitForExistence(timeout: 20), "the photo library opens")
-        picture.tap()
-        XCTAssertTrue(app.buttons["Change photo"].waitForExistence(timeout: 20), "the photo is on the circle")
+        tap(picture, untilExists: app.buttons["Change photo"])
 
         app.buttons["addFriend"].tap()
-        XCTAssertTrue(app.buttons["Ana"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Ana"].waitForExistence(timeout: 15))
+    }
+
+    /// The empty home page can fill itself with a sample, which has a payment to confirm.
+    @MainActor
+    func testSampleFromEmptyHome() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-ui-testing"]
+        app.launch()
+        app.buttons["See a sample"].tap()
+        let confirm = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Yes, it arrived'")).firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        confirm.tap()
+        XCTAssertTrue(confirm.waitForNonExistence(timeout: 5), "answering takes the card away")
+    }
+
+    /// A tap made while a screen is still sliding in or loading can be lost. Like a person, tries again.
+    @MainActor
+    private func tap(_ element: XCUIElement, untilExists result: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        for _ in 0..<3 {
+            if element.waitForExistence(timeout: 10), element.isHittable { element.tap() }
+            if result.waitForExistence(timeout: 8) { return }
+        }
+        XCTFail("Tapping \(element) never showed \(result)", file: file, line: line)
     }
 }

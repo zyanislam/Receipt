@@ -103,6 +103,8 @@ enum Theme {
     enum Tracking {
         /// Letter spacing for monospaced capitals.
         static let label: CGFloat = 0.9
+        /// The maker's name on the splash screen.
+        static let maker: CGFloat = 6
     }
 
     enum Space {
@@ -131,8 +133,6 @@ enum Theme {
         static let chip: CGFloat = 34
         /// The thin "who has paid" meter on a hangout.
         static let meter: CGFloat = 4
-        /// The mark on the first-run screen.
-        static let heroMark: CGFloat = 72
         static let tapTarget: CGFloat = 44
         /// The mark in the navigation bar.
         static let navMark: CGFloat = 24

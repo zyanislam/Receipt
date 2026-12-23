@@ -25,7 +25,7 @@ struct HangoutsView: View {
         NavigationStack(path: $path) {
             content
                 .toolbar {
-                    if !hangouts.isEmpty { KittyMarkToolbarItem() }
+                    KittyMarkToolbarItem()
                     if services.mail.isConnected { ActivityToolbarItem(services: services) }
                 }
                 .safeAreaInset(edge: .bottom) {
@@ -61,7 +61,11 @@ struct HangoutsView: View {
     @ViewBuilder
     private var content: some View {
         if hangouts.isEmpty {
-            WelcomeView { showingNew = true }
+            WelcomeView {
+                showingNew = true
+            } showSample: {
+                do { try services.sample.add() } catch { self.error = error }
+            }
         } else {
             let rows = hangouts
                 .filter { HangoutSearch.matches($0, query: query) }

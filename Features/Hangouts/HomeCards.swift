@@ -1,6 +1,21 @@
 import SplitKit
 import SwiftUI
 
+/// A strip of ink-black receipt paper, torn at both ends. In dark mode the paper is white.
+struct TornSlip<Content: View>: View {
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.s) { content }
+            .foregroundStyle(Theme.Color.slipText)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, Theme.Space.m + 4)
+            .padding(.vertical, Theme.Space.l)
+            .background(Theme.Color.slip, in: TornPaper())
+            .accessibilityElement(children: .combine)
+    }
+}
+
 /// What you're owed and what you owe, on a strip of ink-black receipt paper.
 struct BalanceSlip: View {
     let owedToMe: Amounts
@@ -9,7 +24,7 @@ struct BalanceSlip: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.m) {
+        TornSlip {
             if owedToMe.isZero && iOwe.isZero {
                 Label("All square", systemImage: "checkmark.seal.fill")
                     .font(Theme.Font.title)
@@ -27,12 +42,6 @@ struct BalanceSlip: View {
                 }
             }
         }
-        .foregroundStyle(Theme.Color.slipText)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, Theme.Space.m + 4)
-        .padding(.vertical, Theme.Space.l)
-        .background(Theme.Color.slip, in: TornPaper())
-        .accessibilityElement(children: .combine)
     }
 
     private func amount(_ title: LocalizedStringKey, _ amounts: Amounts, _ color: Color, _ font: Font) -> some View {
