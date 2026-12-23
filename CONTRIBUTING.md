@@ -20,6 +20,7 @@ Follow [Get it running](README.md#get-it-running). The Xcode project is generate
 7. **No personal data or keys**, in code, tests or screenshots.
 
 ## Pull requests
+- Work on a branch named after the change, brought up to date with `main` before it's merged. Nothing goes straight into `main`.
 - One change per pull request, with a short note on *why*.
 - Add a test for anything that calculates, stores or sends.
 - For anything visible, add a screenshot in light and dark mode.

@@ -99,9 +99,11 @@ Each milestone ends with something that works on a phone.
 - [x] Automatic backups to a folder you choose (iCloud Drive): after changes, one a day, ten kept (`BackupService`)
 - [x] An empty app never replaces a backup, each file is read back, and home says when backups have stopped working
 
+## M13 — Lock
+- [x] Optional Face ID, Touch ID or passcode lock; hides the app in the app switcher (`AppLock`, `LockWindow`)
+
 ## Later
 - iCloud sync across your devices
 - Multiple payers on one expense
 - Home Screen widget ("You're owed 2,400")
-- Face ID lock
 - Per-hangout currency conversion

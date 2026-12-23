@@ -52,3 +52,13 @@ enum CurrencyName {
         return "\(name) (\(code))"
     }
 }
+
+extension AppLock.Delay {
+    var label: String {
+        switch self {
+        case .none: String(localized: "Straight away")
+        case .minute: String(localized: "After 1 minute")
+        case .fiveMinutes: String(localized: "After 5 minutes")
+        }
+    }
+}

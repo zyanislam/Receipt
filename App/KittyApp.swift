@@ -6,6 +6,7 @@ struct KittyApp: App {
     private let modelContainer: ModelContainer
     @State private var services: AppServices
     private let notifier: Notifier
+    @State private var lockWindow = LockWindow()
     @State private var showsSplash = !ProcessInfo.processInfo.arguments.contains("-ui-testing")
 
     @Environment(\.scenePhase) private var scenePhase
@@ -47,6 +48,14 @@ struct KittyApp: App {
             .task(id: services.mail.isConnected) {
                 if services.mail.isConnected { await notifier.askPermission() }
             }
+            .onChange(of: scenePhase, initial: true) { _, phase in
+                switch phase {
+                case .active: services.lock.returned()
+                case .background: services.lock.left()
+                default: services.lock.becameInactive()
+                }
+            }
+            .onChange(of: services.lock.isCovered, initial: true) { lockWindow.update(services) }
             .task(id: scenePhase) { await followNews() }
         }
         .modelContainer(modelContainer)
