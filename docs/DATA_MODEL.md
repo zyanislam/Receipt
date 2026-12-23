@@ -16,6 +16,7 @@ Person ──< Membership >── Hangout ──< Expense ──< RuleRecord (sc
 | name | String | |
 | emoji / colorSeed | String? / Int | Avatar without photos |
 | email | String? | For payment emails. Since schema version 2 |
+| photo | Data? | A 400 × 400 JPEG, or their initial. Since schema version 3 |
 | isMe | Bool | Exactly one |
 | isArchived | Bool | Hidden from pickers, kept for history |
 | createdAt | Date | |
@@ -94,4 +95,4 @@ Flat so it's easy to query and migrate. Mapped to `SplitKit.Rule`.
 `settings.currencyCode`, `settings.rounding` (`exact`/`one`/`five`/`ten`, turned into a unit per currency), `settings.settleUpStyle` (`simplified`/`direct`), `settings.paymentInstructions` (added to shared summaries). The hangouts list's filter is `hangouts.unpaidOnly`.
 
 ## Export
-JSON (`ExportArchive`, version 2: adds emails): people, groups, hangouts with members, rules, expenses and payments. Amounts in minor units, dates ISO 8601 rounded to the millisecond. Ordered by content (not creation time), so a restored backup exports byte-for-byte the same. `ImportService` reads versions 1 and 2, checks every reference, then merges or replaces. CSV: one row per person per hangout.
+JSON (`ExportArchive`, version 3: adds photos): people, groups, hangouts with members, rules, expenses and payments. Amounts in minor units, dates ISO 8601 rounded to the millisecond. Ordered by content (not creation time), so a restored backup exports byte-for-byte the same. `ImportService` reads versions 1 to 3, checks every reference, then merges or replaces. CSV: one row per person per hangout.

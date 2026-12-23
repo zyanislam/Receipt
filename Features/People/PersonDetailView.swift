@@ -21,10 +21,15 @@ struct PersonDetailView: View {
 
         List {
             Section {
-                VStack(alignment: .leading, spacing: Theme.Space.s) {
-                    PersonLabel(person: person, showsAvatar: true)
-                    Text(BalanceText.withMe(ledger.withMe) ?? String(localized: "You're square"))
+                VStack(spacing: Theme.Space.s) {
+                    PhotoEditor(photo: person.photo, name: person.displayName, seed: person.colorSeed, emoji: person.emoji) { data in
+                        run { try services.people.setPhoto(data, of: person) }
+                    }
+                    Text(person.displayName)
                         .font(Theme.Font.title)
+                        .foregroundStyle(Theme.Color.textPrimary)
+                    Text(BalanceText.withMe(ledger.withMe) ?? String(localized: "You're square"))
+                        .font(Theme.Font.amount)
                         .foregroundStyle(Self.tone(ledger.withMe))
                     if let address = person.email {
                         Text(address)
@@ -39,8 +44,9 @@ struct PersonDetailView: View {
                             .foregroundStyle(Theme.Color.textSecondary)
                     }
                 }
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
                 .padding(.vertical, Theme.Space.xs)
-                .accessibilityElement(children: .combine)
                 .receiptRow()
             }
 
@@ -93,7 +99,7 @@ struct PersonDetailView: View {
             .receiptRow(rule: false)
         }
         .receiptList()
-        .navigationTitle(person.displayName)
+        .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .alert("Rename", isPresented: $renaming) {
             TextField("Name", text: $name)

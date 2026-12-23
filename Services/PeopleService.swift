@@ -26,11 +26,12 @@ final class PeopleService {
     }
 
     @discardableResult
-    func add(name: String, emoji: String? = nil, email: String = "") throws -> Person {
+    func add(name: String, emoji: String? = nil, email: String = "", photo: Data? = nil) throws -> Person {
         let name = try cleaned(name)
         let email = try EmailAddress.cleaned(email)
         let person = Person(name: name, emoji: emoji, colorSeed: Int.random(in: 0..<1000))
         person.email = email
+        person.photo = try photo.map(profilePhoto)
         context.insert(person)
         try context.save()
         return person
@@ -45,6 +46,17 @@ final class PeopleService {
     func setEmail(_ email: String, of person: Person) throws {
         person.email = try EmailAddress.cleaned(email)
         try context.save()
+    }
+
+    /// Nil goes back to their initial.
+    func setPhoto(_ data: Data?, of person: Person) throws {
+        person.photo = try data.map(profilePhoto)
+        try context.save()
+    }
+
+    private func profilePhoto(_ data: Data) throws -> Data {
+        guard let photo = PhotoData.profile(from: data) else { throw ServiceError.notAPhoto }
+        return photo
     }
 
     func archive(_ person: Person) throws {

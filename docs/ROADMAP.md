@@ -83,6 +83,12 @@ Each milestone ends with something that works on a phone.
 - [x] 0.9.3: a sample hangout to add and remove from Settings
 - [x] 0.9.4: an original logo, "The exception"
 
+## M10 — A livelier home
+- [x] Balance on a torn ink-black slip; friends with something open in a strip, one tap from their page
+- [x] Hangouts as cards with a picture (guessed from the words), who came, and where things stand
+- [x] People as profile circles, ringed by who owes whom, with photos (schema version 3, backup format 3)
+- [x] Colour for people and hangouts, the same in light and dark
+
 ## Later
 - iCloud sync across your devices
 - Receipt scanning → extra items

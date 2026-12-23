@@ -1,7 +1,7 @@
 import Foundation
 import SwiftData
 
-extension KittySchemaV2 {
+extension KittySchemaV3 {
     @Model
     final class Person {
         var id: UUID = UUID()
@@ -9,6 +9,8 @@ extension KittySchemaV2 {
         var emoji: String?
         /// For payment emails. Optional, and only sent to the email service when you ask for a payment.
         var email: String?
+        /// A small square JPEG made by `PhotoData`, without where or when it was taken.
+        @Attribute(.externalStorage) var photo: Data?
         var colorSeed: Int = 0
         /// Exactly one person is "Me", the owner of the app.
         var isMe: Bool = false
@@ -31,7 +33,7 @@ extension KittySchemaV2 {
     }
 }
 
-extension KittySchemaV2.Person {
+extension KittySchemaV3.Person {
     /// "You" for the owner, otherwise their name.
     var displayName: String { isMe ? String(localized: "You") : name }
 }

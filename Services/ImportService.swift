@@ -77,6 +77,8 @@ final class ImportService {
                 person.isArchived = record.isArchived
                 // A damaged address isn't worth refusing the whole backup for.
                 person.email = try? EmailAddress.cleaned(record.email ?? "")
+                // Made afresh, so a file from elsewhere can't bring in anything but a small picture.
+                person.photo = record.photo.flatMap(PhotoData.profile)
                 context.insert(person)
                 personByID[record.id] = person
                 summary.peopleAdded += 1

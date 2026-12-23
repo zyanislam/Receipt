@@ -1,7 +1,7 @@
 import Foundation
 import SwiftData
 
-extension KittySchemaV2 {
+extension KittySchemaV3 {
     /// One outing. Stores facts only: shares, balances and transfers are computed by SplitKit.
     @Model
     final class Hangout {
@@ -59,7 +59,7 @@ extension KittySchemaV2 {
     }
 }
 
-extension KittySchemaV2.Hangout {
+extension KittySchemaV3.Hangout {
     var orderedPeople: [Person] { orderedMemberships.compactMap(\.person) }
     var memberIDs: [UUID] { orderedPeople.map(\.id) }
 

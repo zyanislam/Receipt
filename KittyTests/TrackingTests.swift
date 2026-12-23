@@ -220,4 +220,12 @@ struct TrackingTests {
         let cafe = try hangout("Café", [me, ana], total: 10)
         #expect(HangoutSearch.matches(cafe, query: "cafe"), "accents are ignored")
     }
+
+    @Test func hangoutsGetAPictureFromTheirWords() {
+        #expect(HangoutKind(title: "Friday DINNER!") == .food)
+        #expect(HangoutKind(title: "Cox's Bazar trip") == .beach, "not a bar")
+        #expect(HangoutKind(title: "Friday", expenses: ["Tickets", "Taxi"]) == .ride)
+        #expect(HangoutKind(title: "Movie night", expenses: ["Dinner"]) == .movie, "the title decides")
+        #expect(HangoutKind(title: "Barbara's") == .other)
+    }
 }

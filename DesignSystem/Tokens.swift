@@ -9,6 +9,14 @@ enum Theme {
         static let background = dynamic(light: 0xFFFFFF, dark: 0x111111)
         /// Fields and sheets set slightly off the paper.
         static let surface = dynamic(light: 0xF2F2F0, dark: 0x000000)
+        /// Cards lying on `surface`.
+        static let card = dynamic(light: 0xFFFFFF, dark: 0x1A1A1A)
+        /// The balance slip: ink-black paper, or white paper in the dark.
+        static let slip = dynamic(light: 0x111111, dark: 0xF2F2F0)
+        static let slipText = dynamic(light: 0xFFFFFF, dark: 0x111111)
+        static let slipSecondary = dynamic(light: 0xB4B4B4, dark: 0x5E5E5E)
+        static let slipPositive = dynamic(light: 0x9DB0FF, dark: 0x2747D9)
+        static let slipNegative = dynamic(light: 0xFFAE73, dark: 0xB5470F)
         /// Ink.
         static let textPrimary = dynamic(light: 0x111111, dark: 0xF2F2F2)
         static let textSecondary = dynamic(light: 0x5E5E5E, dark: 0xA3A3A3, highLight: 0x3D3D3D, highDark: 0xC8C8C8)
@@ -23,6 +31,9 @@ enum Theme {
         /// An `AttentionCard` and what's on it: white on blue, 7:1, the same in dark mode.
         static let attention = dynamic(light: 0x2747D9, dark: 0x2747D9)
         static let onAttention = dynamic(light: 0xFFFFFF, dark: 0xFFFFFF)
+        /// Behind words in `positive` and `negative`.
+        static let positiveSoft = dynamic(light: 0xE6EAFC, dark: 0x232A4D)
+        static let negativeSoft = dynamic(light: 0xFBEADF, dark: 0x40281A)
         /// Dashed rules between lines.
         static let separator = dynamic(light: 0xBDBDBD, dark: 0x3D3D3D, highLight: 0x767676, highDark: 0x8A8A8A)
         /// Dotted leaders between a label and its amount.
@@ -39,8 +50,10 @@ enum Theme {
         static let swipeAction = dynamic(light: 0x2747D9, dark: 0x2747D9)
         static let swipeNeutral = dynamic(light: 0x5E5E5E, dark: 0x5E5E5E)
 
-        /// Kept for emoji-less avatars; Receipt draws them in ink.
-        static func avatar(_ seed: Int) -> SwiftUI.Color { textPrimary }
+        /// Cheerful paper colours for people and hangouts, the same in dark mode. `onTint` is readable on all of them.
+        static let onTint = dynamic(light: 0x111111, dark: 0x111111)
+        private static let tints = [0xFFD0B5, 0xBFD8FF, 0xC9ECBE, 0xFFE28A, 0xDCCBFF, 0xFFC4D6].map { dynamic(light: $0, dark: $0) }
+        static func tint(_ seed: Int) -> SwiftUI.Color { tints[abs(seed % tints.count)] }
 
         /// Light and dark values, with darker or lighter ones for Increase Contrast.
         /// Every text colour is at least 4.5:1 on paper and surface. Rules and leaders are
@@ -77,10 +90,13 @@ enum Theme {
         /// Buttons and check boxes.
         static let button = SwiftUI.Font.system(.headline, weight: .semibold)
         static let chip = SwiftUI.Font.system(.subheadline, weight: .medium)
+        static let pill = SwiftUI.Font.system(.footnote, weight: .semibold)
         static let callout = SwiftUI.Font.system(.subheadline, weight: .medium)
         /// Explanations under a section, in sentence case.
         static let footnote = SwiftUI.Font.footnote
         static let checkBox = SwiftUI.Font.system(.title2, weight: .regular)
+        /// The initial on a big profile circle.
+        static let initial = SwiftUI.Font.system(.title, weight: .semibold)
         static let avatar = SwiftUI.Font.system(.footnote, design: .monospaced, weight: .semibold)
     }
 
@@ -99,6 +115,16 @@ enum Theme {
 
     enum Size {
         static let avatar: CGFloat = 30
+        static let avatarLarge: CGFloat = 36
+        /// A profile circle in the People grid, and at the top of someone's page.
+        static let avatarProfile: CGFloat = 76
+        static let avatarHero: CGFloat = 104
+        /// The camera on a photo you can change.
+        static let badge: CGFloat = 32
+        /// The narrowest a column of the People grid gets.
+        static let profileColumn: CGFloat = 96
+        /// A hangout's picture.
+        static let tile: CGFloat = 46
         static let selectionMark: CGFloat = 30
         static let button: CGFloat = 54
         /// A small choice chip; its tap area is still `tapTarget`.
@@ -121,6 +147,7 @@ enum Theme {
         static let card: CGFloat = 16
         static let button: CGFloat = 16
         static let avatar: CGFloat = 8
+        static let tile: CGFloat = 12
         static let chip: CGFloat = 17
     }
 
@@ -130,6 +157,10 @@ enum Theme {
         static let dot: [CGFloat] = [1, 3]
         static let button: CGFloat = 1.5
         static let stamp: CGFloat = 3
+        /// The ring round a profile circle: who owes whom.
+        static let ring: CGFloat = 3
+        /// Around each dot in an `AvatarStack`.
+        static let stack: CGFloat = 2
     }
 }
 

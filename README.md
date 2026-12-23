@@ -22,7 +22,7 @@ the extra cocktail, the friend who left early, and who has *actually* paid.
 
 <br>
 
-<img src="docs/images/hero.png" alt="Three iPhones showing Receipt: a shareable paper receipt, the hangouts list with a payment to confirm, and the same list in dark mode">
+<img src="docs/images/hero.png" alt="Three iPhones showing Receipt: friends as profile circles, the home page with a payment to confirm and a balance on torn paper, and the home page in dark mode">
 
 </div>
 
@@ -47,17 +47,17 @@ Receipt treats those exceptions as normal, shows its working for every number, a
 </tr>
 <tr>
 <td width="33%" align="center"><img src="docs/images/image.png" alt="A torn-paper receipt image listing items, shares and who pays whom" width="250"></td>
-<td width="33%" align="center"><img src="docs/images/people.png" alt="People grouped by who owes you, who you owe and who is all square" width="250"></td>
-<td width="33%" align="center"><img src="docs/images/home-dark.png" alt="The hangouts list in dark mode" width="250"></td>
+<td width="33%" align="center"><img src="docs/images/people.png" alt="Friends as round profile circles, ringed in blue if they owe you and orange if you owe them" width="250"></td>
+<td width="33%" align="center"><img src="docs/images/home-dark.png" alt="The home page in dark mode" width="250"></td>
 </tr>
 <tr>
 <td valign="top"><b>Send a real receipt</b><br>Share the night as an image or as text, in any app.</td>
-<td valign="top"><b>It remembers</b><br>Balances follow people across hangouts, with one total per currency.</td>
+<td valign="top"><b>It remembers</b><br>Balances follow people across hangouts. A ring round each friend shows who owes whom.</td>
 <td valign="top"><b>Made with care</b><br>Dark mode, VoiceOver in plain words, large text and high contrast.</td>
 </tr>
 </table>
 
-**Also in there:** tax and tip calculator · saved groups · rounding to whole amounts · search · pop-ups and an activity list · JSON backup and restore · CSV export · a sample hangout to play with (Settings → Try it out).
+**Also in there:** profile photos · tax and tip calculator · saved groups · rounding to whole amounts · search · pop-ups and an activity list · JSON backup and restore · CSV export · a sample hangout to play with (Settings → Try it out).
 
 ### Optional: payments both sides agree on
 

@@ -51,6 +51,10 @@ struct SettingsView: View {
 
                 Section {
                     if let me = me.first {
+                        PhotoEditor(photo: me.photo, name: me.name, seed: me.colorSeed) { data in
+                            do { try services.people.setPhoto(data, of: me) } catch { self.error = error }
+                        }
+                        .frame(maxWidth: .infinity)
                         Button {
                             name = me.name
                             renamingMe = true
@@ -65,9 +69,9 @@ struct SettingsView: View {
                               prompt: Text("Pay me by bank transfer or cash. Thanks!"), axis: .vertical)
                         .lineLimit(2...5)
                 } header: {
-                    Text("On your receipts")
+                    Text("You")
                 } footer: {
-                    Text("Your name, and how to pay you, on everything you share.")
+                    Text("Your name and how to pay you go on everything you share. Your photo only shows in this app.")
                 }
 
                 Section {

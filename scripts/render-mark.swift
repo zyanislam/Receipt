@@ -112,7 +112,7 @@ let launch = "\(catalog)/LaunchMark.imageset"
 let paper = rgb(0xFFFFFF), inkLight = rgb(0x161615), inkDark = rgb(0xF2F2F0)
 
 // App icon: light on paper, dark and tinted on transparent.
-let icon = coverage(size: 1024, fraction: 0.70)
+let icon = coverage(size: 1024, fraction: 0.58)
 writePNG("\(icons)/AppIcon.png", size: 1024, coverage: icon, ink: inkLight, paper: paper)
 writePNG("\(icons)/AppIcon-Dark.png", size: 1024, coverage: icon, ink: inkDark, paper: nil)
 writePNG("\(icons)/AppIcon-Tinted.png", size: 1024, coverage: icon, ink: rgb(0xFFFFFF), paper: nil)

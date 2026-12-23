@@ -304,27 +304,21 @@ struct ReceiptActionBar<Content: View>: View {
 
 extension View {
     /// A list printed on paper: no cards, no system separators.
-    func receiptList() -> some View {
+    func receiptList(paper: Color = Theme.Color.background) -> some View {
         listStyle(.plain)
             .listRowSeparatorTint(Theme.Color.separator)
             .listSectionSeparator(.hidden)
             .scrollContentBackground(.hidden)
-            .background(Theme.Color.background)
+            .background(paper)
+            .environment(\.receiptPaper, paper)
             .environment(\.defaultMinListRowHeight, 0)
     }
 
     /// A row of a receipt list, with a dashed rule under it.
-    func receiptRow(rule: Bool = true) -> some View {
-        listRowInsets(EdgeInsets(top: Theme.Space.s + 4, leading: Theme.Space.m,
-                                 bottom: Theme.Space.s + 4, trailing: Theme.Space.m))
+    func receiptRow(rule: Bool = true, vertical: CGFloat = Theme.Space.s + 4, horizontal: CGFloat = Theme.Space.m) -> some View {
+        listRowInsets(EdgeInsets(top: vertical, leading: horizontal, bottom: vertical, trailing: horizontal))
             .listRowSeparator(.hidden)
-            .listRowBackground(
-                VStack(spacing: 0) {
-                    Spacer(minLength: 0)
-                    if rule { DashedRule().padding(.horizontal, Theme.Space.m) }
-                }
-                .background(Theme.Color.background)
-            )
+            .listRowBackground(ReceiptRowBackground(rule: rule))
     }
 
     /// A section header in monospaced capitals.
@@ -347,5 +341,23 @@ extension View {
             .background(Theme.Color.surface)
             .fontDesign(.default)
             .tint(Theme.Color.accent)
+    }
+}
+
+extension EnvironmentValues {
+    /// What a receipt list is printed on. Rows match it.
+    @Entry var receiptPaper = Theme.Color.background
+}
+
+private struct ReceiptRowBackground: View {
+    let rule: Bool
+    @Environment(\.receiptPaper) private var paper
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Spacer(minLength: 0)
+            if rule { DashedRule().padding(.horizontal, Theme.Space.m) }
+        }
+        .background(paper)
     }
 }

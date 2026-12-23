@@ -1,4 +1,5 @@
 import Foundation
+import ImageIO
 import SplitKit
 import SwiftData
 import Testing
@@ -375,15 +376,15 @@ private final class BundleMarker {}
 @MainActor
 @Suite("Migration")
 struct MigrationTests {
-    /// A database made by the 0.8.0 app opens with everything in it.
-    @Test func version1StoreStillOpens() throws {
+    /// Databases made by older versions of the app open with everything in them.
+    @Test(arguments: ["store-v1", "store-v2"]) func olderStoresStillOpen(name: String) throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
         // In the test bundle on an iPhone; next to this file in the Mac test script.
-        let fixture = Bundle(for: BundleMarker.self).url(forResource: "store-v1", withExtension: "store")
+        let fixture = Bundle(for: BundleMarker.self).url(forResource: name, withExtension: "store")
             ?? URL(filePath: #filePath).resolvingSymlinksInPath().deletingLastPathComponent()
-                .appending(path: "Fixtures/store-v1.store")
+                .appending(path: "Fixtures/\(name).store")
         let url = folder.appending(path: "copy.store")
         try FileManager.default.copyItem(at: fixture, to: url)
 
@@ -392,7 +393,8 @@ struct MigrationTests {
         let dinner = try #require(try context.fetch(FetchDescriptor<Hangout>()).first)
         #expect(dinner.title == "Old dinner")
         #expect(dinner.orderedPeople.map(\.name) == ["Alex", "Ana"])
-        #expect(dinner.orderedPeople.allSatisfy { $0.email == nil })
+        #expect(dinner.orderedPeople.map(\.email) == [nil, name == "store-v1" ? nil : "ana@example.com"])
+        #expect(dinner.orderedPeople.allSatisfy { $0.photo == nil })
         #expect(dinner.orderedPeople.first?.isMe == true)
         #expect(dinner.orderedExpenses.first?.participantIDs.count == 2)
         #expect(dinner.orderedExpenses.first?.rules?.first?.amountMinor == 5_000)
@@ -401,5 +403,61 @@ struct MigrationTests {
 
         try PeopleService(context: context).setEmail("ana@example.com", of: dinner.orderedPeople[1])
         #expect(try HangoutService(context: context).calculate(dinner).get().transfers.count == 1)
+    }
+}
+
+@MainActor
+@Suite("Photos")
+struct PhotoTests {
+    /// A wide picture, left half red and right half blue, with a location in its metadata.
+    private func picture(width: Int = 1200, height: Int = 600) throws -> Data {
+        let context = try #require(CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                                             space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
+        context.setFillColor(CGColor(red: 1, green: 0, blue: 0, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: width / 2, height: height))
+        context.setFillColor(CGColor(red: 0, green: 0, blue: 1, alpha: 1))
+        context.fill(CGRect(x: width / 2, y: 0, width: width - width / 2, height: height))
+        let data = NSMutableData()
+        let destination = try #require(CGImageDestinationCreateWithData(data, "public.jpeg" as CFString, 1, nil))
+        let gps = [kCGImagePropertyGPSLatitude: 23.75, kCGImagePropertyGPSLatitudeRef: "N"] as [CFString: Any]
+        CGImageDestinationAddImage(destination, try #require(context.makeImage()), [kCGImagePropertyGPSDictionary: gps] as CFDictionary)
+        #expect(CGImageDestinationFinalize(destination))
+        return data as Data
+    }
+
+    private func properties(_ data: Data) throws -> [CFString: Any] {
+        let source = try #require(CGImageSourceCreateWithData(data as CFData, nil))
+        return try #require(CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any])
+    }
+
+    @Test func photosAreSmallSquaresWithoutALocation() throws {
+        let original = try picture()
+        #expect(try properties(original)[kCGImagePropertyGPSDictionary] != nil)
+        for source in [original, try picture(width: 90, height: 160)] {
+            let photo = try #require(PhotoData.profile(from: source))
+            let result = try properties(photo)
+            #expect(result[kCGImagePropertyPixelWidth] as? Int == PhotoData.side)
+            #expect(result[kCGImagePropertyPixelHeight] as? Int == PhotoData.side)
+            #expect(result[kCGImagePropertyGPSDictionary] == nil)
+            #expect(photo.count < 100_000)
+        }
+        #expect(PhotoData.profile(from: Data("not a picture".utf8)) == nil)
+    }
+
+    @Test func photosAreSavedRemovedAndBackedUp() throws {
+        let phone = try ImportTests.Store()
+        try phone.people.ensureMe()
+        let ana = try phone.people.add(name: "Ana", photo: picture())
+        #expect(ana.photo != nil)
+        #expect(throws: ServiceError.notAPhoto) { try phone.people.setPhoto(Data([1, 2, 3]), of: ana) }
+        #expect(ana.photo != nil, "a bad picture doesn't replace a good one")
+
+        let other = try ImportTests.Store()
+        try other.importer.restore(other.importer.read(phone.export.json()), mode: .replace)
+        let copy = try other.container.mainContext.fetch(FetchDescriptor<Person>()).first { $0.id == ana.id }
+        #expect(copy?.photo != nil)
+
+        try phone.people.setPhoto(nil, of: ana)
+        #expect(ana.photo == nil)
     }
 }
