@@ -8,12 +8,19 @@ struct SpendingView: View {
     /// Recalculate when any hangout changes.
     @Query private var hangouts: [Hangout]
 
-    @State private var span = SpendingPeriod.Span.month
+    @State private var span: SpendingPeriod.Span
     @State private var currency: String?
     @State private var selected: Date?
     @State private var showsAllFriends = false
 
     private static let friendsShown = 5
+
+    /// Previews can start on another month, year or currency.
+    init(span: SpendingPeriod.Span = .month, currency: String? = nil, selected: Date? = nil) {
+        _span = State(initialValue: span)
+        _currency = State(initialValue: currency)
+        _selected = State(initialValue: selected)
+    }
 
     var body: some View {
         let spending = services.spending.spending()
@@ -29,7 +36,7 @@ struct SpendingView: View {
                 headline(period, formatter)
                 if periods.count > 1 {
                     SpendingBars(periods: periods, span: span, formatter: formatter, selected: period.start) { selected = $0 }
-                        // Starts at the newest end again.
+                        // Opens on the chosen bar again.
                         .id("\(span)-\(code)")
                         .receiptRow(rule: false, horizontal: 0)
                 }
@@ -204,39 +211,43 @@ struct SpendingBars: View {
 
     var body: some View {
         let most = periods.map(\.total.minor).max() ?? 0
-        ScrollView(.horizontal, showsIndicators: false) {
-            LazyHStack(alignment: .bottom, spacing: 0) {
-                ForEach(periods) { period in
-                    let isOn = period.start == selected
-                    Button { select(period.start) } label: {
-                        VStack(spacing: Theme.Space.xs) {
-                            UnevenRoundedRectangle(topLeadingRadius: Theme.Radius.bar, topTrailingRadius: Theme.Radius.bar)
-                                .fill(isOn ? Theme.Color.textPrimary : Theme.Color.bar)
-                                .frame(width: Theme.Size.bar, height: height(period.total.minor, most: most))
-                                .frame(height: Theme.Size.barChart, alignment: .bottom)
-                            Rectangle()
-                                .fill(Theme.Color.separator)
-                                .frame(height: Theme.Stroke.rule)
-                            Text(shortName(period.start))
-                                .font(Theme.Font.label)
-                                .foregroundStyle(isOn ? Theme.Color.textPrimary : Theme.Color.textSecondary)
-                                .fontWeight(isOn ? .bold : nil)
-                                .lineLimit(1)
-                                .fixedSize()
+        ScrollViewReader { scroll in
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHStack(alignment: .bottom, spacing: 0) {
+                    ForEach(periods) { period in
+                        let isOn = period.start == selected
+                        Button { select(period.start) } label: {
+                            VStack(spacing: Theme.Space.xs) {
+                                UnevenRoundedRectangle(topLeadingRadius: Theme.Radius.bar, topTrailingRadius: Theme.Radius.bar)
+                                    .fill(isOn ? Theme.Color.textPrimary : Theme.Color.bar)
+                                    .frame(width: Theme.Size.bar, height: height(period.total.minor, most: most))
+                                    .frame(height: Theme.Size.barChart, alignment: .bottom)
+                                Rectangle()
+                                    .fill(Theme.Color.separator)
+                                    .frame(height: Theme.Stroke.rule)
+                                Text(shortName(period.start))
+                                    .font(Theme.Font.label)
+                                    .foregroundStyle(isOn ? Theme.Color.textPrimary : Theme.Color.textSecondary)
+                                    .fontWeight(isOn ? .bold : nil)
+                                    .lineLimit(1)
+                                    .fixedSize()
+                            }
+                            .frame(width: slot)
+                            .contentShape(Rectangle())
                         }
-                        .frame(width: slot)
-                        .contentShape(Rectangle())
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Self.name(period.start, span))
+                        .accessibilityValue(formatter.string(period.total))
+                        .accessibilityAddTraits(isOn ? .isSelected : [])
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(Self.name(period.start, span))
-                    .accessibilityValue(formatter.string(period.total))
-                    .accessibilityAddTraits(isOn ? .isSelected : [])
                 }
+                .padding(.horizontal, Theme.Space.m)
             }
-            .padding(.horizontal, Theme.Space.m)
+            .defaultScrollAnchor(.trailing)
+            .fixedSize(horizontal: false, vertical: true)
+            // Opens on the chosen bar, which can be long ago.
+            .onAppear { scroll.scrollTo(selected, anchor: .center) }
         }
-        .defaultScrollAnchor(.trailing)
-        .fixedSize(horizontal: false, vertical: true)
     }
 
     /// Anything spent is at least a sliver, so it doesn't look like nothing.
