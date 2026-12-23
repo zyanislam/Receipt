@@ -95,6 +95,10 @@ Each milestone ends with something that works on a phone.
 - [x] Say who had what; tax, tip and discounts follow it (`ReceiptSplit`, SPLIT_RULES.md §11)
 - [x] Each receipt becomes an expense; its photo and text are kept with the hangout and can be searched (schema version 4, backup format 4)
 
+## M12 — Backups
+- [x] Automatic backups to a folder you choose (iCloud Drive): after changes, one a day, ten kept (`BackupService`)
+- [x] An empty app never replaces a backup, each file is read back, and home says when backups have stopped working
+
 ## Later
 - iCloud sync across your devices
 - Multiple payers on one expense

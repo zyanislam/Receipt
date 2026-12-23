@@ -15,17 +15,19 @@ final class AppServices {
     let mail: MailService
     let sample: SampleData
     let receipts: ReceiptService
+    let backups: BackupService
     let router = Router()
 
     init(context: ModelContext, settings: AppSettings = AppSettings(),
-         mailStore: MailConnectionStore = .keychain, mailDefaults: UserDefaults = .standard) {
+         mailStore: MailConnectionStore = .keychain, defaults: UserDefaults = .standard) {
         self.settings = settings
         people = PeopleService(context: context)
         hangouts = HangoutService(context: context, settings: settings)
         export = ExportService(context: context, hangouts: hangouts)
         importer = ImportService(context: context, people: people)
         ledger = LedgerService(context: context, hangouts: hangouts)
-        mail = MailService(context: context, hangouts: hangouts, settings: settings, store: mailStore, defaults: mailDefaults)
+        mail = MailService(context: context, hangouts: hangouts, settings: settings, store: mailStore, defaults: defaults)
+        backups = BackupService(context: context, export: export, defaults: defaults)
         receipts = ReceiptService(context: context, hangouts: hangouts)
         sample = SampleData(context: context, people: people, hangouts: hangouts, mail: mail)
         _ = try? people.ensureMe()
@@ -35,7 +37,7 @@ final class AppServices {
     static func preview(seed: (PeopleService, HangoutService) throws -> Void = { _, _ in }) -> (AppServices, ModelContainer) {
         let container = try! AppEnvironment.makeModelContainer(inMemory: true)
         let services = AppServices(context: container.mainContext, settings: .ephemeral(), mailStore: .inMemory(),
-                                   mailDefaults: UserDefaults(suiteName: "kitty.preview.\(UUID().uuidString)")!)
+                                   defaults: UserDefaults(suiteName: "kitty.preview.\(UUID().uuidString)")!)
         try? seed(services.people, services.hangouts)
         return (services, container)
     }

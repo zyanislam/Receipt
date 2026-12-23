@@ -25,6 +25,7 @@
 		2A45F3353E40C4CBB02E8E70 /* Payment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 327821AB814CBF9E85EFB7DB /* Payment.swift */; };
 		2B027CE37AFD69AD98DDB335 /* ExportFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = A568AF6EEE0825048A6A9C1F /* ExportFile.swift */; };
 		2C576376CE407FD3D1B039C3 /* SplitErrorText.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB39676A55ACF4E366306389 /* SplitErrorText.swift */; };
+		30510E9FF75F517F3A4CE6BD /* BackupService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96B48E22E7E2D143AD103C57 /* BackupService.swift */; };
 		31863D4B51FC7F9D76A802A5 /* GroupPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37A6D802660FD16F276323EC /* GroupPicker.swift */; };
 		336C94AFEC3AC5567AF47491 /* store-v1.store in Resources */ = {isa = PBXBuildFile; fileRef = A8E96782872DD96EC65D2683 /* store-v1.store */; };
 		37075B1FEB3F6C8314AA6AA1 /* TornPaper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4670120D08F4B83817FA629C /* TornPaper.swift */; };
@@ -60,6 +61,7 @@
 		7D0D90B69B72FDB54A525C0D /* Person.swift in Sources */ = {isa = PBXBuildFile; fileRef = F002000F0CD0EF1C44304C1C /* Person.swift */; };
 		7FE70AD3A38EBAD3580B3259 /* BillCalculator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6560C100E2FAB37D67C33DA5 /* BillCalculator.swift */; };
 		81297ED40FED4482AC6BB99B /* LedgerService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77F3B9D33489AC4CBB78ED9B /* LedgerService.swift */; };
+		866AA0ABAFC997F8D427446E /* BackupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B41678E90534CE9ED85AE616 /* BackupTests.swift */; };
 		87D5CABE7991A932A59997B2 /* NewHangoutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1171BDA50D3B8F35CCB9B8B2 /* NewHangoutView.swift */; };
 		89D10F3DD1E5978591F7298F /* AmountText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4ABD1A811D08360AD408C340 /* AmountText.swift */; };
 		8EC900BA32DE805E565A7A59 /* GroupEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69CB060C182438908D7C2564 /* GroupEditorView.swift */; };
@@ -68,6 +70,7 @@
 		A151A7131CA540D689AF4C6E /* ActivityView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 225F3D4002D5BB96393664AE /* ActivityView.swift */; };
 		A397112CC1B3DADF451A4822 /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9ADAD7795DF5701C80300C18 /* AppSettings.swift */; };
 		A3A476F8CCD367ED773BF297 /* SchemaV2.swift in Sources */ = {isa = PBXBuildFile; fileRef = 944C67506304024DDA1B4B1D /* SchemaV2.swift */; };
+		A4D50E1237A4E62AB0536BDD /* BackupSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7704FAE408A4FB024E90E80 /* BackupSettingsView.swift */; };
 		A6D4462EBBF215092D6DB63C /* MailTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CB6CFD3624E3958CE83BAE0 /* MailTests.swift */; };
 		A823FC9FDC48FEF13646D801 /* Receipt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C614F5E2A7C400AB0222E12 /* Receipt.swift */; };
 		AA477386C040659D75D4925B /* SettleProgress.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0028AE3CFBD641B5C899471 /* SettleProgress.swift */; };
@@ -214,6 +217,7 @@
 		93DCA23A853D884716FA68E3 /* PersonAvatar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersonAvatar.swift; sourceTree = "<group>"; };
 		944C67506304024DDA1B4B1D /* SchemaV2.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SchemaV2.swift; sourceTree = "<group>"; };
 		94559591429499770FA2B991 /* EmailSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmailSettingsView.swift; sourceTree = "<group>"; };
+		96B48E22E7E2D143AD103C57 /* BackupService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupService.swift; sourceTree = "<group>"; };
 		9ADAD7795DF5701C80300C18 /* AppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettings.swift; sourceTree = "<group>"; };
 		9BFDED5D4356590AF62AC489 /* ShareCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareCardView.swift; sourceTree = "<group>"; };
 		9EB1E5FC096A5F9010B99822 /* SpokenText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpokenText.swift; sourceTree = "<group>"; };
@@ -224,6 +228,8 @@
 		AD5FDC587A6750D569CF2E82 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		AF9BA1A80D42EE4E7E1E954C /* BreakdownView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BreakdownView.swift; sourceTree = "<group>"; };
 		B3A00FF001C9BF240E325CB6 /* HangoutRuleSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HangoutRuleSheet.swift; sourceTree = "<group>"; };
+		B41678E90534CE9ED85AE616 /* BackupTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupTests.swift; sourceTree = "<group>"; };
+		B7704FAE408A4FB024E90E80 /* BackupSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupSettingsView.swift; sourceTree = "<group>"; };
 		BA018754AB0D2C0DDF6766E1 /* ImportService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImportService.swift; sourceTree = "<group>"; };
 		BB2D74D0CCAEBF5285DA0805 /* Hangout+Formatting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Hangout+Formatting.swift"; sourceTree = "<group>"; };
 		BDF3E56FF95EF7E4AC604E8E /* ScanView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanView.swift; sourceTree = "<group>"; };
@@ -369,6 +375,7 @@
 				55BEF6FE418D483F37C3C6FE /* ActivityLog.swift */,
 				4278344FE686C0750267C567 /* Amounts.swift */,
 				9ADAD7795DF5701C80300C18 /* AppSettings.swift */,
+				96B48E22E7E2D143AD103C57 /* BackupService.swift */,
 				3893BA7999A3137B6F608FC1 /* BalanceText.swift */,
 				6560C100E2FAB37D67C33DA5 /* BillCalculator.swift */,
 				60CA235AE57DD13D4FD6EEA1 /* ExportService.swift */,
@@ -457,6 +464,7 @@
 		9702F1151B8C80438686A1C8 /* Settings */ = {
 			isa = PBXGroup;
 			children = (
+				B7704FAE408A4FB024E90E80 /* BackupSettingsView.swift */,
 				0843D22CBEE944CF2B996F53 /* CurrencyPickerView.swift */,
 				94559591429499770FA2B991 /* EmailSettingsView.swift */,
 				A568AF6EEE0825048A6A9C1F /* ExportFile.swift */,
@@ -535,6 +543,7 @@
 			isa = PBXGroup;
 			children = (
 				87ABB454C932EDC967901709 /* Fixtures */,
+				B41678E90534CE9ED85AE616 /* BackupTests.swift */,
 				3BE98DE68046A840B91B56C1 /* ImportTests.swift */,
 				6CB6CFD3624E3958CE83BAE0 /* MailTests.swift */,
 				854F350E8BA47271FF6F1340 /* MoneyFormatterTests.swift */,
@@ -741,6 +750,8 @@
 				A397112CC1B3DADF451A4822 /* AppSettings.swift in Sources */,
 				BD9017A814DE0FB7A7CF47B0 /* Appearance+ColorScheme.swift in Sources */,
 				C30C20EDA82A3A35E665CA28 /* AttentionCard.swift in Sources */,
+				30510E9FF75F517F3A4CE6BD /* BackupService.swift in Sources */,
+				A4D50E1237A4E62AB0536BDD /* BackupSettingsView.swift in Sources */,
 				6E9B3944E6076B79A5CF6502 /* BalanceText.swift in Sources */,
 				7FE70AD3A38EBAD3580B3259 /* BillCalculator.swift in Sources */,
 				FCFF7486A1D55C8FEA9C280E /* BreakdownView.swift in Sources */,
@@ -840,6 +851,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				866AA0ABAFC997F8D427446E /* BackupTests.swift in Sources */,
 				F150779A87F7F9726E5015C3 /* ImportTests.swift in Sources */,
 				A6D4462EBBF215092D6DB63C /* MailTests.swift in Sources */,
 				1B0C8FE386BDB7753BD9BD5E /* MoneyFormatterTests.swift in Sources */,
@@ -1019,7 +1031,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
-				MARKETING_VERSION = 0.11.0;
+				MARKETING_VERSION = 0.12.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -1098,7 +1110,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
-				MARKETING_VERSION = 0.11.0;
+				MARKETING_VERSION = 0.12.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";

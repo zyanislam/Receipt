@@ -71,7 +71,7 @@ Receipt treats those exceptions as normal, shows its working for every number, a
 </tr>
 </table>
 
-**Also in there:** profile photos · tax and tip calculator · saved groups · rounding to whole amounts · search · pop-ups and an activity list · JSON backup and restore · CSV export · a sample hangout to play with (Settings → Try it out).
+**Also in there:** automatic backups to iCloud Drive · profile photos · tax and tip calculator · saved groups · rounding to whole amounts · search · pop-ups and an activity list · JSON backup and restore · CSV export · a sample hangout to play with (Settings → Try it out).
 
 ### Optional: payments both sides agree on
 

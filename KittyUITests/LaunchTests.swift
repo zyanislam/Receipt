@@ -51,16 +51,16 @@ final class LaunchTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-ui-testing"]
         app.launch()
-        app.tabBars.buttons["People"].tap()
-        app.buttons["Add a friend"].firstMatch.tap()
+        let addFriend = app.buttons["Add a friend"].firstMatch
+        tap(app.tabBars.buttons["People"], untilExists: addFriend)
         let name = app.textFields["Name"]
-        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        tap(addFriend, untilExists: name)
         name.tap()
         name.typeText("Ana")
 
         app.buttons["Add a photo"].tap()
         let picture = app.images.matching(NSPredicate(format: "label BEGINSWITH 'Photo'")).firstMatch
-        XCTAssertTrue(picture.waitForExistence(timeout: 20), "the photo library opens")
+        XCTAssertTrue(picture.waitForExistence(timeout: 90), "the photo library opens") // slow the first time on a new simulator
         tap(picture, untilExists: app.buttons["Change photo"])
 
         app.buttons["addFriend"].tap()
@@ -96,7 +96,7 @@ final class LaunchTests: XCTestCase {
         tap(app.buttons["Scan receipts"], untilExists: photos)
         photos.tap()
         let picture = app.images.matching(NSPredicate(format: "label BEGINSWITH 'Photo'")).firstMatch
-        XCTAssertTrue(picture.waitForExistence(timeout: 20))
+        XCTAssertTrue(picture.waitForExistence(timeout: 90))
         let add = app.buttons["Add"]
         for _ in 0..<3 where !(add.exists && add.isEnabled) {
             picture.tap()

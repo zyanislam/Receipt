@@ -86,6 +86,16 @@ struct SettingsView: View {
 
                 Section {
                     NavigationLink {
+                        BackupSettingsView()
+                    } label: {
+                        LabeledContent {
+                            Text(!services.backups.isOn ? "Off" : services.backups.problem == nil ? "On" : "Not working")
+                                .foregroundStyle(services.backups.problem == nil ? Theme.Color.textSecondary : Theme.Color.negative)
+                        } label: {
+                            Label("Automatic backups", systemImage: "externaldrive.badge.icloud")
+                        }
+                    }
+                    NavigationLink {
                         ReceiptsView(hangout: nil)
                     } label: {
                         Label("Scanned receipts", systemImage: "doc.text.image")

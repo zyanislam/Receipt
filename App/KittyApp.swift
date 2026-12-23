@@ -67,9 +67,19 @@ struct KittyApp: App {
             }
         case .background:
             scheduleIfWaiting()
+            await backUp()
         default:
             break
         }
+    }
+
+    /// Asks iOS for the few seconds a backup can take after the app has closed.
+    private func backUp() async {
+        guard services.backups.isOn, services.backups.hasChanges else { return }
+        let time = UIApplication.shared.beginBackgroundTask(withName: "backup")
+        // Not part of the view's task, which is cancelled if the app is opened again.
+        await Task { await services.backups.backUpIfNeeded() }.value
+        UIApplication.shared.endBackgroundTask(time)
     }
 
     private func updateInBackground() {

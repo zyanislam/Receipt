@@ -18,6 +18,7 @@ iOS app (SwiftUI + SwiftData) for splitting hangout costs. Read `docs/` before c
 - Notifications are local (`App/Notifier.swift`): a free Apple team can't use push. `MailService.onNews` reports each answer once; your own answers aren't news. Keep the completion-handler delegate methods, the `async` ones crash on tap.
 - Emails must go out under the sending account's own name (`MAIL_NAME`), not the name set in the app: with another name they landed in spam (tested 22 December 2026). Change one thing at a time when testing delivery.
 - Photos go through `PhotoData` only: small JPEGs with no location. Receipts are read on the phone, and a `ReceiptRecord` is a keepsake: never calculate from it. They never leave the phone except in the user's own backups.
+- Backups must never destroy a good copy: an empty store isn't backed up, a file is read back before old ones go, and only files matching `BackupService.isBackup` are deleted.
 - Commits: no AI co-author or attribution lines.
 
 ## Commands

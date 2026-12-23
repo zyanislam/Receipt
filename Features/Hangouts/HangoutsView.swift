@@ -74,7 +74,10 @@ struct HangoutsView: View {
             let settled = unpaidOnly ? [] : rows.filter { $0.1.isSettled }
             let ledger = services.ledger.ledger()
             List {
-                if query.isEmpty { ConfirmSection(error: $error) }
+                if query.isEmpty {
+                    BackupWarning()
+                    ConfirmSection(error: $error)
+                }
                 if query.isEmpty {
                     BalanceSlip(owedToMe: ledger.owedToMe, iOwe: ledger.iOwe)
                         .receiptRow(rule: false)
