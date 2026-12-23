@@ -209,7 +209,7 @@ struct ReceiptChipStyle: ButtonStyle {
 }
 
 /// Icon and words close together. Lists otherwise line icons up in a wide column.
-private struct CompactLabelStyle: LabelStyle {
+struct CompactLabelStyle: LabelStyle {
     func makeBody(configuration: Configuration) -> some View {
         HStack(spacing: Theme.Space.xs + 2) {
             configuration.icon

@@ -7,14 +7,14 @@ struct RootView: View {
 
     var body: some View {
         @Bindable var router = services.router
-        TabView {
-            Tab("Hangouts", systemImage: "receipt") {
+        TabView(selection: $router.screen) {
+            Tab("Hangouts", systemImage: "receipt", value: Router.Screen.hangouts) {
                 HangoutsView()
             }
-            Tab("People", systemImage: "person.2") {
+            Tab("People", systemImage: "person.2", value: Router.Screen.people) {
                 PeopleView()
             }
-            Tab("Settings", systemImage: "slider.horizontal.3") {
+            Tab("Settings", systemImage: "slider.horizontal.3", value: Router.Screen.settings) {
                 SettingsView()
             }
         }

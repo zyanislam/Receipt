@@ -42,6 +42,8 @@ struct HangoutDetailView: View {
             }
             .receiptRow(rule: false)
 
+            ConfirmSection(hangout: hangout, error: $error)
+
             if case .failure(let splitError) = calculation {
                 Label(SplitErrorText.message(for: splitError, in: hangout), systemImage: "exclamationmark.triangle")
                     .font(Theme.Font.body)
@@ -133,6 +135,7 @@ struct HangoutDetailView: View {
         }
         .sensoryFeedback(.impact, trigger: hangout.totalMinor)
         .animation(.snappy, value: hangout.totalMinor)
+        .animation(.snappy, value: services.mail.requests)
         .sheet(isPresented: $showingImage) {
             ShareImageSheet(hangout: hangout)
         }

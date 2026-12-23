@@ -48,4 +48,5 @@ Only through `DesignSystem/Tokens.swift` and `DesignSystem/Components/` (ARCHITE
 - Say balances in words ("You owe 1,200"), never a bare + or −. In a list, let the heading say it once (People: "Owes you", "You owe").
 - Explain only what isn't obvious; a list row is a name and an amount.
 - Anything marked by mistake can be undone straight away (`UndoBar`).
+- Something only you can answer gets an `AttentionCard`: solid blue, a big amount, full-size buttons. Nothing else is that loud.
 - Amounts stay on one line (`AmountText`), and drop ".00" when whole.

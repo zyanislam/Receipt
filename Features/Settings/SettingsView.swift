@@ -104,6 +104,26 @@ struct SettingsView: View {
                     Text("Your hangouts are stored on this iPhone. Only payments you email about go online. JSON is a full copy you can import again; CSV has each person's share and balance per hangout, for spreadsheets.")
                 }
 
+                Section {
+                    let hasSample = hangouts.contains { $0.id == SampleData.hangoutID }
+                    Button(hasSample ? "Start the sample again" : "Add a sample hangout", systemImage: "sparkles") {
+                        do {
+                            try services.sample.add()
+                            services.router.showHangouts()
+                        } catch { self.error = error }
+                    }
+                    if hasSample {
+                        Button("Remove the sample", systemImage: "trash", role: .destructive) {
+                            do { try services.sample.remove() } catch { self.error = error }
+                        }
+                        .foregroundStyle(Theme.Color.negative)
+                    }
+                } header: {
+                    Text("Try it out")
+                } footer: {
+                    Text("Made-up friends and a payment to confirm. It counts in your totals until you remove it. Nobody is emailed.")
+                }
+
                 Section("About") {
                     LabeledContent("Version", value: Bundle.main.appVersion)
                 }

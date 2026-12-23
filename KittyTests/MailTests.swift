@@ -302,6 +302,54 @@ struct MailTests {
         #expect(ActivityLog(defaults: defaults).items.count == 2, "kept for next time")
     }
 
+    private var sample: SampleData {
+        SampleData(context: container.mainContext, people: people, hangouts: hangouts, mail: mail)
+    }
+
+    @Test func theSampleHasAPaymentToConfirmAndEmailsNobody() async throws {
+        var popUps = 0
+        mail.onNews = { popUps += $0.count }
+        await service.clearCalls()
+        let hangout = try sample.add()
+        #expect(popUps == 1)
+        #expect(mail.toConfirm.map(\.hangout.id) == [SampleData.hangoutID])
+        await mail.refresh()
+        #expect(mail.toConfirm.count == 1, "checking for answers keeps it")
+
+        try await mail.confirm(try #require(mail.toConfirm.first?.request))
+        #expect(mail.toConfirm.isEmpty)
+        #expect(hangouts.status(for: hangout).paid == 2)
+
+        try sample.add()
+        try await mail.reject(try #require(mail.toConfirm.first?.request))
+        #expect(mail.toConfirm.isEmpty)
+        #expect(await service.calls.isEmpty)
+    }
+
+    @Test func removingTheSampleLeavesYourDataAlone() async throws {
+        let context = container.mainContext
+        let peopleBefore = Set(try context.fetch(FetchDescriptor<Person>()).map(\.id))
+        try await mail.ask(transfer(from: ana), in: dinner)
+        try sample.add()
+        try sample.add()
+        #expect(try context.fetchCount(FetchDescriptor<Hangout>()) == 2, "adding again starts afresh")
+        try sample.remove()
+        #expect(try context.fetch(FetchDescriptor<Hangout>()).map(\.id) == [dinner.id])
+        #expect(Set(try context.fetch(FetchDescriptor<Person>()).map(\.id)) == peopleBefore)
+        #expect(mail.requests.count == 1, "your own request is still there")
+
+        // A sample friend you used yourself stays, archived, so your hangout still adds up.
+        try sample.add()
+        let rafi = try #require(try context.fetch(FetchDescriptor<Person>()).first { $0.id == SampleData.friendIDs[0] })
+        let own = try hangouts.create(title: "Mine", date: .now, people: [me, rafi])
+        try sample.remove()
+        #expect(own.orderedPeople.count == 2)
+        #expect(rafi.isArchived)
+        try sample.add()
+        #expect(!rafi.isArchived)
+        #expect(try context.fetchCount(FetchDescriptor<Person>()) == peopleBefore.count + 3)
+    }
+
     @Test func deletingOnlineKeepsConfirmedPayments() async throws {
         try await mail.ask(transfer(from: ana), in: dinner)
         await service.set(state: "confirmed")

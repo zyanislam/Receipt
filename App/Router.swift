@@ -11,8 +11,13 @@ final class Router {
         var id: UUID { hangoutID }
     }
 
+    enum Screen: Hashable { case hangouts, people, settings }
+
+    var screen = Screen.hangouts
     var showsActivity = false
     var settling: Settling?
+
+    func showHangouts() { screen = .hangouts }
 
     /// From a tapped notification. Waits for a sheet that's already open, so a half-written expense isn't lost.
     func settle(_ hangoutID: UUID) {

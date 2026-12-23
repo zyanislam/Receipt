@@ -115,7 +115,8 @@ struct HangoutsView: View {
 
     private func row(_ hangout: Hangout, _ status: HangoutStatus) -> some View {
         NavigationLink(value: hangout) {
-            HangoutRow(hangout: hangout, status: status)
+            HangoutRow(hangout: hangout, status: status,
+                       toConfirm: services.mail.toConfirm.filter { $0.hangout.id == hangout.id }.count)
         }
         .receiptRow()
         .swipeActions {
@@ -167,6 +168,8 @@ struct BalanceLines: View {
 struct HangoutRow: View {
     let hangout: Hangout
     let status: HangoutStatus
+    /// Payments here waiting for your answer.
+    var toConfirm = 0
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.xs + 2) {
@@ -179,7 +182,7 @@ struct HangoutRow: View {
                 AmountText(money: status.total, formatter: hangout.formatter, tone: status.isSettled ? .muted : .neutral)
             }
             AdaptiveRow {
-                ReceiptCaption(subtitle, color: status.hasError ? Theme.Color.negative : Theme.Color.textSecondary)
+                ReceiptCaption(subtitle, color: status.hasError ? Theme.Color.negative : toConfirm > 0 ? Theme.Color.accent : Theme.Color.textSecondary)
             } trailing: {
                 if !status.isSettled && !status.mine.isZero {
                     ReceiptCaption(mine, color: status.mine.isPositive ? Theme.Color.positive : Theme.Color.negative)
@@ -205,6 +208,7 @@ struct HangoutRow: View {
         } else if status.isSettled {
             parts.append(String(localized: "Settled"))
         } else {
+            if toConfirm > 0 { parts.append(String(localized: "\(toConfirm) to confirm")) }
             parts.append(SpokenText.paidCount(paid: status.paid, of: status.owing))
             if let mine = SpokenText.yourNet(status.mine, hangout.formatter) { parts.append(mine) }
         }
@@ -218,6 +222,7 @@ struct HangoutRow: View {
         if status.hasError { return String(localized: "\(date) · Needs attention") }
         if !status.hasExpenses { return String(localized: "\(date) · No expenses yet") }
         if status.isSettled { return String(localized: "\(date) · Settled") }
+        if toConfirm > 0 { return String(localized: "\(date) · \(toConfirm) to confirm") }
         return String(localized: "\(date) · \(status.paid)/\(status.owing) paid")
     }
 }

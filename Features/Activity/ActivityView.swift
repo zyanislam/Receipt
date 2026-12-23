@@ -74,22 +74,23 @@ private extension Activity.Kind {
     }
 }
 
-/// Payments friends say they made to you, with the answer right there. Empty when there are none.
+/// Payments friends say they made to you, as cards with the answer right there. Empty when there are none.
 struct ConfirmSection: View {
+    /// Only this hangout's, or nil for all of them.
+    var hangout: Hangout?
     @Binding var error: Error?
     @Environment(AppServices.self) private var services
 
     var body: some View {
-        let waiting = services.mail.toConfirm
+        let waiting = services.mail.toConfirm.filter { hangout == nil || $0.hangout.id == hangout?.id }
         if !waiting.isEmpty {
             Section {
                 ForEach(waiting, id: \.request.id) { item in
                     ClaimRow(request: item.request, hangout: item.hangout, formatter: item.hangout.formatter,
-                             showsHangout: true, error: $error)
+                             showsHangout: hangout == nil, error: $error)
                 }
-            } header: {
-                Text("Did you get it? · \(waiting.count)").receiptHeader()
             }
+            .sensoryFeedback(.warning, trigger: waiting.count) { old, new in new > old }
         }
     }
 }
@@ -102,16 +103,28 @@ struct ActivityToolbarItem: ToolbarContent {
         ToolbarItem(placement: .topBarTrailing) {
             let count = services.mail.newCount
             Button { services.router.showsActivity = true } label: {
-                if count > 0 {
-                    Image(systemName: "bell.badge")
-                        .symbolRenderingMode(.palette)
-                        .foregroundStyle(Theme.Color.alert, Theme.Color.textPrimary)
-                } else {
-                    Image(systemName: "bell")
-                }
+                BellIcon(hasNews: count > 0)
             }
             .accessibilityLabel("Activity")
             .accessibilityValue(count > 0 ? String(localized: "\(count) new") : "")
+        }
+    }
+}
+
+/// Toolbars drop overlays, and use the light-mode version of colours in a palette. So the dot is the
+/// symbol's own, and its colours are worked out here for the current mode.
+private struct BellIcon: View {
+    let hasNews: Bool
+    @Environment(\.self) private var environment
+
+    var body: some View {
+        if hasNews {
+            Image(systemName: "bell.badge")
+                .symbolRenderingMode(.palette)
+                .foregroundStyle(Color(Theme.Color.alert.resolve(in: environment)),
+                                 Color(Theme.Color.textPrimary.resolve(in: environment)))
+        } else {
+            Image(systemName: "bell")
         }
     }
 }

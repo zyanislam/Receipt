@@ -1,31 +1,155 @@
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-dark.svg">
+  <img src="docs/images/logo-light.svg" alt="Receipt logo: an asterisk with one of its six arms pulled away" height="96">
+</picture>
+
 # Receipt
 
-A clean, personal iOS app for splitting hangout costs with friends: equal splits, exceptions (pay more, not sharing, fixed amounts, someone covering someone), saved history, and check-offs for who has paid.
+**Split the night, not the friendship.**
 
-*The app is called **Receipt**. The code, Xcode project, bundle ID (`app.kitty.Kitty`) and repo keep the working name Kitty.*
+An iPhone app for splitting hangout costs with friends, including the awkward bits:<br>
+the extra cocktail, the friend who left early, and who has *actually* paid.
 
-## Docs
-| File | What's in it |
-|---|---|
-| [docs/PRODUCT.md](docs/PRODUCT.md) | What the app does, scenarios, screens, open questions |
-| [docs/SPLIT_RULES.md](docs/SPLIT_RULES.md) | Exact split maths, rounding, settlement, worked examples (= tests) |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Stack, layers, folders, SplitKit API, testing |
-| [docs/DATA_MODEL.md](docs/DATA_MODEL.md) | SwiftData models |
-| [docs/ROADMAP.md](docs/ROADMAP.md) | Milestones M0–M6 and later |
-| [docs/DESIGN.md](docs/DESIGN.md) | Placeholder for the visual design |
+![iOS 18+](https://img.shields.io/badge/iOS-18%2B-111111?logo=apple&logoColor=white)
+![Swift 6](https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white)
+![SwiftUI and SwiftData](https://img.shields.io/badge/SwiftUI-SwiftData-2747D9)
+![No app dependencies](https://img.shields.io/badge/third--party_code_in_the_app-none-111111)
 
-## Stack
-SwiftUI · Observation · SwiftData · Swift 6 · iOS 18+ · local `SplitKit` package for all money maths · Swift Testing.
+[Features](#features) · [How the maths works](#how-the-maths-works) · [Get it running](#get-it-running) · [Under the hood](#under-the-hood) · [Contributing](CONTRIBUTING.md)
 
-## Getting started
+<br>
+
+<img src="docs/images/hero.png" alt="Three iPhones showing Receipt: a shareable paper receipt, the hangouts list with a payment to confirm, and the same list in dark mode">
+
+</div>
+
+## Why
+
+Splitting a bill equally is easy. Real nights out aren't equal. Someone had their own drink, someone is paying for someone else, someone only joined for dessert, and two weeks later nobody remembers who still owes what.
+
+Receipt treats those exceptions as normal, shows its working for every number, and keeps track until everyone is square. **Only you need the app.** Your friends just get a receipt.
+
+## Features
+
+<table>
+<tr>
+<td width="33%" align="center"><img src="docs/images/expense.png" alt="Editing a $180 dinner split between five people, with a cocktail added for Maya and a fixed $20 for Sam" width="250"></td>
+<td width="33%" align="center"><img src="docs/images/breakdown.png" alt="Maya's share explained line by line: a $12 cocktail, a $37 equal share and $10 of dessert" width="250"></td>
+<td width="33%" align="center"><img src="docs/images/settle.png" alt="Settle up, with a blue card asking whether Maya's $59 arrived" width="250"></td>
+</tr>
+<tr>
+<td valign="top"><b>Exceptions in one tap</b><br>Fixed amounts, extra items, double portions, not sharing, or someone else paying. For one bill or the whole night.</td>
+<td valign="top"><b>Every number explained</b><br>Tap a name to see exactly why they owe what they owe.</td>
+<td valign="top"><b>Settle up in fewer payments</b><br>Debts are netted. Check people off, record part payments, and undo mistakes.</td>
+</tr>
+<tr>
+<td width="33%" align="center"><img src="docs/images/image.png" alt="A torn-paper receipt image listing items, shares and who pays whom" width="250"></td>
+<td width="33%" align="center"><img src="docs/images/people.png" alt="People grouped by who owes you, who you owe and who is all square" width="250"></td>
+<td width="33%" align="center"><img src="docs/images/home-dark.png" alt="The hangouts list in dark mode" width="250"></td>
+</tr>
+<tr>
+<td valign="top"><b>Send a real receipt</b><br>Share the night as an image or as text, in any app.</td>
+<td valign="top"><b>It remembers</b><br>Balances follow people across hangouts, with one total per currency.</td>
+<td valign="top"><b>Made with care</b><br>Dark mode, VoiceOver in plain words, large text and high contrast.</td>
+</tr>
+</table>
+
+**Also in there:** tax and tip calculator · saved groups · rounding to whole amounts · search · pop-ups and an activity list · JSON backup and restore · CSV export · a sample hangout to play with (Settings → Try it out).
+
+### Optional: payments both sides agree on
+
+Connect the small [email service](server/README.md) in this repo, and friends can answer without installing anything. A payment only counts once the person who's owed says it arrived.
+
+```mermaid
+flowchart LR
+    A["You tap <b>Email</b>"] --> B["Friend gets<br>their share"]
+    B --> C["They tap<br><b>I've paid</b>"]
+    C --> D{"Did it<br>arrive?"}
+    D -- "Yes, I got it" --> E["Paid ✓"]
+    D -- "Not yet" --> B
+```
+
+It runs on your own free Cloudflare account and sends from your own Gmail.
+
+## How the maths works
+
+A real one from the screenshots. Dinner was **$180**. Maya had a $12 cocktail, and Sam said he'd put in exactly $20.
+
+| | | |
+|---|---|---:|
+| Maya's cocktail | hers alone | $12 |
+| Sam | fixed | $20 |
+| What's left | $180 − $12 − $20 | $148 |
+| **You, Maya, Leo and Priya** | $148 ÷ 4 | **$37 each** |
+| **Maya in total** | $37 + $12 | **$49** |
+
+- **No cent goes missing.** Money is whole cents, never floating point, and shares always add up to the bill.
+- **Same input, same answer.** Leftover cents are handed out by a fixed rule, never at random.
+- **Nothing calculated is stored.** Only facts are saved: expenses, rules and payments. Edit an old bill and everything after it is right.
+
+The full specification, with worked examples that double as tests, is in [SPLIT_RULES.md](docs/SPLIT_RULES.md).
+
+## Get it running
+
+You need a Mac with a recent Xcode and [Homebrew](https://brew.sh). A free Apple ID is enough.
+
 ```bash
+git clone https://github.com/zyanislam/Receipt.git
+cd Receipt
 brew install xcodegen
 xcodegen generate
 open Kitty.xcodeproj
 ```
-Engine tests: `swift test --package-path Packages/SplitKit`
-App logic tests without the simulator: `scripts/test-core-on-mac.sh`
-Install on a connected iPhone: `scripts/install-on-iphone.sh` (with a free Apple ID, run it again every 7 days; your data is kept)
 
-## Status
-M0–M5 done: project setup, the split engine, the basic loop, exceptions in the UI, memory and tracking, and sharing and settings (share summaries, defaults, per-hangout settings, JSON/CSV export and JSON import). Next: M6, your visual design.
+Pick an iPhone simulator and press Run. Then try **Settings → Try it out → Add a sample hangout**.
+
+**On your own iPhone:** set `DEVELOPMENT_TEAM` in `project.yml` to your team ID, change the bundle ID if Xcode says it's taken, connect the phone and run `scripts/install-on-iphone.sh`. With a free Apple ID the app stops opening after 7 days; run the script again and your data is still there.
+
+**The email service** is optional: `server/setup.sh` walks you through it. See [server/README.md](server/README.md).
+
+## Under the hood
+
+```mermaid
+flowchart TD
+    UI["<b>Features</b><br>SwiftUI screens"] --> S["<b>Services</b><br>use cases, no UI code"]
+    UI -.-> DS["<b>DesignSystem</b><br>tokens and components"]
+    S --> P["<b>Persistence</b><br>SwiftData, facts only"]
+    S --> K["<b>SplitKit</b><br>all money maths, Foundation only"]
+    S -. optional .-> M["<b>server</b><br>Cloudflare Worker + SQLite"]
+```
+
+- **SplitKit** is a separate Swift package with no idea there's an app around it, so every rule can be tested in milliseconds.
+- **The phone is the source of truth.** The email service only ever holds the payments you asked about.
+- **Upgrades are tested against a real old database**, so updating the app never costs you your history.
+
+| Tests | Run them |
+|---|---|
+| Split engine | `swift test --package-path Packages/SplitKit` |
+| App logic, no simulator needed | `scripts/test-core-on-mac.sh` |
+| Email service | `cd server && npm ci && npm test` |
+
+<details>
+<summary><b>Docs</b></summary>
+
+| | |
+|---|---|
+| [PRODUCT.md](docs/PRODUCT.md) | What it does, and every kind of exception |
+| [SPLIT_RULES.md](docs/SPLIT_RULES.md) | The exact maths, rounding and settling up |
+| [ARCHITECTURE.md](docs/ARCHITECTURE.md) | Layers, folders, data flow |
+| [DATA_MODEL.md](docs/DATA_MODEL.md) | What's stored, and the backup format |
+| [DESIGN.md](docs/DESIGN.md) | The receipt look and the interaction rules |
+| [ROADMAP.md](docs/ROADMAP.md) | What's done and what's next |
+
+</details>
+
+> **Why does the code say Kitty?** A *kitty* is a pot of money that friends share. It was the working name, and the project, code and bundle ID still use it.
+
+## Privacy
+
+No account, no ads, no tracking. Everything stays on your iPhone. If you connect the email service, only the payments you email about go online, to your own server, and they're deleted 30 days after they're settled, or after 90 days without an answer.
+
+## Contributing
+
+Ideas, bug reports and pull requests are welcome. Start with the [guidelines](CONTRIBUTING.md); they're short.

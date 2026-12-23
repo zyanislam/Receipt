@@ -20,6 +20,9 @@ enum Theme {
         static let negative = dynamic(light: 0xB5470F, dark: 0xFF9F5A)
         /// The dot that says something is new.
         static let alert = dynamic(light: 0xC62828, dark: 0xFF6B6B)
+        /// An `AttentionCard` and what's on it: white on blue, 7:1, the same in dark mode.
+        static let attention = dynamic(light: 0x2747D9, dark: 0x2747D9)
+        static let onAttention = dynamic(light: 0xFFFFFF, dark: 0xFFFFFF)
         /// Dashed rules between lines.
         static let separator = dynamic(light: 0xBDBDBD, dark: 0x3D3D3D, highLight: 0x767676, highDark: 0x8A8A8A)
         /// Dotted leaders between a label and its amount.
@@ -66,6 +69,8 @@ enum Theme {
         /// Amounts: monospaced so columns line up.
         static let amount = SwiftUI.Font.system(.body, design: .monospaced, weight: .medium)
         static let amountLarge = SwiftUI.Font.system(.title, design: .monospaced, weight: .semibold)
+        /// The amount on an `AttentionCard`.
+        static let amountHero = SwiftUI.Font.system(.largeTitle, design: .monospaced, weight: .bold)
         /// Small capitals-style labels: section headers, dates, rule captions.
         static let label = SwiftUI.Font.system(.caption, design: .monospaced, weight: .medium)
         static let caption = SwiftUI.Font.system(.caption, design: .monospaced)

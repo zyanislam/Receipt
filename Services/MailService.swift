@@ -201,8 +201,32 @@ final class MailService {
 
     /// It didn't arrive: the payer is emailed to check.
     func reject(_ request: PaymentRequest) async throws {
+        if request.id == Self.sampleID {
+            removeSampleClaim()
+            return
+        }
         _ = try await call("POST", "/\(request.id.uuidString)/reject")
         await refresh()
+    }
+
+    // MARK: Sample
+
+    /// The sample hangout's claim. The service never hears of it, so nobody is emailed.
+    private static let sampleID = UUID(uuidString: "5A3B1E00-0000-4000-8000-000000000009")!
+
+    func addSampleClaim(_ transfer: Transfer, in hangout: Hangout) {
+        let claim = PaymentRequest(id: Self.sampleID, hangoutID: hangout.id, kind: Payment.Kind.settlement.rawValue,
+                                   amountMinor: transfer.amount.minor, payerID: transfer.from.rawValue,
+                                   receiverID: transfer.to.rawValue, state: .claimed)
+        keep(requests.filter { $0.id != claim.id } + [claim])
+        let news = Activity(.saysPaid, claim)
+        activity.add([news])
+        onNews([(news, hangout)])
+    }
+
+    func removeSampleClaim() {
+        guard requests.contains(where: { $0.id == Self.sampleID }) else { return }
+        keep(requests.filter { $0.id != Self.sampleID })
     }
 
     // MARK: Refreshing
@@ -262,6 +286,9 @@ final class MailService {
             } else {
                 messages.append((request, ["close"]))
             }
+        }
+        active += try requests.filter { $0.id == Self.sampleID }.filter { claim in
+            try hangout(claim.hangoutID).map { stillApplies(claim, in: $0) } ?? false
         }
         keep(active)
         activity.add(news.map(\.activity))

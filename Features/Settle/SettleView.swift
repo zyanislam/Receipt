@@ -49,11 +49,13 @@ struct SettleView: View {
             case .success(let result):
                 let claims = services.mail.claims(in: hangout)
                 // First: it's what a notification opens this page for.
-                if !claims.isEmpty {
+                ConfirmSection(hangout: hangout, error: $error)
+                let others = claims.filter { hangout.person($0.receiverID)?.isMe != true }
+                if !others.isEmpty {
                     Section {
-                        ForEach(claims) { ClaimRow(request: $0, hangout: hangout, formatter: formatter, error: $error) }
+                        ForEach(others) { ClaimRow(request: $0, hangout: hangout, formatter: formatter, error: $error) }
                     } header: {
-                        Text("Says paid · \(claims.count)").receiptHeader()
+                        Text("Says paid · \(others.count)").receiptHeader()
                     }
                 }
                 if !(result.transfers.isEmpty && payments.isEmpty) {
