@@ -22,7 +22,7 @@ the extra cocktail, the friend who left early, and who has *actually* paid.
 
 <br>
 
-<img src="docs/images/hero.png" alt="Three iPhones showing Receipt: friends as profile circles, the home page with a payment to confirm and a balance on torn paper, and the home page in dark mode">
+<img src="docs/screenshots/banner.png" alt="Three iPhones showing Receipt: friends as profile circles, the home page with a payment to confirm and a balance on torn paper, and the home page in dark mode">
 
 </div>
 
@@ -36,9 +36,9 @@ Receipt treats those exceptions as normal, shows its working for every number, a
 
 <table>
 <tr>
-<td width="33%" align="center"><img src="docs/images/expense.png" alt="Editing a $180 dinner split between five people, with a cocktail added for Maya and a fixed $20 for Sam" width="250"></td>
-<td width="33%" align="center"><img src="docs/images/breakdown.png" alt="Maya's share explained line by line: a $12 cocktail, a $37 equal share and $10 of dessert" width="250"></td>
-<td width="33%" align="center"><img src="docs/images/settle.png" alt="Settle up, with a blue card asking whether Maya's $59 arrived" width="250"></td>
+<td width="33%" align="center"><img src="docs/screenshots/expense.png" alt="Editing a $180 dinner split between five people, with a cocktail added for Maya and a fixed $20 for Sam" width="250"></td>
+<td width="33%" align="center"><img src="docs/screenshots/breakdown.png" alt="Maya's share explained line by line: a $12 cocktail, a $37 equal share and $10 of dessert" width="250"></td>
+<td width="33%" align="center"><img src="docs/screenshots/settle.png" alt="Settle up, with a blue card asking whether Maya's $59 arrived" width="250"></td>
 </tr>
 <tr>
 <td valign="top"><b>Exceptions in one tap</b><br>Fixed amounts, extra items, double portions, not sharing, or someone else paying. For one bill or the whole night.</td>
@@ -46,14 +46,24 @@ Receipt treats those exceptions as normal, shows its working for every number, a
 <td valign="top"><b>Settle up in fewer payments</b><br>Debts are netted. Check people off, record part payments, and undo mistakes.</td>
 </tr>
 <tr>
-<td width="33%" align="center"><img src="docs/images/image.png" alt="A torn-paper receipt image listing items, shares and who pays whom" width="250"></td>
-<td width="33%" align="center"><img src="docs/images/people.png" alt="Friends as round profile circles, ringed in blue if they owe you and orange if you owe them" width="250"></td>
-<td width="33%" align="center"><img src="docs/images/home-dark.png" alt="The home page in dark mode" width="250"></td>
+<td width="33%" align="center"><img src="docs/screenshots/image.png" alt="A torn-paper receipt image listing items, shares and who pays whom" width="250"></td>
+<td width="33%" align="center"><img src="docs/screenshots/people.png" alt="Friends as round profile circles, ringed in blue if they owe you and orange if you owe them" width="250"></td>
+<td width="33%" align="center"><img src="docs/screenshots/home-dark.png" alt="The home page in dark mode" width="250"></td>
 </tr>
 <tr>
 <td valign="top"><b>Send a real receipt</b><br>Share the night as an image or as text, in any app.</td>
 <td valign="top"><b>It remembers</b><br>Balances follow people across hangouts. A ring round each friend shows who owes whom.</td>
 <td valign="top"><b>Made with care</b><br>Dark mode, VoiceOver in plain words, large text and high contrast.</td>
+</tr>
+<tr>
+<td width="33%" align="center"><img src="docs/screenshots/splash.png" alt="The splash screen: the logo alone in the middle, with Arizona in small letters at the bottom" width="250"></td>
+<td width="33%" align="center"><img src="docs/screenshots/empty.png" alt="The home page before the first hangout: a torn slip saying nothing to split yet, and an outlined card for the first one" width="250"></td>
+<td width="33%" align="center"><img src="docs/screenshots/detail.png" alt="A hangout: a payment to confirm, what was bought, the total and each person's share" width="250"></td>
+</tr>
+<tr>
+<td valign="top"><b>A quiet start</b><br>Just the mark, and Arizona, who made it.</td>
+<td valign="top"><b>Nothing to set up</b><br>No account. Add your first hangout, or look around with a sample.</td>
+<td valign="top"><b>One page per night out</b><br>What was bought, who owes what, and anything waiting for you.</td>
 </tr>
 </table>
 

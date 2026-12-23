@@ -31,4 +31,4 @@ iOS app (SwiftUI + SwiftData) for splitting hangout costs. Read `docs/` before c
 - App tests: always run them on **both iOS 18 and the latest iOS** (27 now).
   - iOS 18: a temporary simulator. `xcodebuild build-for-testing … ARCHS=arm64`, then `test-without-building` for `KittyUITests` and `KittyTests` separately (together, xcodebuild can hang after the tests end).
   - Latest iOS: a real iPhone, after asking. The iOS 27 simulator never settles on an 8 GB Mac. Use a separate copy with another bundle ID and made-up data, never the installed app, and remove it afterwards. A free Apple account allows 3 apps on a phone, so there may be no room for the UI test runner.
-- Screenshots, for the README or anywhere else: from the latest iOS, with made-up people.
+- Screenshots, for the README or anywhere else: from the latest iOS, with made-up people shown as the app shows them (a letter, never a drawn face). They live in `docs/screenshots`; when they change a lot, give the banner a new name so browsers don't show an old copy.
