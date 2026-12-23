@@ -117,10 +117,9 @@ struct HangoutCard: View {
             top {
                 Image(systemName: kind.symbol)
                     .font(Theme.Font.checkBox)
-                    .foregroundStyle(Theme.Color.onTint)
+                    .foregroundStyle(status.isSettled ? Theme.Color.textSecondary : Theme.Color.textPrimary)
                     .frame(width: Theme.Size.tile, height: Theme.Size.tile)
-                    .background(status.isSettled ? Theme.Color.track : Theme.Color.tint(kind.rawValue),
-                                in: RoundedRectangle(cornerRadius: Theme.Radius.tile))
+                    .background(Theme.Color.quiet, in: RoundedRectangle(cornerRadius: Theme.Radius.tile))
                 VStack(alignment: .leading, spacing: 3) {
                     Text(hangout.title)
                         .font(Theme.Font.headline)
@@ -132,12 +131,9 @@ struct HangoutCard: View {
                 AmountText(money: status.total, formatter: hangout.formatter, tone: status.isSettled ? .muted : .neutral)
             }
             AdaptiveRow(alignment: .center) {
-                AvatarStack(people: hangout.orderedPeople)
+                AvatarStack(people: hangout.orderedPeople.filter { !$0.isMe }, limit: 4)
             } trailing: {
                 pill
-            }
-            if !status.isSettled && status.owing > 0 {
-                PaidMeter(paid: status.paid, owing: status.owing)
             }
         }
         .padding(Theme.Space.m)
@@ -153,11 +149,14 @@ struct HangoutCard: View {
             StatusPill(text: String(localized: "\(toConfirm) to confirm"), symbol: "bell.fill",
                        color: Theme.Color.onAttention, background: Theme.Color.attention)
         } else if status.isSettled {
-            StatusPill(text: String(localized: "All square"), symbol: "checkmark",
-                       color: Theme.Color.textSecondary, background: Theme.Color.track)
+            Label("All square", systemImage: "checkmark")
+                .labelStyle(CompactLabelStyle())
+                .font(Theme.Font.pill)
+                .foregroundStyle(Theme.Color.textSecondary)
         } else if let mine = SpokenText.yourNet(status.mine, hangout.formatter), !status.mine.isZero {
-            StatusPill(text: mine, color: status.mine.isPositive ? Theme.Color.positive : Theme.Color.negative,
-                       background: status.mine.isPositive ? Theme.Color.positiveSoft : Theme.Color.negativeSoft)
+            Text(mine)
+                .font(Theme.Font.pill)
+                .foregroundStyle(status.mine.isPositive ? Theme.Color.positive : Theme.Color.negative)
         }
     }
 

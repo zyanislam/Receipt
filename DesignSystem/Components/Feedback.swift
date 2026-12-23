@@ -48,20 +48,3 @@ struct SettledStamp: View {
             }
     }
 }
-
-/// One segment per person who owes, filled once they've paid.
-struct PaidMeter: View {
-    let paid: Int
-    let owing: Int
-
-    var body: some View {
-        HStack(spacing: Theme.Space.xs) {
-            ForEach(0..<max(owing, 0), id: \.self) { index in
-                Capsule()
-                    .fill(index < paid ? Theme.Color.accent : Theme.Color.track)
-                    .frame(height: Theme.Size.meter)
-            }
-        }
-        .accessibilityHidden(true)
-    }
-}

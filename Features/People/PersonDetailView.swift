@@ -22,7 +22,7 @@ struct PersonDetailView: View {
         List {
             Section {
                 VStack(spacing: Theme.Space.s) {
-                    PhotoEditor(photo: person.photo, name: person.displayName, seed: person.colorSeed, emoji: person.emoji) { data in
+                    PhotoEditor(photo: person.photo, name: person.displayName, emoji: person.emoji) { data in
                         run { try services.people.setPhoto(data, of: person) }
                     }
                     Text(person.displayName)

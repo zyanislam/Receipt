@@ -21,7 +21,6 @@ enum PhotoCache {
 struct PhotoEditor: View {
     var photo: Data?
     let name: String
-    var seed = 0
     var emoji: String?
     /// Nil removes the photo.
     let onChange: (Data?) -> Void
@@ -57,7 +56,7 @@ struct PhotoEditor: View {
     }
 
     private var circle: some View {
-        ProfileCircle(photo: photo, name: name, seed: seed, emoji: emoji, size: Theme.Size.avatarHero)
+        ProfileCircle(photo: photo, name: name, emoji: emoji, size: Theme.Size.avatarHero)
             .overlay { if loading { ProgressView() } }
             .overlay(alignment: .bottomTrailing) {
                 Image(systemName: photo == nil ? "camera.fill" : "pencil")

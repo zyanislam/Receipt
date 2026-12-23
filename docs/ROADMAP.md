@@ -87,8 +87,8 @@ Each milestone ends with something that works on a phone.
 - [x] Balance on a torn ink-black slip; friends with something open in a strip, one tap from their page
 - [x] Hangouts as cards with a picture (guessed from the words), who came, and where things stand
 - [x] People as profile circles, ringed by who owes whom, with photos (schema version 3, backup format 3)
-- [x] Colour for people and hangouts, the same in light and dark
 - [x] 0.10.1: a slower splash with the maker's name, and an empty home page that matches the full one
+- [x] 0.10.2: calmer: colour only for money and photos, less on each card, and the maker's name at the foot of the splash
 
 ## Later
 - iCloud sync across your devices

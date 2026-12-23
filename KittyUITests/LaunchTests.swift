@@ -73,7 +73,7 @@ final class LaunchTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-ui-testing"]
         app.launch()
-        app.buttons["See a sample"].tap()
+        app.buttons["See a sample first"].tap()
         let confirm = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Yes, it arrived'")).firstMatch
         XCTAssertTrue(confirm.waitForExistence(timeout: 5))
         confirm.tap()

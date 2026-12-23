@@ -6,15 +6,14 @@ struct PersonAvatar: View {
     var size = Theme.Size.avatar
 
     var body: some View {
-        ProfileCircle(photo: person.photo, name: person.displayName, seed: person.colorSeed, emoji: person.emoji, size: size)
+        ProfileCircle(photo: person.photo, name: person.displayName, emoji: person.emoji, size: size)
     }
 }
 
-/// A photo, or an emoji or initial on the person's own paper colour.
+/// A photo, or an emoji or initial on plain grey.
 struct ProfileCircle: View {
     var photo: Data?
     let name: String
-    var seed = 0
     var emoji: String?
     var size = Theme.Size.avatar
 
@@ -24,7 +23,7 @@ struct ProfileCircle: View {
         // Big circles already have room; only the small ones grow with the text.
         let side = size > Theme.Size.avatarLarge ? size : size * scale
         ZStack {
-            Circle().fill(Theme.Color.tint(seed))
+            Circle().fill(Theme.Color.quiet)
             if let photo, let image = PhotoCache.image(photo) {
                 Image(uiImage: image)
                     .resizable()
@@ -34,11 +33,11 @@ struct ProfileCircle: View {
             } else if let initial = name.trimmingCharacters(in: .whitespaces).first {
                 Text(String(initial).uppercased())
                     .font(font)
-                    .foregroundStyle(Theme.Color.onTint)
+                    .foregroundStyle(Theme.Color.textPrimary)
             } else {
                 Image(systemName: "person.fill")
                     .font(font)
-                    .foregroundStyle(Theme.Color.onTint)
+                    .foregroundStyle(Theme.Color.textPrimary)
             }
         }
         .frame(width: side, height: side)

@@ -31,9 +31,6 @@ enum Theme {
         /// An `AttentionCard` and what's on it: white on blue, 7:1, the same in dark mode.
         static let attention = dynamic(light: 0x2747D9, dark: 0x2747D9)
         static let onAttention = dynamic(light: 0xFFFFFF, dark: 0xFFFFFF)
-        /// Behind words in `positive` and `negative`.
-        static let positiveSoft = dynamic(light: 0xE6EAFC, dark: 0x232A4D)
-        static let negativeSoft = dynamic(light: 0xFBEADF, dark: 0x40281A)
         /// Dashed rules between lines.
         static let separator = dynamic(light: 0xBDBDBD, dark: 0x3D3D3D, highLight: 0x767676, highDark: 0x8A8A8A)
         /// Dotted leaders between a label and its amount.
@@ -50,10 +47,8 @@ enum Theme {
         static let swipeAction = dynamic(light: 0x2747D9, dark: 0x2747D9)
         static let swipeNeutral = dynamic(light: 0x5E5E5E, dark: 0x5E5E5E)
 
-        /// Cheerful paper colours for people and hangouts, the same in dark mode. `onTint` is readable on all of them.
-        static let onTint = dynamic(light: 0x111111, dark: 0x111111)
-        private static let tints = [0xFFD0B5, 0xBFD8FF, 0xC9ECBE, 0xFFE28A, 0xDCCBFF, 0xFFC4D6].map { dynamic(light: $0, dark: $0) }
-        static func tint(_ seed: Int) -> SwiftUI.Color { tints[abs(seed % tints.count)] }
+        /// Behind initials and pictures. Plain grey: colour is kept for money, and for people's own photos.
+        static let quiet = dynamic(light: 0xE6E6E3, dark: 0x333333)
 
         /// Light and dark values, with darker or lighter ones for Increase Contrast.
         /// Every text colour is at least 4.5:1 on paper and surface. Rules and leaders are
@@ -104,7 +99,7 @@ enum Theme {
         /// Letter spacing for monospaced capitals.
         static let label: CGFloat = 0.9
         /// The maker's name on the splash screen.
-        static let maker: CGFloat = 6
+        static let maker: CGFloat = 4
     }
 
     enum Space {
@@ -131,8 +126,6 @@ enum Theme {
         static let button: CGFloat = 54
         /// A small choice chip; its tap area is still `tapTarget`.
         static let chip: CGFloat = 34
-        /// The thin "who has paid" meter on a hangout.
-        static let meter: CGFloat = 4
         static let tapTarget: CGFloat = 44
         /// The mark in the navigation bar.
         static let navMark: CGFloat = 24

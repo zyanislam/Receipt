@@ -49,6 +49,7 @@ Only through `DesignSystem/Tokens.swift` and `DesignSystem/Components/` (ARCHITE
 - Explain only what isn't obvious; a list row is a name and an amount.
 - Anything marked by mistake can be undone straight away (`UndoBar`).
 - Something only you can answer gets an `AttentionCard`: solid blue, a big amount, full-size buttons. Nothing else is that loud.
-- Colour belongs to people and outings (`Theme.Color.tint`), never to money: blue is owed to you, orange is what you owe.
+- Colour means money (blue is owed to you, orange is what you owe) or a real photo. Initials, pictures and everything else are ink and grey.
+- When a screen feels full, take something away: say each thing once (no meter beside "1/4 paid").
 - Home is cards on grey (`receiptList(paper:)`); every other screen is one sheet of paper with dashed rules.
 - Amounts stay on one line (`AmountText`), and drop ".00" when whole.

@@ -27,7 +27,7 @@ struct KittyMarkToolbarItem: ToolbarContent {
     }
 }
 
-/// Starts exactly like the launch screen. Who made it appears under the mark, stays long enough to read,
+/// Starts exactly like the launch screen. Who made it appears at the bottom, stays long enough to read,
 /// then the mark turns a sixth of a turn and lifts away. A tap skips it.
 struct SplashView: View {
     var onFinish: () -> Void
@@ -42,19 +42,18 @@ struct SplashView: View {
             Image("LaunchMark")
                 .rotationEffect(.degrees(leaving && !reduceMotion ? 360 / 6 : 0))
                 .scaleEffect(leaving && !reduceMotion ? 1.5 : 1)
-                // Hangs under the mark without moving it, so nothing jumps after the launch screen.
-                .overlay(alignment: .bottom) {
-                    Text(verbatim: "Arizona")
-                        .font(Theme.Font.amount)
-                        .tracking(Theme.Tracking.maker)
-                        .textCase(.uppercase)
-                        .foregroundStyle(Theme.Color.textPrimary)
-                        .fixedSize()
-                        .offset(y: Theme.Space.xl + Theme.Space.l + (showsMaker || reduceMotion ? 0 : Theme.Space.s))
-                        .opacity(showsMaker ? 1 : 0)
-                }
         }
         .ignoresSafeArea()
+        // Who made it, not what it's called: small, at the very bottom.
+        .overlay(alignment: .bottom) {
+            Text(verbatim: "Arizona")
+                .font(Theme.Font.label)
+                .tracking(Theme.Tracking.maker)
+                .textCase(.uppercase)
+                .foregroundStyle(Theme.Color.textSecondary)
+                .padding(.bottom, Theme.Space.m)
+                .opacity(showsMaker ? 1 : 0)
+        }
         .opacity(leaving ? 0 : 1)
         .allowsHitTesting(!leaving)
         .onTapGesture(perform: leave)

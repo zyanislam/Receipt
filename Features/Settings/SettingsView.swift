@@ -51,7 +51,7 @@ struct SettingsView: View {
 
                 Section {
                     if let me = me.first {
-                        PhotoEditor(photo: me.photo, name: me.name, seed: me.colorSeed) { data in
+                        PhotoEditor(photo: me.photo, name: me.name) { data in
                             do { try services.people.setPhoto(data, of: me) } catch { self.error = error }
                         }
                         .frame(maxWidth: .infinity)
