@@ -6,6 +6,7 @@ struct KittyApp: App {
     private let modelContainer: ModelContainer
     @State private var services: AppServices
     private let notifier: Notifier
+    @State private var lockWindow = LockWindow()
     @State private var showsSplash = !ProcessInfo.processInfo.arguments.contains("-ui-testing")
 
     @Environment(\.scenePhase) private var scenePhase
@@ -18,7 +19,9 @@ struct KittyApp: App {
             )
             modelContainer = container
             let services = AppServices(
-                context: container.mainContext, mailStore: isTesting ? .inMemory() : .keychain
+                context: container.mainContext, mailStore: isTesting ? .inMemory() : .keychain,
+                // Tests never see or change this phone's lock, backups or email.
+                defaults: isTesting ? UserDefaults(suiteName: "ui-testing.\(UUID().uuidString)")! : .standard
             )
             _services = State(initialValue: services)
             // Set before launch finishes, so tapping a notification can open the app.
@@ -47,6 +50,14 @@ struct KittyApp: App {
             .task(id: services.mail.isConnected) {
                 if services.mail.isConnected { await notifier.askPermission() }
             }
+            .onChange(of: scenePhase, initial: true) { _, phase in
+                switch phase {
+                case .active: services.lock.returned()
+                case .background: services.lock.left()
+                default: services.lock.becameInactive()
+                }
+            }
+            .onChange(of: services.lock.isCovered, initial: true) { lockWindow.update(services) }
             .task(id: scenePhase) { await followNews() }
         }
         .modelContainer(modelContainer)

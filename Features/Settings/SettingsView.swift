@@ -75,6 +75,21 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    Toggle("Require \(AppLock.method)", isOn: Binding(get: { services.lock.isOn }, set: { on in
+                        Task { do { try await services.lock.set(on) } catch { self.error = error } }
+                    }))
+                    if services.lock.isOn {
+                        Picker("Lock", selection: Binding(get: { services.lock.delay }, set: { services.lock.delay = $0 })) {
+                            ForEach(AppLock.Delay.allCases, id: \.self) { Text($0.label).tag($0) }
+                        }
+                    }
+                } header: {
+                    Text("Privacy")
+                } footer: {
+                    Text("Also hides Receipt in the app switcher. Your iPhone's passcode works too.")
+                }
+
+                Section {
                     NavigationLink {
                         EmailSettingsView()
                     } label: {

@@ -13,7 +13,7 @@ settings:
     SWIFT_VERSION: "6.0"
     SWIFT_STRICT_CONCURRENCY: complete
     # 0.<milestone>.<fix>: raise it when a roadmap milestone lands.
-    MARKETING_VERSION: "0.12.0"
+    MARKETING_VERSION: "0.13.0"
     # install-on-iphone.sh replaces this with the number of git commits.
     CURRENT_PROJECT_VERSION: "1"
     # Set your Apple developer team here to run on a device.
@@ -43,6 +43,7 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         # Plain paper with the mark; SplashView picks up from here.
+        NSFaceIDUsageDescription: Keep your balances and receipts private.
         NSCameraUsageDescription: Take photos of receipts to add what was bought. They stay on this iPhone.
         # Looks for friends' answers while the app is closed.
         UIBackgroundModes: [fetch]
