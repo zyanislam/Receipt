@@ -80,6 +80,22 @@ final class LaunchTests: XCTestCase {
         XCTAssertTrue(confirm.waitForNonExistence(timeout: 5), "answering takes the card away")
     }
 
+    /// Your share of the sample shows up in Spending, and leads back to it.
+    @MainActor
+    func testSpendingFromHome() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-ui-testing"]
+        app.launch()
+        app.buttons["See a sample first"].tap()
+        let year = app.buttons["Year"]
+        tap(app.buttons["Spending"], untilExists: year)
+        year.tap()
+        XCTAssertTrue(year.isSelected)
+        let hangout = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Sample dinner'")).firstMatch
+        XCTAssertTrue(hangout.waitForExistence(timeout: 10))
+        tap(hangout, untilExists: app.buttons["Settle up"])
+    }
+
     /// Scan a photo from the library. It isn't a receipt, so the total has to be typed; it still becomes an expense.
     @MainActor
     func testScanFromPhotos() {

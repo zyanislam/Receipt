@@ -21,11 +21,14 @@ struct HangoutsView: View {
         let hangout: Hangout
     }
 
+    private struct SpendingRoute: Hashable {}
+
     var body: some View {
         NavigationStack(path: $path) {
             content
                 .toolbar {
                     KittyMarkToolbarItem()
+                    if !hangouts.isEmpty { SpendingToolbarItem { path.append(SpendingRoute()) } }
                     if services.mail.isConnected { ActivityToolbarItem(services: services) }
                 }
                 .safeAreaInset(edge: .bottom) {
@@ -38,6 +41,7 @@ struct HangoutsView: View {
                 }
                 .navigationDestination(for: Hangout.self) { HangoutDetailView(hangout: $0) }
                 .navigationDestination(for: Person.self) { PersonDetailView(person: $0) }
+                .navigationDestination(for: SpendingRoute.self) { _ in SpendingView() }
                 .navigationDestination(for: SettleRoute.self) { SettleView(hangout: $0.hangout) }
                 .sheet(isPresented: $showingNew) {
                     NewHangoutView { path.append($0) }

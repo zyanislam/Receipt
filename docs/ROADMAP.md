@@ -110,6 +110,9 @@ Each milestone ends with something that works on a phone.
 - [x] Update the online service (`npx wrangler deploy`)
 - [ ] Try a link in WhatsApp and Messenger
 
+## M16 — Spending
+- [x] What hangouts cost you, by month or year, with what for and who with (`SpendingService`, `SpendingView`)
+
 ## Later
 - iCloud sync across your devices
 - Home Screen widget ("You're owed 2,400")

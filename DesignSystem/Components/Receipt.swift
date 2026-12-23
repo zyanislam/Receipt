@@ -329,7 +329,7 @@ extension View {
             .foregroundStyle(Theme.Color.textSecondary)
     }
 
-    /// An explanation under a section of a receipt list.
+    /// An explanation in a receipt list. Make it a row: section footers get their own background on iOS 27.
     func receiptFooter() -> some View {
         font(Theme.Font.footnote)
             .foregroundStyle(Theme.Color.textSecondary)
