@@ -14,7 +14,11 @@ final class ExpenseEditorModel {
 
     var title: String
     var amountText: String
-    var payerID: UUID
+    private(set) var payerID: UUID
+    /// Others who put in. An empty text means an even part of what's left.
+    private(set) var coPayerTexts: [UUID: String] = [:]
+    /// Lets you pick more than one payer.
+    private(set) var paysTogether = false
     var participantIDs: Set<UUID>
     /// Exceptions per person. Missing = equal split.
     private(set) var memberRules: [UUID: MemberRules]
@@ -38,6 +42,8 @@ final class ExpenseEditorModel {
             title = expense.title
             amountText = hangout.formatter.editingString(Money(minor: expense.totalMinor))
             payerID = expense.payerID
+            coPayerTexts = expense.coPayers.mapValues { hangout.formatter.editingString(Money(minor: $0)) }
+            paysTogether = !expense.coPayers.isEmpty
             participantIDs = expense.participantIDs.isEmpty ? Set(members.map(\.id)) : Set(expense.participantIDs)
         } else {
             title = ""
@@ -86,6 +92,59 @@ final class ExpenseEditorModel {
         usesCalculator = on
     }
 
+    // MARK: Payers
+
+    func pays(_ person: Person) -> Bool { person.id == payerID || coPayerTexts[person.id] != nil }
+
+    /// Everyone who put in, the one paying the rest last.
+    var payers: [Person] {
+        members.filter { coPayerTexts[$0.id] != nil } + members.filter { $0.id == payerID }
+    }
+
+    /// With one payer, picks who. Together, adds or removes someone; the last one can't be removed.
+    func tapPayer(_ person: Person) {
+        guard paysTogether else {
+            payerID = person.id
+            return
+        }
+        if coPayerTexts[person.id] != nil {
+            coPayerTexts[person.id] = nil
+        } else if person.id != payerID {
+            coPayerTexts[person.id] = ""
+        } else if let next = members.first(where: { coPayerTexts[$0.id] != nil }) {
+            payerID = next.id
+            coPayerTexts[next.id] = nil
+        }
+    }
+
+    func setPaysTogether(_ on: Bool) {
+        paysTogether = on
+        if !on { coPayerTexts = [:] }
+    }
+
+    func setCoPayment(_ text: String, for person: UUID) { coPayerTexts[person] = text }
+
+    /// What the others put in. Untouched ones pay an even part of what the typed ones leave.
+    /// Nil when something typed isn't an amount.
+    var coPayers: [UUID: Money]? {
+        guard let amount else { return [:] }
+        let others = members.map(\.id).filter { coPayerTexts[$0] != nil }
+        var result: [UUID: Money] = [:]
+        for id in others where !coPayerTexts[id]!.isEmpty {
+            guard let money = formatter.money(from: coPayerTexts[id]!), !money.isNegative else { return nil }
+            result[id] = money
+        }
+        let even = others.filter { result[$0] == nil }
+        let left = max(.zero, amount - result.values.sum())
+        // The payer comes first, so they take an odd cent.
+        let parts = ReceiptSplit.share(left.minor, by: Array(repeating: 1, count: even.count + 1))
+        for (id, part) in zip(even, parts.dropFirst()) { result[id] = Money(minor: part) }
+        return result
+    }
+
+    /// What's left for `payerID`. Negative when the others put in too much.
+    var payerRest: Money { (amount ?? .zero) - (coPayers ?? [:]).values.sum() }
+
     // MARK: Rules
 
     func rules(for person: UUID) -> MemberRules { memberRules[person] ?? MemberRules() }
@@ -101,12 +160,13 @@ final class ExpenseEditorModel {
     // MARK: Preview
 
     var draft: ExpenseDraft? {
-        guard let amount, !participantIDs.isEmpty else { return nil }
+        guard let amount, !participantIDs.isEmpty, coPayers != nil else { return nil }
         return ExpenseDraft(
             id: draftID,
             title: title,
             total: amount,
             payerID: payerID,
+            coPayers: coPayers ?? [:],
             participantIDs: participantIDs,
             memberRules: memberRules,
             calculator: usesCalculator ? calculatorInputs : nil
@@ -135,6 +195,7 @@ final class ExpenseEditorModel {
         } else if !amountText.isEmpty && amount == nil {
             return String(localized: "Enter an amount above zero.")
         }
+        if amount != nil && coPayers == nil { return String(localized: "Check what everyone put in.") }
         if participantIDs.isEmpty { return String(localized: "Pick at least one person to share this.") }
         if case .failure(let error) = preview { return SplitErrorText.message(for: error, in: hangout) }
         return nil

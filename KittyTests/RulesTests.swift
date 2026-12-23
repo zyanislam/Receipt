@@ -167,6 +167,87 @@ struct RulesTests {
         let summary = text.summary(MemberRules(extras: [.init(title: "Cocktail", amount: money(200))], coveredBy: rafi.id), scope: .expense)
         #expect(summary == "Cocktail · Covered by Rafi")
     }
+
+    // MARK: Several payers
+
+    private func editor(_ expense: Expense? = nil) -> ExpenseEditorModel {
+        ExpenseEditorModel(hangout: hangout, expense: expense, service: hangouts)
+    }
+
+    @Test func theOthersPayAnEvenPartUntilYouType() throws {
+        let model = editor()
+        model.amountText = "100"
+        model.tapPayer(ana)
+        #expect(model.payerID == ana.id, "one payer: picking someone replaces the last")
+        model.tapPayer(me)
+        model.setPaysTogether(true)
+        model.tapPayer(ana)
+        model.tapPayer(rafi)
+        #expect(model.coPayers == [ana.id: Money(minor: 3333), rafi.id: Money(minor: 3333)])
+        #expect(model.payerRest == Money(minor: 3334))
+        model.setCoPayment("50", for: ana.id)
+        #expect(model.coPayers == [ana.id: money(50), rafi.id: money(25)])
+        #expect(model.payerRest == money(25))
+
+        model.amountText = "200"
+        #expect(model.payerRest == money(75), "a new total keeps what was typed")
+        try model.save()
+        let saved = try #require(hangout.orderedExpenses.last)
+        #expect(saved.payerNames == "You and 2 others")
+        #expect(saved.coPayers == [ana.id: 5_000, rafi.id: 7_500])
+        let result = try hangouts.calculate(hangout).get()
+        #expect(result.paid[MemberID(me.id)] == money(75))
+        #expect(result.net[MemberID(ana.id)] == money(10), "put in 50, share 40")
+        #expect(!hangouts.canRemove(ana, from: hangout))
+
+        let again = editor(saved)
+        #expect(again.paysTogether)
+        #expect(again.coPayers == [ana.id: money(50), rafi.id: money(75)])
+        again.setPaysTogether(false)
+        try again.save()
+        #expect(saved.coPayers.isEmpty)
+        #expect(saved.payerNames == "You")
+    }
+
+    @Test func puttingInTooMuchOrNonsenseCannotBeSaved() {
+        let model = editor()
+        model.amountText = "100"
+        model.setPaysTogether(true)
+        model.tapPayer(ana)
+        model.setCoPayment("120", for: ana.id)
+        #expect(!model.canSave)
+        #expect(model.problem?.contains("more than the total") == true)
+        model.setCoPayment("abc", for: ana.id)
+        #expect(!model.canSave)
+        #expect(model.problem != nil)
+        model.setCoPayment("100", for: ana.id)
+        #expect(model.canSave, "she paid it all")
+    }
+
+    @Test func removingTheMainPayerPassesItOn() {
+        let model = editor()
+        model.setPaysTogether(true)
+        model.tapPayer(me)
+        #expect(model.payerID == me.id, "someone has to pay")
+        model.tapPayer(ana)
+        model.tapPayer(me)
+        #expect(model.payerID == ana.id)
+        #expect(model.payers.map(\.id) == [ana.id])
+    }
+
+    @Test func severalPayersAreInBackups() throws {
+        var bill = draft(100)
+        bill.coPayers = [ana.id: money(40)]
+        try hangouts.save(bill, in: hangout)
+        let export = ExportService(context: container.mainContext, hangouts: hangouts)
+        let other = try ImportTests.Store()
+        try other.importer.restore(other.importer.read(export.json()), mode: .replace)
+        #expect(try other.container.mainContext.fetch(FetchDescriptor<Expense>()).first?.coPayers == [ana.id: 4_000])
+
+        var broken = try export.archive()
+        broken.hangouts[0].expenses[0].coPayers = [.init(id: ana.id, amountMinor: 20_000)]
+        #expect(throws: ImportService.ImportError.self) { try other.importer.restore(broken, mode: .merge) }
+    }
 }
 
 @Suite("Bill calculator")

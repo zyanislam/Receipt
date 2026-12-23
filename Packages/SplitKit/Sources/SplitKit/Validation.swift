@@ -24,6 +24,8 @@ public enum SplitError: Error, Hashable, Sendable {
     case negativeAmount(ExpenseID?)
     case invalidWeight(MemberID)
     case payerNotMember(ExpenseID)
+    /// The other payers put in more than the expense total.
+    case paidTooMuch(ExpenseID, by: Money)
     case invalidRoundingUnit
 }
 

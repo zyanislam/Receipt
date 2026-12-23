@@ -30,6 +30,7 @@ enum SplitInputMapper {
             id: ExpenseID(expense.id),
             total: Money(minor: expense.totalMinor),
             payer: MemberID(expense.payerID),
+            coPayers: Dictionary(uniqueKeysWithValues: expense.coPayers.map { (MemberID($0), Money(minor: $1)) }),
             participants: Set(expense.participantIDs.map(MemberID.init)),
             rules: orderedRules(expense.rules ?? [], in: expense.hangout).compactMap(rule)
         )

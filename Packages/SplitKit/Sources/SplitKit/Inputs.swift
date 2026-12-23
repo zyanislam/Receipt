@@ -3,7 +3,10 @@ public struct ExpenseInput: Hashable, Sendable {
     public var id: ExpenseID
     /// Final amount paid, tax and tip included.
     public var total: Money
+    /// Pays whatever `coPayers` didn't, and takes rounding leftovers.
     public var payer: MemberID
+    /// What others put in. Together at most `total`. Usually empty.
+    public var coPayers: [MemberID: Money]
     /// Members sharing this expense, in any order (member order is taken from the hangout).
     /// Empty means every member.
     public var participants: Set<MemberID>
@@ -14,14 +17,22 @@ public struct ExpenseInput: Hashable, Sendable {
         id: ExpenseID = ExpenseID(),
         total: Money,
         payer: MemberID,
+        coPayers: [MemberID: Money] = [:],
         participants: Set<MemberID> = [],
         rules: [Rule] = []
     ) {
         self.id = id
         self.total = total
         self.payer = payer
+        self.coPayers = coPayers
         self.participants = participants
         self.rules = rules
+    }
+
+    /// What someone paid towards this expense.
+    func contribution(of member: MemberID) -> Int64 {
+        let others = coPayers.values.sum().minor
+        return (member == payer ? total.minor - others : 0) + (coPayers[member]?.minor ?? 0)
     }
 }
 

@@ -40,7 +40,9 @@ struct HangoutCalculator {
         }
 
         var paid = Dictionary(uniqueKeysWithValues: members.map { ($0, Int64(0)) })
-        for expense in input.expenses { paid[expense.payer, default: 0] += expense.total.minor }
+        for expense in input.expenses {
+            for member in members { paid[member]! += expense.contribution(of: member) }
+        }
         // Whoever paid the most; ties go to the earlier member. Takes rounding leftovers of
         // hangout-level adjustments, and in direct mode collects those adjustments.
         let mainPayer = members.max { a, b in
@@ -146,8 +148,9 @@ struct HangoutCalculator {
         case .direct:
             var owed: [Pair: Int64] = [:]
             for expense in input.expenses {
-                for (member, amount) in perExpenseResponsibility[expense.id] ?? [:] where member != expense.payer {
-                    owed[Pair(from: member, to: expense.payer), default: 0] += amount
+                let responsible = perExpenseResponsibility[expense.id] ?? [:]
+                for (pair, amount) in settlement.within(members.map { ($0, expense.contribution(of: $0) - (responsible[$0] ?? 0)) }) {
+                    owed[pair, default: 0] += amount
                 }
             }
             if let mainPayer {

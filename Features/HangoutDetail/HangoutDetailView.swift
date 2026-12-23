@@ -242,9 +242,7 @@ struct ExpenseRow: View {
         .accessibilityHint("Edits this expense")
     }
 
-    private var payer: String {
-        hangout.person(expense.payerID)?.displayName ?? String(localized: "Someone")
-    }
+    private var payer: String { expense.payerNames }
 
     private var detail: String {
         let sharing = expense.participantIDs.isEmpty ? hangout.memberIDs.count : expense.participantIDs.count

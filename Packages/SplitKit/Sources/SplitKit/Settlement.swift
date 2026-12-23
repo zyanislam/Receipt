@@ -19,6 +19,23 @@ struct Settlement {
         return transfers
     }
 
+    /// Who owes whom for one expense. With several payers, everyone pays each of them back in proportion to
+    /// what that payer is still out of pocket.
+    /// - Parameter balances: paid minus responsible, in member order. Adds up to zero.
+    func within(_ balances: [(member: MemberID, amount: Int64)]) -> [(Pair, Int64)] {
+        var owedTo = balances.filter { $0.amount > 0 }
+        var result: [(Pair, Int64)] = []
+        for debtor in balances where debtor.amount < 0 {
+            // What's still owed to them always covers the debts left, so no part is more than its payer is owed.
+            let parts = ReceiptSplit.share(-debtor.amount, by: owedTo.map(\.amount))
+            for (index, part) in parts.enumerated() where part > 0 {
+                result.append((Pair(from: debtor.member, to: owedTo[index].member), part))
+                owedTo[index].amount -= part
+            }
+        }
+        return result
+    }
+
     /// Pairwise debts, minus payments between the pair, with opposite directions cancelled.
     /// Sorted by member order of payer, then receiver.
     func netted(_ owed: [Pair: Int64], payments: [PaymentInput], members: [MemberID]) -> [Transfer] {

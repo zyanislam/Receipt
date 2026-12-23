@@ -12,6 +12,8 @@ enum SplitErrorText {
         switch error {
         case .overAllocated(_, let by):
             return String(localized: "Fixed amounts and extras are \(formatter.string(by)) more than the total.")
+        case .paidTooMuch(_, let by):
+            return String(localized: "The others put in \(formatter.string(by)) more than the total.")
         case .nothingLeftToSplit(_, let amount):
             return String(localized: "\(formatter.string(amount)) is left over, but nobody is left to split it.")
         case .adjustmentTooLarge(let member):

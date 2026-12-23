@@ -1,7 +1,7 @@
 import Foundation
 import SwiftData
 
-extension KittySchemaV4 {
+extension KittySchemaV5 {
     @Model
     final class Expense {
         var id: UUID = UUID()
@@ -14,6 +14,9 @@ extension KittySchemaV4 {
         var tipBasisPoints: Int?
         /// Person id of whoever paid. Defaults to Me when created.
         var payerID: UUID = UUID()
+        /// Others who put in, and how much, side by side. `payerID` paid the rest of `totalMinor`. Usually empty.
+        var coPayerIDs: [UUID] = []
+        var coPayerAmounts: [Int64] = []
         /// Person ids sharing this expense. Empty = every member.
         var participantIDs: [UUID] = []
         var sortIndex: Int = 0
@@ -30,6 +33,31 @@ extension KittySchemaV4 {
             self.payerID = payerID
             self.participantIDs = participantIDs
             self.sortIndex = sortIndex
+        }
+    }
+}
+
+extension KittySchemaV5.Expense {
+    /// What others put in, by person.
+    var coPayers: [UUID: Int64] {
+        get { Dictionary(zip(coPayerIDs, coPayerAmounts)) { $0 + $1 } }
+        set {
+            // Stored in a fixed order, so the same payers are the same data.
+            let sorted = newValue.filter { $0.value > 0 }.sorted { $0.key.uuidString < $1.key.uuidString }
+            coPayerIDs = sorted.map(\.key)
+            coPayerAmounts = sorted.map(\.value)
+        }
+    }
+
+    /// "You", "You and Nadia", "You and 2 others".
+    var payerNames: String {
+        func name(_ id: UUID) -> String { hangout?.person(id)?.displayName ?? String(localized: "Someone") }
+        let first = name(payerID)
+        let others = (hangout?.memberIDs ?? []).filter { coPayerIDs.contains($0) }
+        return switch others.count {
+        case 0: first
+        case 1: String(localized: "\(first) and \(name(others[0]))")
+        default: String(localized: "\(first) and \(others.count) others")
         }
     }
 }

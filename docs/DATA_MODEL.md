@@ -58,7 +58,8 @@ Person ──< Membership >── Hangout ──< Expense ──< RuleRecord (sc
 | title | String | "Dinner" |
 | totalMinor | Int64 | Final amount, tax/tip included |
 | subtotalMinor / taxBasisPoints / tipBasisPoints | Int64? / Int? / Int? | Only to remember the calculator inputs (1250 = 12.5%) |
-| payerID | UUID | Person id. Default: Me |
+| payerID | UUID | Person id. Default: Me. Pays whatever the others didn't |
+| coPayerIDs / coPayerAmounts | [UUID] / [Int64] | What others put in, side by side. Usually empty. Since schema version 5 |
 | participantIDs | [UUID] | Members sharing it. Empty = everyone |
 | rules | [RuleRecord] | Expense scope |
 | sortIndex, createdAt | Int, Date | |
@@ -107,4 +108,4 @@ Flat so it's easy to query and migrate. Mapped to `SplitKit.Rule`.
 A keepsake, never used in a calculation. Since schema version 4.
 
 ## Export
-JSON (`ExportArchive`, version 4: adds receipts): people, groups, hangouts with members, rules, expenses and payments. Amounts in minor units, dates ISO 8601 rounded to the millisecond. Ordered by content (not creation time), so a restored backup exports byte-for-byte the same. `ImportService` reads versions 1 to 4, checks every reference, then merges or replaces. CSV: one row per person per hangout.
+JSON (`ExportArchive`, version 5: adds several payers): people, groups, hangouts with members, rules, expenses and payments. Amounts in minor units, dates ISO 8601 rounded to the millisecond. Ordered by content (not creation time), so a restored backup exports byte-for-byte the same. `ImportService` reads versions 1 to 5, checks every reference, then merges or replaces. CSV: one row per person per hangout.
