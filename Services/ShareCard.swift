@@ -38,7 +38,8 @@ struct ShareCard: Equatable {
         title = hangout.title
         subtitle = String(localized: "\(date) · \(hangout.orderedPeople.count) people")
         items = hangout.orderedExpenses.map { expense in
-            Line(label: expense.title, note: names.name(expense.payerID),
+            Line(label: expense.title, note: expense.coPayerIDs.isEmpty ? names.name(expense.payerID)
+                    : ([expense.payerID] + hangout.memberIDs.filter(expense.coPayerIDs.contains)).map(names.name).formatted(.list(type: .and)),
                  amount: formatter.string(Money(minor: expense.totalMinor)))
         }
         total = formatter.string(Money(minor: hangout.totalMinor))

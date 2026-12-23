@@ -377,7 +377,7 @@ private final class BundleMarker {}
 @Suite("Migration")
 struct MigrationTests {
     /// Databases made by older versions of the app open with everything in them.
-    @Test(arguments: ["store-v1", "store-v2", "store-v3"]) func olderStoresStillOpen(name: String) throws {
+    @Test(arguments: ["store-v1", "store-v2", "store-v3", "store-v4"]) func olderStoresStillOpen(name: String) throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
@@ -394,10 +394,11 @@ struct MigrationTests {
         #expect(dinner.title == "Old dinner")
         #expect(dinner.orderedPeople.map(\.name) == ["Alex", "Ana"])
         #expect(dinner.orderedPeople.map(\.email) == [nil, name == "store-v1" ? nil : "ana@example.com"])
-        #expect(dinner.orderedPeople.map { $0.photo?.count } == [nil, name == "store-v3" ? 3 : nil])
-        #expect(dinner.receipts?.isEmpty == true)
+        #expect(dinner.orderedPeople.map { $0.photo?.count } == [nil, ["store-v3", "store-v4"].contains(name) ? 3 : nil])
+        #expect(dinner.receipts?.map(\.merchant) == (name == "store-v4" ? ["Old cafe"] : []))
         #expect(dinner.orderedPeople.first?.isMe == true)
         #expect(dinner.orderedExpenses.first?.participantIDs.count == 2)
+        #expect(dinner.orderedExpenses.first?.coPayers.isEmpty == true)
         #expect(dinner.orderedExpenses.first?.rules?.first?.amountMinor == 5_000)
         #expect(dinner.payments?.first?.method == "Cash")
         #expect(try context.fetch(FetchDescriptor<FriendGroup>()).first?.people.count == 1)

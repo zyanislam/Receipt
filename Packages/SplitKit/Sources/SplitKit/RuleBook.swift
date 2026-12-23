@@ -124,6 +124,10 @@ struct RuleBook {
         let id = expense.id
         guard memberIndex[expense.payer] != nil else { throw .payerNotMember(id) }
         guard !expense.total.isNegative else { throw .negativeAmount(id) }
+        guard expense.coPayers.keys.allSatisfy({ memberIndex[$0] != nil && $0 != expense.payer }) else { throw .payerNotMember(id) }
+        guard expense.coPayers.values.allSatisfy({ !$0.isNegative }) else { throw .negativeAmount(id) }
+        let tooMuch = expense.coPayers.values.sum() - expense.total
+        guard !tooMuch.isPositive else { throw .paidTooMuch(id, by: tooMuch) }
         for member in expense.participants { try requireMember(member) }
         let sharing = expense.participants.isEmpty ? Set(members) : expense.participants
 

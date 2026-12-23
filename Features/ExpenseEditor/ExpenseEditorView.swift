@@ -14,17 +14,7 @@ struct ExpenseEditorView: View {
             Form {
                 amountSection
 
-                Section("Paid by") {
-                    ChipRow {
-                        ForEach(model.members) { person in
-                            let isOn = model.payerID == person.id
-                            Button(person.displayName) { model.payerID = person.id }
-                                .buttonStyle(.receiptChip(isOn: isOn))
-                                .accessibilityAddTraits(isOn ? .isSelected : [])
-                        }
-                    }
-                    .sensoryFeedback(.selection, trigger: model.payerID)
-                }
+                paidBySection
 
                 Section {
                     ForEach(model.members) { person in
@@ -125,6 +115,42 @@ struct ExpenseEditorView: View {
             if model.usesCalculator {
                 Text("Tax and tip are worked out on the subtotal.")
             }
+        }
+    }
+
+    private var paidBySection: some View {
+        Section("Paid by") {
+            ChipRow {
+                ForEach(model.members) { person in
+                    let isOn = model.pays(person)
+                    Button(person.displayName) { model.tapPayer(person) }
+                        .buttonStyle(.receiptChip(isOn: isOn))
+                        .accessibilityAddTraits(isOn ? .isSelected : [])
+                }
+            }
+            .sensoryFeedback(.selection, trigger: model.payers.map(\.id))
+            if model.paysTogether && model.payers.count > 1 {
+                ForEach(model.payers) { person in
+                    if person.id == model.payerID {
+                        LabeledContent("\(person.displayName), the rest") {
+                            AmountText(money: model.payerRest, formatter: model.formatter,
+                                       tone: model.payerRest.isNegative ? .negative : .neutral)
+                        }
+                    } else {
+                        LabeledContent(person.displayName) {
+                            TextField("Amount from \(person.displayName)", text: Binding(
+                                get: { model.coPayerTexts[person.id] ?? "" },
+                                set: { model.setCoPayment($0, for: person.id) }
+                            ), prompt: Text(model.formatter.string(model.coPayers?[person.id] ?? .zero)))
+                            .font(Theme.Font.amount)
+                            .keyboardType(.decimalPad)
+                            .multilineTextAlignment(.trailing)
+                            .accessibilityLabel("Amount from \(person.displayName)")
+                        }
+                    }
+                }
+            }
+            Toggle("Several people paid", isOn: Binding(get: { model.paysTogether }, set: { model.setPaysTogether($0) }))
         }
     }
 

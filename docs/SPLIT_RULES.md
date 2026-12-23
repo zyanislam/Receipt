@@ -22,7 +22,8 @@ Hangout
 
 Expense
   total: Money                 final amount paid, tax/tip included
-  payer: MemberID
+  payer: MemberID              pays whatever coPayers didn't
+  coPayers: [MemberID: Money]  what others put in, at most `total` together (usually empty)
   participants: Set<MemberID>  who shares this expense (default: all members)
   rules: [Rule]                scope = this expense only
 ```
@@ -85,10 +86,10 @@ So with rounding on, **everyone except the payer gets a round number, and the pa
 ## 6. Settlement
 
 1. **Net balance** per member: `net = paid − responsible` (positive = is owed money).
-   `paid` = Σ totals of expenses they paid.
+   `paid` = Σ what they put in. An expense's payer put in its total minus what its other payers did, so contributions always add up.
 2. **Apply payments.** Payment `from → to, amount`: `net[from] += amount`, `net[to] −= amount`.
 3. **Transfers (Simplified, default).** Repeatedly match the largest debtor with the largest creditor and transfer `min(|debt|, credit)`. Ties by member order. This gives at most `n − 1` transfers.
-4. **Transfers (Direct, option).** Sum `responsible → payer` per pair across expenses, cancel opposite directions, subtract payments between the pair. Hangout adjustments (§4 step 3) are settled with the main payer.
+4. **Transfers (Direct, option).** Within one expense, take `contribution − responsible` per person. Everyone below zero pays back everyone above it, in proportion to what each is still out of pocket (to the minor unit, leftovers as in §5). With one payer that is simply `responsible → payer`. Sum `responsible → payer` per pair across expenses, cancel opposite directions, subtract payments between the pair. Hangout adjustments (§4 step 3) are settled with the main payer.
 5. **Status.** Member settled when `net == 0`. Hangout settled when all are.
 
 Because balances are always recomputed from expenses and **recorded payments** (never from a stored "paid" checkbox), editing an expense after people paid just changes what's left: "paid 400, owes 30 more" or "overpaid 20".
@@ -127,7 +128,8 @@ coveredBy(member)                   "Covered by Rafi"                  —
 | `duplicateRule` | Same rule kind twice for one member in one place (extras may repeat) |
 | `invalidScope` | `fixed`/`extra` on the hangout, `fixedForHangout` on an expense |
 | `notAParticipant` | Fixed amount or extra for someone not sharing the expense |
-| `unknownMember`, `duplicateMember`, `payerNotMember` | Ids that don't match the members |
+| `unknownMember`, `duplicateMember`, `payerNotMember` | Ids that don't match the members, or a payer who is also an "other" payer |
+| `paidTooMuch` | The other payers put in more than the total |
 | `negativeAmount`, `invalidWeight`, `invalidRoundingUnit` | Bad numbers (payments must be > 0) |
 
 **Warnings** (allowed, shown): `poolGetsNothing`, `coveringExcludedMember`, `payerNotSharing` (fine: "I paid but didn't eat"), `zeroWeight`.
@@ -215,3 +217,9 @@ If every line is claimed the extras add up to exactly `T`, so nobody pays for so
 ### E14 — A receipt
 Paid 1200 for lines of 1000 (Steak 600 Ana, Pizza 300 Me and Rafi, Water 100 everyone), 4 people.
 Scaled: 720, 360, 120. → **Ana 720 + 30 = 750, Me 180 + 30 = 210, Rafi 210, Sam 30.** Σ = 1200 ✓
+
+### E15 — Two people put in
+Dinner 1200, 4 people. Ana put in 500, Me the rest (700). Shares 300 each.
+Net: Me +400, Ana +200, Rafi −300, Sam −300.
+- Simplified: Rafi → Me 300, Sam → Ana 200, Sam → Me 100.
+- Direct: Rafi and Sam each → Me 200 and → Ana 100.

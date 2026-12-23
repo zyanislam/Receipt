@@ -127,6 +127,7 @@ final class ImportService {
                 let expense = Expense(title: item.title, totalMinor: item.totalMinor, payerID: localID(item.payerID),
                                       participantIDs: item.participantIDs.map(localID), sortIndex: index)
                 expense.id = item.id
+                expense.coPayers = Dictionary((item.coPayers ?? []).map { (localID($0.id), $0.amountMinor) }) { $0 + $1 }
                 expense.subtotalMinor = item.subtotalMinor
                 expense.taxBasisPoints = item.taxBasisPoints
                 expense.tipBasisPoints = item.tipBasisPoints
@@ -207,6 +208,11 @@ final class ImportService {
             try check(rules.allSatisfy { RuleRecord.Kind(rawValue: $0.kind) != nil })
             for expense in hangout.expenses {
                 try check(members.contains(expense.payerID) && Set(expense.participantIDs).isSubset(of: members))
+                let others = expense.coPayers ?? []
+                try check(others.allSatisfy { members.contains($0.id) && $0.id != expense.payerID && $0.amountMinor >= 0 })
+                if others.contains(where: { $0.amountMinor > expense.totalMinor }) || others.map(\.amountMinor).reduce(0, +) > expense.totalMinor {
+                    throw ImportError.broken(String(localized: "\(hangout.title) has payments that don't add up."))
+                }
                 if expense.totalMinor < 0 { throw ImportError.broken(String(localized: "\(hangout.title) has a negative amount.")) }
             }
             for payment in hangout.payments {

@@ -7,7 +7,9 @@ struct ExpenseDraft {
     var id: UUID
     var title: String
     var total: Money
+    /// Pays whatever `coPayers` didn't.
     var payerID: UUID
+    var coPayers: [UUID: Money] = [:]
     /// Who shares it. All members is saved as "everyone".
     var participantIDs: Set<UUID>
     /// Exceptions for people sharing it. People without an entry split equally.
@@ -157,7 +159,7 @@ final class HangoutService {
         let id = person.id
         guard hangout.memberIDs.count > 2 else { return false }
         for expense in hangout.expenses ?? [] {
-            if expense.payerID == id || expense.participantIDs.contains(id) { return false }
+            if expense.payerID == id || expense.coPayerIDs.contains(id) || expense.participantIDs.contains(id) { return false }
             if (expense.rules ?? []).contains(where: { $0.memberID == id || $0.covererID == id }) { return false }
         }
         if (hangout.rules ?? []).contains(where: { $0.memberID == id || $0.covererID == id }) { return false }
@@ -206,6 +208,7 @@ final class HangoutService {
         expense.title = title.isEmpty ? String(localized: "Expense") : title
         expense.totalMinor = draft.total.minor
         expense.payerID = draft.payerID
+        expense.coPayers = draft.coPayers.mapValues(\.minor)
         expense.participantIDs = storedParticipants(draft.participantIDs, in: hangout)
         expense.subtotalMinor = draft.calculator?.subtotal.minor
         expense.taxBasisPoints = draft.calculator?.taxBasisPoints
@@ -347,6 +350,7 @@ final class HangoutService {
             id: ExpenseID(draft.id),
             total: draft.total,
             payer: MemberID(draft.payerID),
+            coPayers: Dictionary(uniqueKeysWithValues: draft.coPayers.map { (MemberID($0), $1) }),
             participants: Set(storedParticipants(draft.participantIDs, in: hangout).map(MemberID.init)),
             rules: expenseRules(draft)
         )

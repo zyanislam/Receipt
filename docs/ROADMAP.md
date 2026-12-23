@@ -102,8 +102,10 @@ Each milestone ends with something that works on a phone.
 ## M13 — Lock
 - [x] Optional Face ID, Touch ID or passcode lock; hides the app in the app switcher (`AppLock`, `LockWindow`)
 
+## M14 — Several payers
+- [x] More than one person can pay an expense; one of them covers the rest (SPLIT_RULES.md §6, schema version 5, backup format 5)
+
 ## Later
 - iCloud sync across your devices
-- Multiple payers on one expense
 - Home Screen widget ("You're owed 2,400")
 - Per-hangout currency conversion

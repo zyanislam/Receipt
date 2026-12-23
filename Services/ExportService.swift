@@ -32,6 +32,11 @@ struct ExportArchive: Codable, Equatable {
         var trackIOU: Bool
     }
 
+    struct CoPayer: Codable, Equatable {
+        var id: UUID
+        var amountMinor: Int64
+    }
+
     struct ExpenseRecord: Codable, Equatable {
         var id: UUID
         var title: String
@@ -40,6 +45,8 @@ struct ExportArchive: Codable, Equatable {
         var taxBasisPoints: Int?
         var tipBasisPoints: Int?
         var payerID: UUID
+        /// Since version 5. What others put in, as id and amount; `payerID` paid the rest.
+        var coPayers: [CoPayer]?
         /// Empty means everyone.
         var participantIDs: [UUID]
         var rules: [RuleRecordExport]
@@ -83,8 +90,8 @@ struct ExportArchive: Codable, Equatable {
         var receipts: [ScannedReceiptRecord]?
     }
 
-    /// 2 added people's emails, 3 their photos, 4 scanned receipts. ImportService reads every version up to this one.
-    static let currentVersion = 4
+    /// 2 added people's emails, 3 their photos, 4 scanned receipts, 5 several payers. ImportService reads every version up to this one.
+    static let currentVersion = 5
 
     var version = currentVersion
     var exportedAt: Date
@@ -134,6 +141,7 @@ final class ExportService {
                         .init(id: expense.id, title: expense.title, totalMinor: expense.totalMinor,
                               subtotalMinor: expense.subtotalMinor, taxBasisPoints: expense.taxBasisPoints,
                               tipBasisPoints: expense.tipBasisPoints, payerID: expense.payerID,
+                              coPayers: zip(expense.coPayerIDs, expense.coPayerAmounts).map { .init(id: $0, amountMinor: $1) },
                               participantIDs: expense.participantIDs, rules: Self.rules(expense.rules ?? []))
                     },
                     payments: (hangout.payments ?? []).sorted { $0.paidAt < $1.paidAt }.map { payment in

@@ -39,7 +39,7 @@ public enum ReceiptSplit {
 
     /// Splits an amount by weight to the last minor unit: floors first, then one each to the largest fractions,
     /// earlier ones first on ties.
-    static func share(_ amount: Int64, by weights: [Int64]) -> [Int64] {
+    public static func share(_ amount: Int64, by weights: [Int64]) -> [Int64] {
         let whole = weights.reduce(Int128(0)) { $0 + Int128($1) }
         guard whole > 0 else { return weights.map { _ in 0 } }
         let exact = weights.map { Int128(amount) * Int128($0) }
