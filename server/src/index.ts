@@ -1,7 +1,7 @@
 import { message, requestPage } from "./html.ts";
 import { LINK_LENGTH, same, signature } from "./links.ts";
 import type { Env, Role } from "./types.ts";
-import { Invalid, isUUID, parseRequest } from "./validate.ts";
+import { Invalid, isUUID, parseEmail, parseRequest } from "./validate.ts";
 
 export { Book } from "./book.ts";
 
@@ -53,7 +53,11 @@ async function api(request: Request, env: Env, url: URL): Promise<Response> {
   if (request.method === "POST") {
     switch (action) {
       case "claim": await book(env).claim(id); return json({ ok: true });
-      case "remind": return answer(await book(env).remind(id));
+      case "remind": return answer(await book(env).remind(id, parseEmail(await request.json().catch(() => null))));
+      case "link": {
+        const page = await book(env).link(id);
+        return page ? json({ link: page }) : json({ error: "finished" }, 410);
+      }
       case "confirm": await book(env).confirm(id); return json({ ok: true });
       case "reject": await book(env).reject(id); return json({ ok: true });
       case "recorded": await book(env).recorded(id); return json({ ok: true });
@@ -63,7 +67,7 @@ async function api(request: Request, env: Env, url: URL): Promise<Response> {
   return json({ error: "notFound" }, 404);
 }
 
-/** For friends: the signed link in their email. */
+/** For friends: the signed link they were sent. */
 async function link(request: Request, env: Env, url: URL): Promise<Response> {
   const [, , id, role, given] = url.pathname.split("/");
   const gone = () => message("This link doesn't work", "It may be old. Ask whoever sent it for a new one.", 404);

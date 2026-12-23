@@ -247,3 +247,61 @@ test("the list has no names or addresses", async () => {
   const text = JSON.stringify(await list());
   for (const secret of [request.payerEmail, request.receiverEmail, "Rafi", "Dinner"]) assert.ok(!text.includes(secret));
 });
+
+// Links the owner sends
+
+const byLink = (changes) => ask({ payerEmail: null, byLink: true, ...changes });
+const linkFor = async (id) => (await (await api("POST", `/${id}/link`)).json()).link;
+
+test("a link works without any email", async () => {
+  const { id } = await byLink({ receiverEmail: null });
+  const link = await linkFor(id);
+  assert.match(link, new RegExp(`/p/${id}/payer/[0-9a-f]{32}$`));
+  assert.equal(await linkFor(id), link, "asking again gives the same link");
+  const page = await (await fetch(link)).text();
+  assert.match(page, /You owe Sam/);
+  assert.doesNotMatch(page, /Stop emails/);
+  await tap(link, "paid");
+  assert.equal(await stateOf(id), "claimed");
+  assert.match(await linkFor(id), /\/receiver\//, "now the receiver acts");
+  await daily();
+  assert.equal(mails.length, 0);
+  await api("POST", `/${id}/confirm`);
+  assert.equal((await api("POST", `/${id}/link`)).status, 410);
+});
+
+test("the receiver still gets their email when the payer had a link", async () => {
+  const { id, request } = await byLink();
+  assert.equal((await list()).find((r) => r.id === id).canMail, false);
+  await tap(await linkFor(id), "paid");
+  assert.deepEqual(mails.map((m) => m.to[0].email), [request.receiverEmail]);
+  assert.equal((await list()).find((r) => r.id === id).canMail, true);
+});
+
+test("saying you paid can be sent as a link", async () => {
+  const { id } = await ask({ claimed: true, receiverEmail: null, byLink: true });
+  assert.equal(mails.length, 0);
+  await tap(await linkFor(id), "received");
+  assert.equal(await stateOf(id), "confirmed");
+});
+
+test("someone with a link can be emailed later", async () => {
+  const { id } = await byLink();
+  const link = await linkFor(id), email = `late-${randomUUID()}@example.com`;
+  providerStatus = 500;
+  assert.equal((await api("POST", `/${id}/remind`, { email })).status, 502);
+  assert.equal((await list())[0].canMail, false, "not kept when it can't be sent");
+  providerStatus = 201;
+  assert.equal((await api("POST", `/${id}/remind`, { email: "nonsense" })).status, 400);
+  assert.equal((await api("POST", `/${id}/remind`, { email })).status, 200);
+  assert.equal(mails[0].to[0].email, email);
+  assert.match(mails[0].subject, /^Your share/, "their first email isn't a reminder");
+  assert.equal(linkIn(mails[0]), link, "the link they already have keeps working");
+});
+
+test("an emailed request has a link too, and links need the key", async () => {
+  const { id } = await ask();
+  assert.equal(await linkFor(id), linkIn(mails[0]));
+  assert.equal((await api("POST", `/${id}/link`, undefined, "wrong")).status, 401);
+  assert.equal((await api("POST", `/${randomUUID()}/link`)).status, 410);
+});

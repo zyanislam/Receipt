@@ -58,7 +58,7 @@ struct MailConnectionStore {
 }
 
 enum MailError: LocalizedError, Equatable {
-    case badCode, badEmail, notSaved, wrongKey, offline, notSent, server
+    case badCode, badEmail, notSaved, wrongKey, offline, notSent, server, outdated
     case yourName
     case noEmail(name: String)
     case stopped(name: String)
@@ -72,6 +72,7 @@ enum MailError: LocalizedError, Equatable {
         case .offline: String(localized: "Couldn't reach the email service. Check your connection and try again.")
         case .notSent: String(localized: "The email couldn't be sent, so nothing was asked. Try again later.")
         case .server: String(localized: "The email service had a problem. Try again later.")
+        case .outdated: String(localized: "Your email service needs an update before it can make links. See server/README.md, Updating.")
         case .yourName: String(localized: "Add your name in Settings first, so friends know who's asking.")
         case .noEmail(let name): String(localized: "Add an email address for \(name) first.")
         case .stopped(let name): String(localized: "\(name) has stopped emails from Receipt.")
