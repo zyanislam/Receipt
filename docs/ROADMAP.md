@@ -107,7 +107,8 @@ Each milestone ends with something that works on a phone.
 
 ## M15 — Send link
 - [x] Send a friend's "I've paid" page through any app, with no email address (`MailService.link`, `AskMenu`)
-- [ ] Update the online service, then try it in WhatsApp and Messenger
+- [x] Update the online service (`npx wrangler deploy`)
+- [ ] Try a link in WhatsApp and Messenger
 
 ## Later
 - iCloud sync across your devices
