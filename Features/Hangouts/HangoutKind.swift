@@ -21,6 +21,23 @@ enum HangoutKind: Int, CaseIterable {
         }
     }
 
+    var name: String {
+        switch self {
+        case .food: String(localized: "Food")
+        case .coffee: String(localized: "Coffee and sweets")
+        case .drinks: String(localized: "Drinks")
+        case .movie: String(localized: "Movies")
+        case .beach: String(localized: "Beach")
+        case .trip: String(localized: "Trips")
+        case .party: String(localized: "Parties")
+        case .ride: String(localized: "Rides")
+        case .music: String(localized: "Music")
+        case .sport: String(localized: "Sport")
+        case .shopping: String(localized: "Shopping")
+        case .other: String(localized: "Other")
+        }
+    }
+
     /// The title decides; the expenses only help when it says nothing ("Friday").
     init(title: String, expenses: [String] = []) {
         self = Self.match(title) ?? expenses.lazy.compactMap(Self.match).first ?? .other
