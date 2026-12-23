@@ -27,4 +27,7 @@ iOS app (SwiftUI + SwiftData) for splitting hangout costs. Read `docs/` before c
 - Install on the connected iPhone: `scripts/install-on-iphone.sh` (signing team is set in `project.yml`; the build number is the git commit count)
 - Version: raise `MARKETING_VERSION` in `project.yml` with each roadmap milestone (M9 = 0.9.0)
 - Redraw the mark (app icons, launch mark, nav-bar vector) into the asset catalog: `swiftc -O scripts/render-mark.swift -o /tmp/render-mark && /tmp/render-mark`. Don't hand-edit those images.
-- App tests: `xcodebuild test -scheme Kitty -destination 'platform=iOS Simulator,name=iPhone 18 Pro'`. On an 8 GB Mac the iOS 27 simulator starves everything else; use an iOS 18 one (UI tests take about 25 seconds there).
+- App tests: always run them on **both iOS 18 and the latest iOS** (27 now).
+  - iOS 18: a temporary simulator. `xcodebuild build-for-testing … ARCHS=arm64`, then `test-without-building` for `KittyUITests` and `KittyTests` separately (together, xcodebuild can hang after the tests end).
+  - Latest iOS: a real iPhone, after asking. The iOS 27 simulator never settles on an 8 GB Mac. Use a separate copy with another bundle ID and made-up data, never the installed app, and remove it afterwards. A free Apple account allows 3 apps on a phone, so there may be no room for the UI test runner.
+- Screenshots, for the README or anywhere else: from the latest iOS, with made-up people.

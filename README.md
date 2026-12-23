@@ -145,6 +145,8 @@ flowchart TD
 
 </details>
 
+> **The logo** is the asterisk printed on receipts: six friends round a table, and one who pays differently.
+>
 > **Why does the code say Kitty?** A *kitty* is a pot of money that friends share. It was the working name, and the project, code and bundle ID still use it.
 
 ## Privacy

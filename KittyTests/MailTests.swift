@@ -370,6 +370,8 @@ struct MailTests {
     }
 }
 
+private final class BundleMarker {}
+
 @MainActor
 @Suite("Migration")
 struct MigrationTests {
@@ -378,8 +380,10 @@ struct MigrationTests {
         let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
-        let fixture = URL(filePath: #filePath).resolvingSymlinksInPath().deletingLastPathComponent()
-            .appending(path: "Fixtures/store-v1.store")
+        // In the test bundle on an iPhone; next to this file in the Mac test script.
+        let fixture = Bundle(for: BundleMarker.self).url(forResource: "store-v1", withExtension: "store")
+            ?? URL(filePath: #filePath).resolvingSymlinksInPath().deletingLastPathComponent()
+                .appending(path: "Fixtures/store-v1.store")
         let url = folder.appending(path: "copy.store")
         try FileManager.default.copyItem(at: fixture, to: url)
 

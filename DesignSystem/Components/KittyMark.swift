@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// The app's mark, inked in the text colour.
+/// Receipt's mark: a printed asterisk with one arm pulled away, for the friend who pays differently.
+/// Drawn by scripts/render-mark.swift.
 struct KittyMark: View {
     var size: CGFloat = Theme.Size.navMark
 

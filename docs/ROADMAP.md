@@ -81,6 +81,7 @@ Each milestone ends with something that works on a phone.
 - [x] 0.9.1: emails written as short notes with a visible link, so fewer land in spam
 - [x] 0.9.2: "Did it arrive?" is a bold blue card, on Hangouts, in the hangout, in Settle up and in Activity
 - [x] 0.9.3: a sample hangout to add and remove from Settings
+- [x] 0.9.4: an original logo, "The exception"
 
 ## Later
 - iCloud sync across your devices
