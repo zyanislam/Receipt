@@ -26,10 +26,32 @@ struct PaymentLinkSheet: UIViewControllerRepresentable {
 
     func makeUIViewController(context: Context) -> UIActivityViewController {
         // Apart, because some apps take only the link.
-        UIActivityViewController(activityItems: [link.message, link.url], applicationActivities: nil)
+        UIActivityViewController(activityItems: [Item(link: link, isLink: false), Item(link: link, isLink: true)],
+                                 applicationActivities: nil)
     }
 
     func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
+
+    /// The message or the link. Copying gives one text with both, or pasting could lose the link.
+    private final class Item: NSObject, UIActivityItemSource {
+        let link: PaymentLink
+        let isLink: Bool
+
+        init(link: PaymentLink, isLink: Bool) {
+            self.link = link
+            self.isLink = isLink
+        }
+
+        func activityViewControllerPlaceholderItem(_ controller: UIActivityViewController) -> Any {
+            isLink ? link.url : link.message
+        }
+
+        func activityViewController(_ controller: UIActivityViewController,
+                                    itemForActivityType type: UIActivity.ActivityType?) -> Any? {
+            if type == .copyToPasteboard { return isLink ? nil : link.text }
+            return isLink ? link.url : link.message
+        }
+    }
 }
 
 extension View {

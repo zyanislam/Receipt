@@ -46,6 +46,8 @@ struct PaymentLink: Equatable, Identifiable, Sendable {
     var url: URL
     var message: String
     var id: URL { url }
+    /// Both, for pasting.
+    var text: String { "\(message)\n\(url.absoluteString)" }
 }
 
 /// Emails friends about payments, and records the ones both sides agree on.

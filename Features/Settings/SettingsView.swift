@@ -96,7 +96,7 @@ struct SettingsView: View {
                         LabeledContent("Email", value: services.mail.isConnected ? String(localized: "On") : String(localized: "Off"))
                     }
                 } footer: {
-                    Text("Email friends what they owe, and let them confirm payments.")
+                    Text("Send friends what they owe, by link or email, and let them confirm payments.")
                 }
 
                 Section {
@@ -131,7 +131,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Your data")
                 } footer: {
-                    Text("Your hangouts are stored on this iPhone. Only payments you email about go online. JSON is a full copy you can import again; CSV has each person's share and balance per hangout, for spreadsheets.")
+                    Text("Your hangouts are stored on this iPhone. Only payments you ask about go online. JSON is a full copy you can import again; CSV has each person's share and balance per hangout, for spreadsheets.")
                 }
 
                 Section {
