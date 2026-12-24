@@ -19,7 +19,7 @@ iOS app (SwiftUI + SwiftData) for splitting hangout costs. Read `docs/` before c
 - Emails must go out under the sending account's own name (`MAIL_NAME`), not the name set in the app: with another name they landed in spam (tested 22 December 2026). Change one thing at a time when testing delivery.
 - Photos go through `PhotoData` only: small JPEGs with no location. Receipts are read on the phone, and a `ReceiptRecord` is a keepsake: never calculate from it. They never leave the phone except in the user's own backups.
 - Backups must never destroy a good copy: an empty store isn't backed up, a file is read back before old ones go, and only files matching `BackupService.isBackup` are deleted.
-- Never work on `main`. Each piece of work gets its own branch (`face-id-lock`), pushed to GitHub as it goes. Bring it up to date with `main` and pass every test on both iOS versions before it's merged, and merge only when the user says so.
+- Never work on `main`. Each piece of work gets its own branch (`face-id-lock`), pushed to GitHub as it goes. Bring it up to date with `main` and pass every test on the Mac and the iPhone before it's merged, and merge only when the user says so.
 - Commits: no AI co-author or attribution lines.
 
 ## Commands
@@ -30,7 +30,8 @@ iOS app (SwiftUI + SwiftData) for splitting hangout costs. Read `docs/` before c
 - Install on the connected iPhone: `scripts/install-on-iphone.sh` (signing team is set in `project.yml`; the build number is the git commit count)
 - Version: raise `MARKETING_VERSION` in `project.yml` with each roadmap milestone (M9 = 0.9.0)
 - Redraw the mark (app icons, launch mark, nav-bar vector) into the asset catalog: `swiftc -O scripts/render-mark.swift -o /tmp/render-mark && /tmp/render-mark`. Don't hand-edit those images.
-- App tests: always run them on **both iOS 18 and the latest iOS** (27 now).
-  - iOS 18: a temporary simulator. `xcodebuild build-for-testing … ARCHS=arm64`, then `test-without-building` for `KittyUITests` and `KittyTests` separately (together, xcodebuild can hang after the tests end).
-  - Latest iOS: a real iPhone, after asking. The iOS 27 simulator never settles on an 8 GB Mac. Use a separate copy with another bundle ID and made-up data, never the installed app, and remove it afterwards. A free Apple account allows 3 apps on a phone, so there may be no room for the UI test runner.
+- App tests: `scripts/test-core-on-mac.sh`, then a real iPhone on the latest iOS (27 now), after asking. **Don't test on iOS 18** (decided 24 December 2026); it's still the minimum version, so don't use newer API without a check.
+  - On the iPhone, use a separate copy with another bundle ID and made-up data, never the installed app, and remove it afterwards. A free Apple account allows 3 apps on a phone, so there's no room for the UI test runner: `KittyUITests` only builds.
+  - The iOS 27 simulator never settles on an 8 GB Mac.
+- Reading receipts: run one Vision job at a time on the Mac; two at once make it fail. A reading is judged by whether its items add up to the printed total.
 - Screenshots, for the README or anywhere else: from the latest iOS, with made-up people shown as the app shows them (a letter, never a drawn face). They live in `docs/screenshots`; when they change a lot, give the banner a new name so browsers don't show an old copy.
