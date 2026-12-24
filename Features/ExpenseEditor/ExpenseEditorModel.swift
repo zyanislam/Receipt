@@ -13,7 +13,7 @@ final class ExpenseEditorModel {
     private let draftID: UUID
 
     var title: String
-    var amountText: String
+    var amountText: String { didSet { if !usesCalculator { noteTyped(amountText) } } }
     private(set) var payerID: UUID
     /// Others who put in. An empty text means an even part of what's left.
     private(set) var coPayerTexts: [UUID: String] = [:]
@@ -25,7 +25,7 @@ final class ExpenseEditorModel {
 
     /// Work the total out from subtotal + tax + tip.
     var usesCalculator: Bool
-    var subtotalText: String
+    var subtotalText: String { didSet { if usesCalculator { noteTyped(subtotalText) } } }
     var taxText: String
     var tipText: String
 
@@ -41,8 +41,9 @@ final class ExpenseEditorModel {
         }
         self.items = items
         self.hadItems = !items.isEmpty
-        self.itemsDecide = expense?.itemsDecide ?? false
-        self.receipt = expense.flatMap { expense in (hangout.receipts ?? []).first { $0.expenseID == expense.id } }
+        let receipt = expense.flatMap { expense in (hangout.receipts ?? []).first { $0.expenseID == expense.id } }
+        self.receipt = receipt
+        self.isOldScan = expense?.itemsDecide != true && (receipt != nil || !items.isEmpty)
 
         let members = hangout.orderedPeople
         if let expense {
@@ -97,6 +98,7 @@ final class ExpenseEditorModel {
         if on, subtotalText.isEmpty { subtotalText = amountText }
         if !on, let total = calculatorInputs?.total { amountText = formatter.editingString(total) }
         usesCalculator = on
+        if on { fillTotal() } else if amountText != filledTotal { filledTotal = nil }
     }
 
     // MARK: Receipt items
@@ -114,17 +116,43 @@ final class ExpenseEditorModel {
         fileprivate var isBlank: Bool { name.isEmpty && amountText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
     }
 
-    /// What was on the receipt. Fixing it never changes the total.
-    var items: [Item]
+    /// What was on the receipt, or typed in. On a new expense the total follows it until you type your own.
+    var items: [Item] {
+        didSet {
+            if isNew && (usesCalculator ? subtotalText : amountText).isEmpty { filledTotal = "" }
+            fillTotal()
+        }
+    }
+    /// The amount the items filled in. Nil once it's yours: typed, or saved before.
+    private var filledTotal: String?
+
+    private func fillTotal() {
+        let sum = filledItems.compactMap(price).sum()
+        // An emptied price, or the last item taken away, leaves the amount as it was.
+        guard filledTotal != nil, sum.isPositive else { return }
+        let text = formatter.editingString(sum)
+        filledTotal = text
+        if usesCalculator { subtotalText = text } else { amountText = text }
+    }
+
+    private func noteTyped(_ text: String) {
+        if text != filledTotal { filledTotal = nil }
+    }
+
     private let hadItems: Bool
     /// The scan this expense came from, if its photo and text are still kept.
     private let receipt: ReceiptRecord?
 
-    /// Fixing an item, or who had it, changes what people owe. Off for expenses scanned before items were linked.
-    let itemsDecide: Bool
+    /// Scanned before items were linked: people's parts are stored as rules, so its items may never decide too.
+    private let isOldScan: Bool
 
-    /// Only for scanned expenses, including older ones that have no list yet.
-    var showsItems: Bool { hadItems || receipt != nil }
+    /// Who had what decides the shares.
+    var itemsDecide: Bool { !isOldScan && (receipt != nil || !items.isEmpty) }
+
+    var showsItems: Bool { hadItems || receipt != nil || !items.isEmpty }
+    /// An expense typed in by hand, which can get a list too.
+    var canStartItems: Bool { !showsItems }
+    var isScanned: Bool { receipt != nil }
     var receiptPhoto: Data? { receipt?.photo }
 
     @discardableResult
@@ -148,7 +176,7 @@ final class ExpenseEditorModel {
     }
 
     /// The list to save. `HangoutService` compares it with what's saved now and leaves that alone when it's the same.
-    /// Nil for expenses that never had a receipt.
+    /// Nil for expenses without a list.
     private var itemDrafts: [ItemDraft]? {
         guard showsItems else { return nil }
         return filledItems.compactMap { item in
@@ -262,7 +290,7 @@ final class ExpenseEditorModel {
             memberRules: memberRules,
             calculator: usesCalculator ? calculatorInputs : nil,
             items: itemDrafts,
-            itemsDecide: expense == nil ? nil : itemsDecide
+            itemsDecide: itemsDecide && (isScanned || !filledItems.isEmpty)
         )
     }
 

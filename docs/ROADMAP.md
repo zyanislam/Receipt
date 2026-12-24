@@ -126,6 +126,9 @@ Each milestone ends with something that works on a phone.
 - [x] A scan stores who had what, not what it comes to: fixing a price, who had it or the total moves everyone's part (`ReceiptSplit.rules`, schema version 7, backup format 7)
 - [x] Older scans keep the parts they stored
 
+## M20 — Items without a photo
+- [x] Type in items and who had them; on a new expense the total fills itself in until you type your own
+
 ## Later
 - iCloud sync across your devices
 - Per-hangout currency conversion

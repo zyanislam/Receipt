@@ -3,7 +3,7 @@ import SplitKit
 import SwiftData
 
 extension SchemaV7 {
-    /// One line of a scanned receipt: what it was and its printed price. It belongs to the expense rather than the
+    /// One line of a receipt, scanned or typed in: what it was and its printed price. It belongs to the expense rather than the
     /// `ReceiptRecord`, so deleting the photo keeps the list. When the expense's `itemsDecide` is on, what people had
     /// decides their share (SPLIT_RULES.md §11); otherwise the list is only shown.
     @Model

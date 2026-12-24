@@ -17,6 +17,7 @@
 		113C774AE2F17EDA524CCF59 /* ShareCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37DA30CD60A8A78ADEFBB891 /* ShareCard.swift */; };
 		13507B0FA8A21FFE04246D50 /* HangoutRuleSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3102A5A9C9498F9DC158F3C /* HangoutRuleSheet.swift */; };
 		1C4D0E7EA0E4331DCE11AA9F /* MailConnection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 347853511015C2F140AD83DC /* MailConnection.swift */; };
+		1C77B21A7352C6F06B94BAE5 /* TypedItemsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AEEAA46779D14FF30E3BFEB5 /* TypedItemsTests.swift */; };
 		1D5EDB58E57F9A53C94D91BA /* PaymentSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5B9A4B4D40C458656588E79 /* PaymentSheet.swift */; };
 		23908451E66E0915E9DF4B0D /* RulesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92CBF4EB805ABDDBF40B7B57 /* RulesTests.swift */; };
 		2397D57D1126B9D97F248F02 /* BalanceText.swift in Sources */ = {isa = PBXBuildFile; fileRef = E38604482C5EC934646A238B /* BalanceText.swift */; };
@@ -289,6 +290,7 @@
 		AC9FF7C6596776C11D9D14E6 /* Receipt.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Receipt.entitlements; sourceTree = "<group>"; };
 		AD7C8B5055F78D6BC6EB0BC1 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		AD98D36C0D376584ED47B5C4 /* ProfilePhoto.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfilePhoto.swift; sourceTree = "<group>"; };
+		AEEAA46779D14FF30E3BFEB5 /* TypedItemsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TypedItemsTests.swift; sourceTree = "<group>"; };
 		AFB25954D8CEF615D5491D2B /* AddPeopleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddPeopleView.swift; sourceTree = "<group>"; };
 		AFE13ED5534390CB889A473C /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		B2EA4C43E9B36C09E7F51813 /* HangoutDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HangoutDetailView.swift; sourceTree = "<group>"; };
@@ -530,6 +532,7 @@
 				C0460CA3FB810FA864AAA636 /* SpendingTests.swift */,
 				A9612614907FF7CDFCB3AD25 /* SpokenTextTests.swift */,
 				590ED49F8FA777F5688D7DCB /* TrackingTests.swift */,
+				AEEAA46779D14FF30E3BFEB5 /* TypedItemsTests.swift */,
 				89DBB3EC72051B16C13CCE13 /* WidgetTests.swift */,
 			);
 			path = ReceiptTests;
@@ -894,6 +897,7 @@
 				FCD61CAAF631EA5B6E890A7A /* SpendingTests.swift in Sources */,
 				AE059D88201B588401653EB0 /* SpokenTextTests.swift in Sources */,
 				5A7FBFF7BC3B9F267C94C6FA /* TrackingTests.swift in Sources */,
+				1C77B21A7352C6F06B94BAE5 /* TypedItemsTests.swift in Sources */,
 				E65D95EAFDE2A6F334B5E061 /* WidgetTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -1162,7 +1166,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
-				MARKETING_VERSION = 0.19.0;
+				MARKETING_VERSION = 0.20.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -1305,7 +1309,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
-				MARKETING_VERSION = 0.19.0;
+				MARKETING_VERSION = 0.20.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
