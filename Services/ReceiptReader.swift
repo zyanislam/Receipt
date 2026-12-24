@@ -7,38 +7,54 @@ import Vision
 
 /// Finds the text in a photo of a receipt. All on this device: the photo goes nowhere and isn't kept.
 enum ReceiptReader {
-    typealias Piece = (text: String, topLeft: CGPoint, topRight: CGPoint, bottomLeft: CGPoint, bottomRight: CGPoint)
+    struct Piece {
+        var text: String
+        /// Corners, 0...1 from the bottom left.
+        var topLeft: CGPoint, topRight: CGPoint, bottomLeft: CGPoint, bottomRight: CGPoint
+        var confidence = 1.0
+
+        var corners: [CGPoint] { [topLeft, topRight, bottomLeft, bottomRight] }
+    }
+
+    struct Page {
+        var lines: [TextLine]
+        /// The picture they were found on: the photo, or just its paper when that read better.
+        var picture: CGImage
+    }
+
+    static func lines(in image: CGImage, exponent: Int) async throws -> [TextLine] {
+        try await page(in: image, exponent: exponent).lines
+    }
 
     /// Every way of reading a photo misses different lines, but a receipt says what its items add up to. So this
     /// tries several, from quick to thorough, stops when the items match what's printed, and otherwise returns
     /// the closest.
     /// - Parameter exponent: decimal digits of the currency, for `ReceiptParser`.
-    static func lines(in image: CGImage, exponent: Int) async throws -> [TextLine] {
+    static func page(in image: CGImage, exponent: Int) async throws -> Page {
         try await Task.detached(priority: .userInitiated) {
             let parser = ReceiptParser(exponent: exponent)
-            var best: (lines: [TextLine], receipt: ScannedReceipt)?
+            var best: (page: Page, receipt: ScannedReceipt)?
             var problem: Error?
             /// True when there's no need to look further.
-            func consider(_ pieces: [Piece], _ size: CGSize) -> Bool {
-                let lines = straightened(pieces, size: size)
+            func consider(_ pieces: [Piece], _ picture: CGImage) -> Bool {
+                let lines = straightened(pieces, size: CGSize(width: picture.width, height: picture.height))
                 let receipt = parser.parse(lines)
-                if best.map({ receipt.isBetterRead(than: $0.receipt) }) ?? true { best = (lines, receipt) }
+                if best.map({ receipt.isBetterRead(than: $0.receipt) }) ?? true { best = (Page(lines: lines, picture: picture), receipt) }
                 return receipt.addsUp
             }
             // The photo itself; then only the paper, flattened and with shadows evened out.
             for prepare in [{ $0 }, clean] as [(CGImage) -> CGImage?] {
                 guard let picture = prepare(image) else { continue }
-                let size = CGSize(width: picture.width, height: picture.height)
                 // One way failing, such as when memory is short, shouldn't lose what the others find.
                 var whole: [Piece] = [], close: [Piece] = []
                 do { whole = try recognise(picture) } catch { problem = error }
-                if !whole.isEmpty, consider(whole, size) { break }
+                if !whole.isEmpty, consider(whole, picture) { break }
                 do { close = try inStrips(picture) } catch { problem = error }
-                if !close.isEmpty, consider(close, size) || consider(filled(close, from: whole), size)
-                    || consider(filled(whole, from: close), size) { break }
+                if !close.isEmpty, consider(close, picture) || consider(filled(close, from: whole), picture)
+                    || consider(filled(whole, from: close), picture) { break }
             }
             if best == nil, let problem { throw problem }
-            return best?.lines ?? []
+            return best?.page ?? Page(lines: [], picture: image)
         }.value
     }
 
@@ -63,7 +79,10 @@ enum ReceiptReader {
         request.usesLanguageCorrection = false
         try VNImageRequestHandler(cgImage: image).perform([request])
         return (request.results ?? []).compactMap { result in
-            result.topCandidates(1).first.map { ($0.string, result.topLeft, result.topRight, result.bottomLeft, result.bottomRight) }
+            result.topCandidates(1).first.map {
+                Piece(text: $0.string, topLeft: result.topLeft, topRight: result.topRight, bottomLeft: result.bottomLeft,
+                      bottomRight: result.bottomRight, confidence: Double($0.confidence))
+            }
         }
     }
 
@@ -77,7 +96,8 @@ enum ReceiptReader {
             let bottom = (size.height - strip.area.maxY) / size.height, share = strip.area.height / size.height
             func onPage(_ point: CGPoint) -> CGPoint { CGPoint(x: point.x, y: bottom + point.y * share) }
             for piece in try recognise(part) {
-                let moved: Piece = (piece.text, onPage(piece.topLeft), onPage(piece.topRight), onPage(piece.bottomLeft), onPage(piece.bottomRight))
+                let moved = Piece(text: piece.text, topLeft: onPage(piece.topLeft), topRight: onPage(piece.topRight),
+                                  bottomLeft: onPage(piece.bottomLeft), bottomRight: onPage(piece.bottomRight), confidence: piece.confidence)
                 // Where strips overlap, each piece of text belongs to the one it's further inside.
                 if strip.owns.contains((1 - box(moved).midY) * size.height) { found.append(moved) }
             }
@@ -143,26 +163,38 @@ enum ReceiptReader {
         return CIContext().createCGImage(result, from: picture.extent.integral)
     }
 
+    // MARK: Pictures of lines
+
+    /// A small picture of one line, with a little room around it.
+    static func strip(of picture: CGImage, at spot: CGRect) -> Data? {
+        let size = CGSize(width: picture.width, height: picture.height)
+        let place = CGRect(x: spot.minX * size.width, y: spot.minY * size.height, width: spot.width * size.width, height: spot.height * size.height)
+        guard place.width > 8, place.height > 4 else { return nil }
+        let room = place.insetBy(dx: -place.height, dy: -place.height * 0.45).intersection(CGRect(origin: .zero, size: size)).integral
+        return picture.cropping(to: room).flatMap { PhotoData.shrunk($0, to: 900) }
+    }
+
     // MARK: Straightening
 
     /// Turns the text level when the photo was taken at an angle, so a name and its price end up side by side.
     /// Vision's points are 0...1 from the bottom left.
     static func straightened(_ found: [Piece], size: CGSize) -> [TextLine] {
-        let angle = slant(of: found.map { _, a, b, c, d in
-            [a, b, c, d].map { CGPoint(x: $0.x * size.width, y: $0.y * size.height) }
+        let angle = slant(of: found.map { piece in
+            piece.corners.map { CGPoint(x: $0.x * size.width, y: $0.y * size.height) }
         })
         let turn = CGAffineTransform(rotationAngle: -angle)
-        let turned = found.map { text, a, b, c, d in
-            (text, [a, b, c, d].map { CGPoint(x: $0.x * size.width, y: $0.y * size.height).applying(turn) })
+        let turned = found.map { piece in
+            (piece, piece.corners.map { CGPoint(x: $0.x * size.width, y: $0.y * size.height).applying(turn) })
         }
         let points = turned.flatMap(\.1)
         guard let minX = points.map(\.x).min(), let maxX = points.map(\.x).max(),
               let minY = points.map(\.y).min(), let maxY = points.map(\.y).max(), maxX > minX, maxY > minY else { return [] }
-        return turned.map { text, corners in
-            let xs = corners.map(\.x), ys = corners.map(\.y)
-            return TextLine(text: text, box: CGRect(
+        return turned.map { piece, corners in
+            let xs = corners.map(\.x), ys = corners.map(\.y), place = box(piece)
+            return TextLine(text: piece.text, box: CGRect(
                 x: (xs.min()! - minX) / (maxX - minX), y: (maxY - ys.max()!) / (maxY - minY),
-                width: (xs.max()! - xs.min()!) / (maxX - minX), height: (ys.max()! - ys.min()!) / (maxY - minY)))
+                width: (xs.max()! - xs.min()!) / (maxX - minX), height: (ys.max()! - ys.min()!) / (maxY - minY)),
+                spot: CGRect(x: place.minX, y: 1 - place.maxY, width: place.width, height: place.height), confidence: piece.confidence)
         }
     }
 

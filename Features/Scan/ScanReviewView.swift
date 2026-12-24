@@ -1,21 +1,26 @@
 import SplitKit
 import SwiftUI
 
-/// One scanned receipt: fix what was read, and tap each item to say who had it.
+/// One scanned receipt: what the app is sure of, what it isn't, and who had what.
 struct ScanReviewView: View {
     let model: ScanModel
     @Binding var receipt: ScanModel.Receipt
+    /// Takes or picks more photos of this receipt.
+    let addPhotos: (_ usingCamera: Bool) -> Void
 
     @State private var open: UUID?
     @State private var showingPhoto = false
+    @State private var asking = false
 
     var body: some View {
         Form {
+            if receipt.separate.count > 1 { separateSection } else { statusSection }
+
             Section {
                 HStack(spacing: Theme.Space.s + 4) {
                     Button { showingPhoto = true } label: { ReceiptThumbnail(photo: receipt.pages.first) }
                         .buttonStyle(.plain)
-                        .accessibilityLabel("Show the photo")
+                        .accessibilityLabel(receipt.pages.count == 1 ? "Show the photo" : "Show the \(receipt.pages.count) photos")
                     VStack(alignment: .leading, spacing: Theme.Space.xs) {
                         TextField("Where was it?", text: $receipt.title)
                             .font(Theme.Font.headline)
@@ -51,11 +56,7 @@ struct ScanReviewView: View {
             } header: {
                 Text("Who had what")
             } footer: {
-                if let warning = model.warning(for: receipt) {
-                    Text("\(warning). Compare it with the photo.").foregroundStyle(Theme.Color.negative)
-                } else {
-                    Text("Tap an item to say who had it. The rest is split by everyone. Tax and tip follow what each person had.")
-                }
+                Text("Tap an item to fix it or say who had it. The rest is split by everyone. Tax and tip follow what each person had.")
             }
         }
         .receiptForm()
@@ -64,6 +65,47 @@ struct ScanReviewView: View {
         .navigationTitle("Check receipt")
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showingPhoto) { PhotoSheet(photos: receipt.pages) }
+        .sheet(isPresented: $asking) { ScanQuestionsView(model: model, receipt: $receipt) }
+        // Looking at an item answers the question about it.
+        .onChange(of: open) { old, _ in
+            if let index = receipt.items.firstIndex(where: { $0.id == old }), model.price(of: receipt.items[index]) != nil { receipt.items[index].doubt = nil }
+        }
+    }
+
+    /// Straight about how well it read.
+    private var statusSection: some View {
+        let questions = model.questions(for: receipt)
+        return Section {
+            if !questions.isEmpty {
+                Label(questions.count == 1 ? "1 thing I'm not sure about" : "\(questions.count) things I'm not sure about", systemImage: "questionmark.circle.fill")
+                    .font(Theme.Font.headline)
+                Button("Check them one by one") { asking = true }
+                    .accessibilityIdentifier("checkDoubts")
+            } else if model.isConfident(about: receipt) {
+                Label("Read clearly. Everything adds up.", systemImage: "checkmark.seal.fill")
+                    .font(Theme.Font.headline)
+            } else {
+                Label(receipt.items.isEmpty ? "No items could be read" : receipt.isOneAnyway ? "Compare the items with the photos" : receipt.hasPrintedSum ? "Nothing left to check" : "No printed total to compare with",
+                      systemImage: "doc.text.magnifyingglass")
+                    .font(Theme.Font.headline)
+            }
+            Menu("Add a photo of this receipt", systemImage: "plus.viewfinder") {
+                if ReceiptCamera.isAvailable { Button("Camera", systemImage: "camera") { addPhotos(true) } }
+                Button("Photos", systemImage: "photo.on.rectangle") { addPhotos(false) }
+            }
+        } footer: {
+            Text(questions.isEmpty ? "Another photo is only needed if a part is missing."
+                                   : "You can also save it as it is, or add a sharper photo and I'll put them together.")
+        }
+    }
+
+    private var separateSection: some View {
+        Section {
+            Label("These photos look like \(receipt.separate.count) receipts", systemImage: "square.on.square")
+                .font(Theme.Font.headline)
+            Button("Separate them") { Task { await model.separate(receipt.id) } }
+            Button("It's one receipt") { Task { await model.keepTogether(receipt.id) } }
+        }
     }
 
     @ViewBuilder
@@ -71,6 +113,7 @@ struct ScanReviewView: View {
         let isOpen = open == item.wrappedValue.id
         if isOpen {
             VStack(alignment: .leading, spacing: Theme.Space.s) {
+                if item.wrappedValue.doubt != nil { LineStrip(strip: item.wrappedValue.strip) }
                 ItemFields(title: item.title, amountText: item.amountText, formatter: model.formatter)
                 WhoHadIt(selection: item.members, members: model.members)
                 HStack {
@@ -92,8 +135,13 @@ struct ScanReviewView: View {
                         Text(item.wrappedValue.title.isEmpty ? String(localized: "Item") : item.wrappedValue.title)
                             .font(Theme.Font.headline)
                             .foregroundStyle(Theme.Color.textPrimary)
-                        ReceiptCaption(model.who(had: item.wrappedValue),
-                                       color: item.wrappedValue.members.isEmpty ? Theme.Color.textSecondary : Theme.Color.textPrimary)
+                        if let doubt = item.wrappedValue.doubt {
+                            ReceiptCaption(doubt == .price ? String(localized: "Is the price right?") : String(localized: "Is the name right?"),
+                                           color: Theme.Color.negative)
+                        } else {
+                            ReceiptCaption(model.who(had: item.wrappedValue),
+                                           color: item.wrappedValue.members.isEmpty ? Theme.Color.textSecondary : Theme.Color.textPrimary)
+                        }
                     }
                     Spacer(minLength: Theme.Space.s)
                     if let amount = model.formatter.money(from: item.wrappedValue.amountText) {

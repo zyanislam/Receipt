@@ -6,6 +6,9 @@ import SplitKit
 struct TextLine: Equatable, Sendable {
     var text: String
     var box: CGRect
+    /// Where it is on the picture itself, before straightening. 0...1 from the top left.
+    var spot = CGRect.zero
+    var confidence = 1.0
 }
 
 /// What a receipt says, as far as it could be read.
@@ -14,6 +17,8 @@ struct ScannedReceipt: Equatable, Sendable {
         var title: String
         /// For the whole line: "2 Burger 10.00" is 10.
         var amount: Money
+        /// The line it was printed on.
+        var row: Int?
     }
 
     var merchant: String?
@@ -55,8 +60,9 @@ struct ReceiptParser {
     /// Decimal digits of the currency: 2 for USD, 0 for JPY.
     let exponent: Int
 
-    func parse(_ lines: [TextLine]) -> ScannedReceipt {
-        let rows = Self.rows(lines)
+    func parse(_ lines: [TextLine]) -> ScannedReceipt { parse(rows: Self.rows(lines)) }
+
+    func parse(rows: [String]) -> ScannedReceipt {
         // On a receipt that prints cents, a number without them is a table, an order or a phone number.
         let withCents = rows.filter { price(in: $0)?.hasDecimals == true }.count
         let needsCents = exponent > 0 && withCents >= 2
@@ -136,7 +142,7 @@ struct ReceiptParser {
         var amount: Money
 
         var item: ScannedReceipt.Item {
-            .init(title: ReceiptParser.isName(title) ? title : String(localized: "Item"), amount: amount)
+            .init(title: ReceiptParser.isName(title) ? title : String(localized: "Item"), amount: amount, row: row)
         }
     }
 
@@ -155,6 +161,22 @@ struct ReceiptParser {
 
     /// Joins pieces that sit side by side, top to bottom. A name and its price are usually found apart.
     static func rows(_ lines: [TextLine]) -> [String] {
+        grouped(lines).map { text(of: $0) }
+    }
+
+    private static func text(of row: [TextLine]) -> String {
+        row.map(\.text).joined(separator: " ").split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    }
+
+    /// The same, with how sure the reader was and a picture of each line.
+    static func receiptRows(_ lines: [TextLine], strip: (CGRect) -> Data? = { _ in nil }) -> [ReceiptRow] {
+        grouped(lines).map { row in
+            let place = row.dropFirst().reduce(row[0].spot) { $0.union($1.spot) }
+            return ReceiptRow(text: text(of: row), confidence: row.map(\.confidence).min() ?? 1, strip: strip(place))
+        }
+    }
+
+    private static func grouped(_ lines: [TextLine]) -> [[TextLine]] {
         let heights = lines.map(\.box.height).sorted()
         guard let typical = heights.isEmpty ? nil : heights[heights.count / 2] else { return [] }
         var rows: [[TextLine]] = []
@@ -166,10 +188,7 @@ struct ReceiptParser {
                 rows.append([line])
             }
         }
-        return rows.map { row in
-            row.sorted { $0.box.minX < $1.box.minX }.map(\.text).joined(separator: " ")
-                .split(whereSeparator: \.isWhitespace).joined(separator: " ")
-        }.filter { !$0.isEmpty }
+        return rows.map { row in row.sorted { $0.box.minX < $1.box.minX } }.filter { !text(of: $0).isEmpty }
     }
 
     // MARK: Prices
@@ -194,14 +213,29 @@ struct ReceiptParser {
         return Price(amount: money, hasDecimals: number.hasDecimals, title: String(plain[..<match.range.lowerBound]))
     }
 
+    /// One amount written by itself.
+    func amount(_ text: String) -> Money? { price(in: text.trimmingCharacters(in: .whitespaces))?.amount }
+
+    /// The price at the end of a row.
+    func amount(ofRow row: String) -> Money? { price(in: row)?.amount }
+
+    /// A row's words, without its count and prices.
+    func name(in row: String) -> String { Self.itemTitle(price(in: row)?.title ?? row) }
+
+    /// Every amount in a row, wherever it stands.
+    func amounts(in row: String) -> [Money] {
+        let words = row.split(separator: " ").map(String.init)
+        return words.compactMap { amount($0) } + [price(in: row)?.amount].compactMap { $0 }
+    }
+
     private static let currencies = Set(Locale.commonISOCurrencyCodes)
 
     /// Undoes what small or faint print does to the price at the end: "9OO. 0O." is "900.00".
     private static func repaired(_ row: String) -> String {
         var row = row.replacing(/(?:\.{2,}|…|·{2,}|_{2,})/, with: " ")
         row = row.replacing(/[\s.,:;|]+$/, with: "")
-        // A speck or an edge stuck to a price: "393.00ł". Capital letters can be tax marks, so they stay.
-        row = row.replacing(/([.,]\d{2})[^\s\d.,%\/A-Z\p{Sc})\-−–]{1,2}$/) { "\($0.1)" }
+        // A speck or an edge stuck to a price: "393.00ł", or on its last digit: "638.0îŚ". Capital letters can be tax marks, so they stay.
+        row = row.replacing(/([.,]\d{1,2})[^\s\d.,%\/A-Z\p{Sc})\-−–]{1,3}$/) { "\($0.1)" }
         row = row.replacing(/(\d)\s?([.,])\s?([\dOo]{2})(?=\D{0,4}$)/) { "\($0.1)\($0.2)\($0.3)" }
         return row.replacing(/(?:^|\s)[\dOo]*\d[\dOo]*[.,][\dOo]{2}(?=\D{0,4}$)/) { String($0.output).replacing(/[Oo]/, with: "0") }
     }
@@ -257,11 +291,15 @@ struct ReceiptParser {
     /// "2 x Burger @ 5.00" → "Burger", "1. 10023 Kacchi 2 PCS x 450.00 5%" → "Kacchi".
     /// Empty when there's only a count and a price.
     private static func itemTitle(_ text: String) -> String {
-        var words = withoutCount(text).split(separator: " ").map(String.init)
+        var text = withoutCount(text)
+        // A name ends where the first price starts: "Schnitzel à 22.00 C" is a schnitzel.
+        if let match = text.firstMatch(of: /^(?<name>.*?\p{L}{2,}.*?)\s+(?:[@àáâa]\s+)?(?:\p{Sc}|[A-Z]{3})?\s?\d+[.,]\d{2}(?!\d).*$/),
+           match.name.split(separator: " ").contains(where: { $0.filter(\.isLetter).count > 1 && !units.contains($0.lowercased()) }) { text = String(match.name) }
+        var words = text.split(separator: " ").map(String.init)
         var hasRemoved = false
         while let last = words.last {
             let isUnit = hasRemoved && units.contains(last.lowercased().filter(\.isLetter))
-            guard isUnit || last.wholeMatch(of: /[(@xXхХ×*\p{Sc}]?\d[\d.,]*%?[)xXхХ×*\p{Sc}]?|[@xXхХ×*àáâa]|\d+[.,]\d*\p{L}|\p{Sc}|\W+/) != nil || currencies.contains(last) else { break }
+            guard isUnit || last.wholeMatch(of: /[(@xXхХ×*\p{Sc}]?\d[\d.,]*%?[)xXхХ×*\p{Sc}]?|[@xXхХ×*àáâa]|\d+[.,]\d*\p{L}{1,3}|\p{Sc}|\W+/) != nil || currencies.contains(last) else { break }
             words.removeLast()
             hasRemoved = true
         }

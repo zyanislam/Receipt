@@ -1,0 +1,133 @@
+import SplitKit
+import SwiftUI
+
+/// Goes through what the app isn't sure about, one thing at a time, next to that line of the photo.
+struct ScanQuestionsView: View {
+    let model: ScanModel
+    @Binding var receipt: ScanModel.Receipt
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var skipped: Set<String> = []
+    @State private var showingPhoto = false
+
+    private var left: [ScanModel.Question] { model.questions(for: receipt).filter { !skipped.contains($0.id) } }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                if let question = left.first {
+                    switch question {
+                    case .total: total
+                    case .item(let id): if let index = receipt.items.firstIndex(where: { $0.id == id }) { item($receipt.items[index]) }
+                    case .gap(let gap): self.gap(gap)
+                    }
+                    Section {
+                        Button("Skip") { skipped.insert(question.id) }
+                            .accessibilityHint("Leaves it as it is")
+                    }
+                }
+            }
+            .receiptForm()
+            .animation(.snappy, value: left.first?.id)
+            .navigationTitle(left.count > 1 ? "\(left.count) things to check" : "Last thing to check")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
+                ToolbarItem(placement: .primaryAction) { Button("Photo", systemImage: "photo") { showingPhoto = true } }
+            }
+            .onChange(of: left.isEmpty) { _, isDone in if isDone { dismiss() } }
+            .sheet(isPresented: $showingPhoto) { PhotoSheet(photos: receipt.pages) }
+        }
+    }
+
+    // MARK: Items
+
+    @ViewBuilder
+    private func item(_ item: Binding<ScanModel.Item>) -> some View {
+        let value = item.wrappedValue
+        Section {
+            LineStrip(strip: value.strip)
+            ItemFields(title: item.title, amountText: item.amountText, formatter: model.formatter)
+            if case .name(let suggestion?) = value.doubt, suggestion != value.title {
+                HStack {
+                    Text("Maybe").foregroundStyle(Theme.Color.textSecondary)
+                    Button(suggestion) { item.wrappedValue.title = suggestion }.buttonStyle(.receiptChip())
+                }
+            }
+        } header: {
+            Text(value.doubt == .price ? "Is this price right?" : "What does this say?")
+        } footer: {
+            Text(value.doubt == .price ? "The items don't add up yet, and this line was hard to read." : "This line was hard to read.")
+        }
+        // A new question gets fields of its own.
+        .id(value.id)
+        Section {
+            Button("That's right") { item.wrappedValue.doubt = nil }
+                .disabled(model.price(of: value) == nil)
+            Button("This isn't an item", role: .destructive) { receipt.items.removeAll { $0.id == value.id } }
+        }
+    }
+
+    // MARK: Sums
+
+    private var total: some View {
+        Section("What was the total?") {
+            TotalField(text: $receipt.totalText, formatter: model.formatter)
+        }
+    }
+
+    @ViewBuilder
+    private func gap(_ gap: Money) -> some View {
+        let amount = model.formatter.string(gap.isNegative ? -gap : gap)
+        Section {
+            LabeledContent("Items") { AmountText(money: receipt.items.compactMap(model.price).sum(), formatter: model.formatter) }
+            LabeledContent("Printed on the receipt") { AmountText(money: receipt.printedItems ?? .zero, formatter: model.formatter) }
+        } header: {
+            Text(gap.isPositive ? "\(amount) is missing" : "The items are \(amount) too much")
+        } footer: {
+            Text(gap.isPositive ? "Maybe a line couldn't be read." : "Maybe a price was read wrong, or something was counted twice.")
+        }
+        Section {
+            if gap.isPositive {
+                Button("Add the missing item") {
+                    receipt.items.append(.init(title: "", amountText: model.formatter.editingString(gap), doubt: .name(suggestion: nil)))
+                }
+                Button("It's tax, tip or something else") { receipt.acceptsGap = true }
+            } else {
+                Button("It's a discount") { receipt.acceptsGap = true }
+                Button("I'll check the prices") { dismiss() }
+            }
+        }
+    }
+}
+
+/// Typed separately, so the question isn't answered by the first digit.
+private struct TotalField: View {
+    @Binding var text: String
+    let formatter: MoneyFormatter
+    @State private var typed = ""
+
+    var body: some View {
+        TextField("Total", text: $typed, prompt: Text(formatter.string(.zero)))
+            .font(Theme.Font.amountLarge)
+            .keyboardType(.decimalPad)
+        Button("Done") { text = typed }
+            .disabled(formatter.money(from: typed)?.isPositive != true)
+    }
+}
+
+/// One line cut out of the photo.
+struct LineStrip: View {
+    let strip: Data?
+
+    var body: some View {
+        if let strip, let image = PhotoCache.image(strip) {
+            Image(uiImage: image)
+                .resizable()
+                .scaledToFit()
+                .frame(maxWidth: .infinity, maxHeight: Theme.Size.lineStrip)
+                .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.avatar))
+                .accessibilityLabel("This line on the photo")
+        }
+    }
+}

@@ -36,5 +36,7 @@ iOS app (SwiftUI + SwiftData) for splitting hangout costs. Read `docs/` before c
 - App tests: `scripts/test-core-on-mac.sh`, then a real iPhone on the latest iOS (27 now), after asking. **Don't test on iOS 18** (decided 24 December 2026); it's still the minimum version, so don't use newer API without a check.
   - On the iPhone, use a separate copy with another bundle ID and made-up data, never the installed app, and remove it afterwards. A free Apple account allows 3 apps on a phone, so there's no room for the UI test runner: `ReceiptUITests` only builds.
   - The iOS 27 simulator never settles on an 8 GB Mac.
+- The on-device model (`ReceiptHelper`) makes things up: from a photo alone it reported dishes that weren't there. So give it text, not pictures; only the names when it fixes spelling (with more, it translates them); and never use an answer `ReceiptChecker` can't confirm on the receipt. Everything must work without it: it's missing on older iPhones and on this Mac.
+- Never claim to be sure of a scan that isn't: an unread name, a gap or a second receipt is a question (`ScanModel.questions`), not a guess.
 - Reading receipts: run one Vision job at a time on the Mac; two at once make it fail. A reading is judged by whether its items add up to the printed total.
 - Screenshots, for the README or anywhere else: from the latest iOS, with made-up people shown as the app shows them (a letter, never a drawn face). They live in `docs/screenshots`; when they change a lot, give the banner a new name so browsers don't show an old copy.
