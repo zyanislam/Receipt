@@ -228,7 +228,7 @@ struct ExpenseRow: View {
 
     var body: some View {
         LeaderRow {
-            Text("\(Text(expense.title)) \(Text("(\(payer))").foregroundStyle(Theme.Color.textSecondary))")
+            Text("\(Text(expense.title)) \(Text("(\([payer, expense.bill?.text].compactMap { $0 }.joined(separator: " · ")))").foregroundStyle(Theme.Color.textSecondary))")
                 .font(Theme.Font.body)
                 .foregroundStyle(Theme.Color.textPrimary)
                 .lineLimit(2)
@@ -246,7 +246,8 @@ struct ExpenseRow: View {
 
     private var detail: String {
         let sharing = expense.participantIDs.isEmpty ? hangout.memberIDs.count : expense.participantIDs.count
-        return String(localized: "\(payer) paid · split \(sharing) ways")
+        let paid = String(localized: "\(payer) paid · split \(sharing) ways")
+        return [paid, expense.bill?.text].compactMap { $0 }.joined(separator: " · ")
     }
 }
 

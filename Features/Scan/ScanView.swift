@@ -181,7 +181,7 @@ struct ScanView: View {
                 }
             }
             Spacer(minLength: 0)
-            if let total = model.total(of: receipt) { AmountText(money: total, formatter: model.formatter) }
+            if let total = receipt.total { AmountText(money: total, formatter: receipt.formatter) }
             Image(systemName: "chevron.right")
                 .font(Theme.Font.caption)
                 .foregroundStyle(Theme.Color.textSecondary)
@@ -194,6 +194,7 @@ struct ScanView: View {
 
     private var saveLabel: String {
         if model.receipts.contains(where: { !$0.separate.isEmpty }) { return String(localized: "One receipt or more?") }
+        if model.receipts.contains(where: { $0.total != nil && $0.cost.cost == nil }) { return String(localized: "What was it in \(model.formatter.currencyCode)?") }
         guard let total = model.combinedTotal else { return String(localized: "Enter every total") }
         let amount = model.formatter.string(total)
         return model.receipts.count == 1 ? String(localized: "Add \(amount)") : String(localized: "Add \(model.receipts.count) receipts · \(amount)")

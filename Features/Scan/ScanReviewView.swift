@@ -25,14 +25,23 @@ struct ScanReviewView: View {
                         TextField("Where was it?", text: $receipt.title)
                             .font(Theme.Font.headline)
                             .accessibilityLabel("Where was it?")
-                        TextField("Total", text: $receipt.totalText, prompt: Text(model.formatter.string(.zero)))
-                            .font(Theme.Font.amountLarge)
-                            .keyboardType(.decimalPad)
-                            .accessibilityLabel("Total")
+                        HStack {
+                            TextField("Total", text: $receipt.totalText, prompt: Text(receipt.formatter.string(.zero)))
+                                .font(Theme.Font.amountLarge)
+                                .keyboardType(.decimalPad)
+                                .accessibilityLabel("Total")
+                            CurrencyChip(code: receipt.cost.currencyCode, likely: model.likelyCurrencies(for: receipt)) { code in
+                                Task { await model.setCurrency(code, of: receipt.id) }
+                            }
+                        }
                     }
                 }
             } footer: {
                 Text("What was paid in all. Added a tip by hand? Put it in here.")
+            }
+
+            if receipt.cost.isForeign {
+                BillCostFields(cost: receipt.cost) { receipt.typeRate($0) } typeCost: { receipt.typeCost($0) }
             }
 
             Section("Paid by") {
@@ -68,7 +77,7 @@ struct ScanReviewView: View {
         .sheet(isPresented: $asking) { ScanQuestionsView(model: model, receipt: $receipt) }
         // Looking at an item answers the question about it.
         .onChange(of: open) { old, _ in
-            if let index = receipt.items.firstIndex(where: { $0.id == old }), model.price(of: receipt.items[index]) != nil { receipt.items[index].doubt = nil }
+            if let index = receipt.items.firstIndex(where: { $0.id == old }), receipt.price(of: receipt.items[index]) != nil { receipt.items[index].doubt = nil }
         }
     }
 
@@ -114,7 +123,7 @@ struct ScanReviewView: View {
         if isOpen {
             VStack(alignment: .leading, spacing: Theme.Space.s) {
                 if item.wrappedValue.doubt != nil { LineStrip(strip: item.wrappedValue.strip) }
-                ItemFields(title: item.title, amountText: item.amountText, formatter: model.formatter)
+                ItemFields(title: item.title, amountText: item.amountText, formatter: receipt.formatter)
                 WhoHadIt(selection: item.members, members: model.members)
                 HStack {
                     Button("Remove", systemImage: "trash") {
@@ -144,8 +153,8 @@ struct ScanReviewView: View {
                         }
                     }
                     Spacer(minLength: Theme.Space.s)
-                    if let amount = model.formatter.money(from: item.wrappedValue.amountText) {
-                        AmountText(money: amount, formatter: model.formatter)
+                    if let amount = receipt.price(of: item.wrappedValue) {
+                        AmountText(money: amount, formatter: receipt.formatter)
                     }
                 }
                 .contentShape(Rectangle())

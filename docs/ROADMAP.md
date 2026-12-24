@@ -136,6 +136,12 @@ Each milestone ends with something that works on a phone.
 - [x] Says what it isn't sure about, and goes through it with you next to that line of the photo (`ScanQuestionsView`)
 - [x] Asks about every name the model isn't sure of, the shop's too, and claims the sums but never the names (0.21.1)
 
+## M22 — Bills in another currency
+- [x] Pick a currency on one bill, and type the rate or what the bank charged (`BillCost`, SPLIT_RULES.md §12)
+- [x] The next bill in that currency starts from the last rate
+- [x] A scanned receipt's currency is read from it, and it can't be saved until you've said what it cost
+- [x] Schema version 8, backup format 8
+
 ## Later
 - iCloud sync across your devices
-- Per-hangout currency conversion
+- Settling up in another currency

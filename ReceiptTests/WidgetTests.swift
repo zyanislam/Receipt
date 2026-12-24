@@ -65,7 +65,7 @@ struct WidgetTests {
 
     /// Only means something on an iPhone, where the app has a folder it shares with the widget.
     @Test func theStoreStaysInTheAppsOwnFolder() {
-        let store = AppEnvironment.configuration(Schema(versionedSchema: SchemaV7.self)).url
+        let store = AppEnvironment.configuration(Schema(versionedSchema: SchemaV8.self)).url
         #expect(!store.path.contains("AppGroup"))
         #expect(store.deletingLastPathComponent().lastPathComponent == "Application Support")
     }

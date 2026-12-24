@@ -1,4 +1,5 @@
 import Foundation
+import SplitKit
 import SwiftData
 
 /// Scanned receipts: turns a checked one into an expense, and keeps the photo and text as history.
@@ -24,6 +25,9 @@ final class ReceiptService {
         try context.save()
         return receipt
     }
+
+    func lastRate(from currencyCode: String, in hangout: Hangout) -> ExchangeRate? { hangouts.lastRate(from: currencyCode, in: hangout) }
+    func otherCurrencies(in hangout: Hangout) -> [String] { hangouts.otherCurrencies(in: hangout) }
 
     /// Removes the photo and text. The expense stays.
     func delete(_ receipt: ReceiptRecord) throws {

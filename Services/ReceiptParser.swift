@@ -230,6 +230,38 @@ struct ReceiptParser {
 
     private static let currencies = Set(Locale.commonISOCurrencyCodes)
 
+    /// Codes that are also words on receipts: "2 CUP 4.00", "TOP 10.00", "ALL 3.00".
+    private static let wordCodes: Set<String> = ["ALL", "ANG", "BAM", "COP", "CUP", "GEL", "LAK", "MAD", "MOP", "PEN", "SOS", "TOP", "TRY", "WON"]
+    /// Only signs one currency has. "$" and "¥" could be several.
+    private static let signs: [Character: String] = ["€": "EUR", "£": "GBP", "₹": "INR", "৳": "BDT", "₺": "TRY", "₩": "KRW", "₫": "VND", "฿": "THB", "₱": "PHP", "₴": "UAH", "₦": "NGN", "₪": "ILS"]
+
+    /// The currency printed next to the prices, when it says. The one with the total wins, then the most frequent:
+    /// tourist places also print what it would be in euros.
+    static func currency(in rows: [String]) -> String? {
+        var counts: [String: Int] = [:], withTotal: [String: Int] = [:]
+        for row in rows {
+            var found: Set<String> = []
+            for match in row.matches(of: /(?:^|[^\p{L}])([A-Z]{3})\s?\d+[.,]?\d|\d\s?([A-Z]{3})(?![\p{L}\d])/) {
+                let code = String(match.1 ?? match.2 ?? "")
+                if currencies.contains(code), !wordCodes.contains(code) { found.insert(code) }
+            }
+            for match in row.matches(of: /(\p{Sc})\s?\d|\d\s?(\p{Sc})(?![\p{L}])/) {
+                if let sign = (match.1 ?? match.2)?.first, let code = signs[sign] { found.insert(code) }
+            }
+            let kind = kind(of: row)
+            // "Entspricht in Euro 36.33 EUR" isn't what was paid.
+            if found.count != 1 || (kind == .ignored && row.lowercased().contains("entspricht")) { continue }
+            counts[found.first!, default: 0] += 1
+            if kind == .total { withTotal[found.first!, default: 0] += 1 }
+        }
+        func most(_ counts: [String: Int]) -> String? {
+            // Two that are equally likely: better not to say.
+            let sorted = counts.sorted { $0.value > $1.value }
+            return sorted.count > 1 && sorted[0].value == sorted[1].value ? nil : sorted.first?.key
+        }
+        return most(withTotal) ?? most(counts)
+    }
+
     /// Undoes what small or faint print does to the price at the end: "9OO. 0O." is "900.00".
     private static func repaired(_ row: String) -> String {
         var row = row.replacing(/(?:\.{2,}|…|·{2,}|_{2,})/, with: " ")

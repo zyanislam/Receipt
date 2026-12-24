@@ -6,7 +6,7 @@ The rules behind every number Receipt shows. This file is the source of truth fo
 
 - All amounts are **integers in minor units** (cents, paisa): `Int64`. Never `Double`.
 - Input is parsed with `Decimal` and converted once, at the edge.
-- A hangout has one currency (ISO 4217 code) and its minor-unit exponent (2 for most, 0 for JPY).
+- A hangout has one currency (ISO 4217 code) and its minor-unit exponent (2 for most, 0 for JPY). A bill can be printed in another one: see §12.
 - **Rounding unit `u`** (in minor units): `1` (0.01), `100` (1), `500` (5), `1000` (10). Set per hangout, default from settings.
 
 > Examples below use whole numbers for readability. Assume `u = 1` (0.01) unless stated.
@@ -233,3 +233,19 @@ Net: Me +400, Ana +200, Rafi −300, Sam −300.
 Paid 99 for lines of 90 (Steak 60 Ana, Salad 30 everyone), 3 people, Me paid.
 Scaled: 66, 33. → **Ana 66 + 11 = 77, Me 11, Rafi 11.**
 The steak was really 50, so the lines are 80. Scaled: 61.88, 37.12. → **Ana 61.88 + 12.37 = 74.25, Me 12.38, Rafi 12.37.** Σ = 99 ✓
+
+## 12. Bills in another currency
+
+A bill can be printed in another currency than the hangout's: CHF on a trip that's kept in USD. Two facts are stored: the printed total `B` in the bill's currency, and what it came to, `T`, in the hangout's. **`T` is the expense's total in every other section.** Balances, settling up, fixed amounts, hand-made extras and what several payers put in are always in the hangout's currency.
+
+1. The rate is `T / B`, worked out when it's needed and never stored. Typing a rate `r` gives `T = B · r`, rounded once, half away from zero, to the hangout's minor unit. Typing what the bank charged gives `T` directly, fees included.
+2. Items stay as they were printed, in the bill's currency. §11 already scales them until they add up to `T`, so they need no conversion of their own, and the parts add up to `T` to the last minor unit.
+3. Changing `B` later keeps the rate, unless `T` was typed.
+4. A rate must be above zero, and so must `T`.
+
+### E17 — Francs on a dollar trip
+Printed CHF 54.50, charged USD 61.04 (1 CHF = 1.12 USD). Me and Ana, Me paid. Latte 9.00 both, Gloki 5.00 Me, Schnitzel 22.00 Ana, Spätzli 18.50 both.
+In USD: 10.08, 5.60, 24.64, 20.72. → **Me 5.04 + 5.60 + 10.36 = 21.00, Ana 5.04 + 24.64 + 10.36 = 40.04.** Σ = 61.04 ✓
+
+### E18 — A currency without cents
+Printed JPY 3000, 1 JPY = 0.0067 USD. → **T = 20.10 USD.** The other way, USD 20.10 at 149.25 JPY is 2999.925 → **T = 3000 JPY.**

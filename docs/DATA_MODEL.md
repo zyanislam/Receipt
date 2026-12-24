@@ -58,6 +58,7 @@ Person ──< Membership >── Hangout ──< Expense ──< RuleRecord (sc
 | title | String | "Dinner" |
 | totalMinor | Int64 | Final amount, tax/tip included |
 | subtotalMinor / taxBasisPoints / tipBasisPoints | Int64? / Int? / Int? | Only to remember the calculator inputs (1250 = 12.5%) |
+| billCurrencyCode / billTotalMinor | String? / Int64? | The printed total, when the bill was in another currency (SPLIT_RULES.md §12). Both or neither. Items and calculator inputs are then in that currency; `totalMinor` stays in the hangout's. The rate is never stored. Since schema version 8 |
 | payerID | UUID | Person id. Default: Me. Pays whatever the others didn't |
 | coPayerIDs / coPayerAmounts | [UUID] / [Int64] | What others put in, side by side. Usually empty. Since schema version 5 |
 | participantIDs | [UUID] | Members sharing it. Empty = everyone |
