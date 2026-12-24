@@ -1,7 +1,7 @@
 import Foundation
 import SwiftData
 
-extension KittySchemaV5 {
+extension SchemaV5 {
     /// A scanned receipt, kept as it was: its photo and the text found on it. The numbers that count are on
     /// the expense it became; deleting or changing that leaves the receipt alone.
     @Model

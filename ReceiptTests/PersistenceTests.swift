@@ -1,7 +1,7 @@
 import Foundation
 import SwiftData
 import Testing
-@testable import Kitty
+@testable import Receipt
 
 @MainActor
 @Suite("Persistence")

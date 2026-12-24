@@ -1,8 +1,7 @@
 # XcodeGen spec. Edit this, not the .xcodeproj, then run `xcodegen generate`.
-name: Kitty
+name: Receipt
 
 options:
-  bundleIdPrefix: app.kitty
   deploymentTarget:
     iOS: "18.0"
   createIntermediateGroups: true
@@ -13,13 +12,14 @@ settings:
     SWIFT_VERSION: "6.0"
     SWIFT_STRICT_CONCURRENCY: complete
     # 0.<milestone>.<fix>: raise it when a roadmap milestone lands.
-    MARKETING_VERSION: "0.17.1"
+    MARKETING_VERSION: "0.17.2"
     # install-on-iphone.sh replaces this with the number of git commits.
     CURRENT_PROJECT_VERSION: "1"
     # Set your Apple developer team here to run on a device.
     DEVELOPMENT_TEAM: P5LWV5XJAS
     CODE_SIGN_STYLE: Automatic
-    # The widget's ID and the folder they share are made from this.
+    # The app's identity. iOS files your data, the widget's shared folder and the email key under it, so a new
+    # one means a new, empty app next to the old one. "kitty" was the working name and stays only here.
     APP_BUNDLE_ID: app.kitty.Kitty
 
 packages:
@@ -27,7 +27,7 @@ packages:
     path: Packages/SplitKit
 
 targets:
-  Kitty:
+  Receipt:
     type: application
     platform: iOS
     sources:
@@ -41,7 +41,7 @@ targets:
       - package: SplitKit
       - target: ReceiptWidget
     entitlements:
-      path: App/Kitty.entitlements
+      path: App/Receipt.entitlements
       properties:
         com.apple.security.application-groups: [group.$(APP_BUNDLE_ID)]
     info:
@@ -54,7 +54,7 @@ targets:
         NSCameraUsageDescription: Take photos of receipts to add what was bought. They stay on this iPhone.
         # Looks for friends' answers while the app is closed.
         UIBackgroundModes: [fetch]
-        BGTaskSchedulerPermittedIdentifiers: [app.kitty.Kitty.refresh]
+        BGTaskSchedulerPermittedIdentifiers: [$(APP_BUNDLE_ID).refresh]
         UILaunchScreen:
           UIColorName: LaunchBackground
           UIImageName: LaunchMark
@@ -97,38 +97,38 @@ targets:
         TARGETED_DEVICE_FAMILY: "1"
         SKIP_INSTALL: YES
 
-  KittyTests:
+  ReceiptTests:
     type: bundle.unit-test
     platform: iOS
     sources:
-      - KittyTests
+      - ReceiptTests
     dependencies:
-      - target: Kitty
+      - target: Receipt
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: app.kitty.KittyTests
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).Tests
         GENERATE_INFOPLIST_FILE: YES
 
-  KittyUITests:
+  ReceiptUITests:
     type: bundle.ui-testing
     platform: iOS
     sources:
-      - KittyUITests
+      - ReceiptUITests
     dependencies:
-      - target: Kitty
+      - target: Receipt
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: app.kitty.KittyUITests
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).UITests
         GENERATE_INFOPLIST_FILE: YES
-        TEST_TARGET_NAME: Kitty
+        TEST_TARGET_NAME: Receipt
 
 schemes:
-  Kitty:
+  Receipt:
     build:
       targets:
-        Kitty: all
+        Receipt: all
     test:
       gatherCoverageData: true
       targets:
-        - KittyTests
-        - KittyUITests
+        - ReceiptTests
+        - ReceiptUITests

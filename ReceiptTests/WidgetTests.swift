@@ -2,7 +2,7 @@ import Foundation
 import SplitKit
 import SwiftData
 import Testing
-@testable import Kitty
+@testable import Receipt
 
 @MainActor
 @Suite("Widget")
@@ -21,7 +21,7 @@ struct WidgetTests {
         let context = container.mainContext
         people = PeopleService(context: context)
         hangouts = HangoutService(context: context)
-        lock = AppLock(defaults: UserDefaults(suiteName: "kitty.widget.\(UUID().uuidString)")!) { _ in .yes }
+        lock = AppLock(defaults: UserDefaults(suiteName: "receipt.widget.\(UUID().uuidString)")!) { _ in .yes }
         widget = WidgetService(context: context, ledger: LedgerService(context: context, hangouts: hangouts), lock: lock, folder: folder)
         me = try people.ensureMe()
         ana = try people.add(name: "Ana")
@@ -65,7 +65,7 @@ struct WidgetTests {
 
     /// Only means something on an iPhone, where the app has a folder it shares with the widget.
     @Test func theStoreStaysInTheAppsOwnFolder() {
-        let store = AppEnvironment.configuration(Schema(versionedSchema: KittySchemaV5.self)).url
+        let store = AppEnvironment.configuration(Schema(versionedSchema: SchemaV5.self)).url
         #expect(!store.path.contains("AppGroup"))
         #expect(store.deletingLastPathComponent().lastPathComponent == "Application Support")
     }

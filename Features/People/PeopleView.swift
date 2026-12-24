@@ -81,7 +81,7 @@ struct PeopleView: View {
             .background(Theme.Color.surface)
             .navigationTitle("People")
             .toolbar {
-                KittyMarkToolbarItem()
+                AppMarkToolbarItem()
                 if services.mail.isConnected { ActivityToolbarItem(services: services) }
                 ToolbarItem(placement: .primaryAction) {
                     Menu("Add", systemImage: "plus") {

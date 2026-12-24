@@ -2,7 +2,7 @@ import Foundation
 import SplitKit
 import SwiftData
 import Testing
-@testable import Kitty
+@testable import Receipt
 
 @MainActor
 @Suite("Rules")

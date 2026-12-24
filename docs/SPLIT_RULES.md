@@ -1,6 +1,6 @@
 # Split Engine Spec
 
-The rules behind every number Kitty shows. This file is the source of truth for the `SplitKit` package: every worked example below becomes a unit test.
+The rules behind every number Receipt shows. This file is the source of truth for the `SplitKit` package: every worked example below becomes a unit test.
 
 ## 1. Money
 

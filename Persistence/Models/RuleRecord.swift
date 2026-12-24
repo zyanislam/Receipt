@@ -1,7 +1,7 @@
 import Foundation
 import SwiftData
 
-extension KittySchemaV5 {
+extension SchemaV5 {
     /// A stored split rule. Flat on purpose (easy to query and migrate);
     /// mapped to `SplitKit.Rule` before calculating.
     @Model

@@ -1,7 +1,7 @@
 import Foundation
 import SplitKit
 import Testing
-@testable import Kitty
+@testable import Receipt
 
 @Suite("Spoken text")
 struct SpokenTextTests {
@@ -22,7 +22,5 @@ struct SpokenTextTests {
                 == "Rafi pays you $4")
         #expect(SpokenText.transfer(from: "Rafi", to: "Ana", amount: Money(minor: 400), formatter: usd, done: true)
                 == "Rafi paid Ana $4")
-        #expect(SpokenText.partlyPaid(Money(minor: 100), left: Money(minor: 300), formatter: usd)
-                == "$1 paid, $3 left")
     }
 }

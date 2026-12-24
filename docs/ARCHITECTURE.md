@@ -16,72 +16,40 @@
 ## 2. Layers
 
 ```
-┌──────────────────────────────────────────────┐
-│  UI (SwiftUI Views)            Features/*     │  ← styled only via DesignSystem
-│     │ reads/writes                            │
-│  View models (@Observable)                    │  ← screen state, validation messages
-│     │ calls                                   │
-│  Services  HangoutService / PeopleService     │  ← use cases: add expense, check off…
-│     │                 │                       │
-│  Persistence          SplitKit (pure)         │
-│  SwiftData @Model  ─► mappers ─► value inputs │  ← engine never sees SwiftData
-└──────────────────────────────────────────────┘
+┌────────────────────────────────────────────────────────┐
+│  Features/      SwiftUI screens, and form state        │  ← styled only via DesignSystem
+│     │ call                                             │
+│  Services/      use cases: save an expense, check off… │  ← no SwiftUI
+│     │                      │                           │
+│  Persistence/              Packages/SplitKit           │
+│  SwiftData @Model  ─► SplitInputMapper ─► the maths    │  ← the engine never sees SwiftData
+└────────────────────────────────────────────────────────┘
+   Widget/ reads one small file the app writes. server/ is optional and separate.
 ```
 
 Rules:
-1. **SplitKit has no imports beyond Foundation.** No SwiftUI, no SwiftData. Input → output, no side effects.
-2. **Nothing derived is stored.** Shares, balances and transfers are always computed from expenses, rules and payments. Only *facts* are saved (who paid what, what was paid back).
-3. **Views never touch `ModelContext` directly**: they go through a service, so the logic stays testable.
-4. **Views never hard-code colours, fonts or spacing**: only `DesignSystem` tokens. Then your design is one module to change.
+1. **SplitKit imports nothing but Foundation.** Input → output, no side effects.
+2. **Nothing derived is stored.** Shares, balances and transfers are always computed. Only *facts* are saved: who paid what, the exceptions, what was paid back.
+3. **Screens never touch `ModelContext`**: they go through a service from `AppServices`, so the logic can be tested without a screen. Reading lists with `@Query` is fine.
+4. **Screens never hard-code colours, fonts or spacing**: only `DesignSystem`.
+5. **`Services/` and `Persistence/` don't import SwiftUI**, so they run in the Mac test script.
 
-## 3. Folder layout
+## 3. Folders
 
 ```
-Kitty/
-├── Kitty.xcodeproj
-├── App/
-│   ├── KittyApp.swift              @main, ModelContainer, root TabView
-│   └── AppEnvironment.swift        service wiring
-├── Features/
-│   ├── Hangouts/                   home list, new hangout
-│   ├── HangoutDetail/              members, expenses, per-person totals
-│   ├── ExpenseEditor/              amount, calculator, payer, participants
-│   ├── Rules/                      member rule sheet
-│   ├── Breakdown/                  explanation lines for one person
-│   ├── Settle/                     transfers, check-off, partial payments, share text
-│   ├── People/                     friends, groups, cross-hangout balances
-│   └── Settings/
-├── Services/
-│   ├── HangoutService.swift
-│   ├── PeopleService.swift
-│   ├── SummaryFormatter.swift      share-sheet text
-│   └── MoneyFormatter.swift        Money ↔ localized string, Decimal parsing
-├── Persistence/
-│   ├── Models/                     SwiftData @Model classes (see DATA_MODEL.md)
-│   ├── Mappers/                    @Model → SplitKit inputs
-│   └── Schema.swift                VersionedSchema + migration plan
-├── DesignSystem/
-│   ├── Tokens.swift                colours, type, spacing, radii (placeholders)
-│   └── Components/                 AmountText, PersonChip, CheckRow, Card…
-├── Resources/                      Assets, Localizable.xcstrings
-├── Packages/
-│   └── SplitKit/
-│       ├── Package.swift
-│       ├── Sources/SplitKit/
-│       │   ├── Money.swift
-│       │   ├── Rule.swift
-│       │   ├── ExpenseSplitter.swift     §3 of SPLIT_RULES
-│       │   ├── HangoutCalculator.swift   §4
-│       │   ├── WeightedSplit.swift       §5
-│       │   ├── Settlement.swift          §6
-│       │   ├── Explanation.swift         §7
-│       │   └── Validation.swift          §8
-│       └── Tests/SplitKitTests/
-│           ├── WorkedExamplesTests.swift  E1–E13
-│           └── PropertyTests.swift
-├── KittyTests/                     view model + service tests
-├── KittyUITests/
-└── docs/
+App/                 ReceiptApp (@main), AppServices (one of each service), RootView (the tabs), Router, Notifier, LockWindow
+Features/            one folder per screen: Hangouts (home), HangoutDetail, ExpenseEditor, Rules, Breakdown, Settle,
+                     Scan, Spending, People, Share, Activity, Settings
+Services/            HangoutService, PeopleService, LedgerService (balances with everyone), SpendingService,
+                     ReceiptReader + ReceiptParser (photo → text → items), MailService, BackupService, AppLock,
+                     WidgetService, Export/ImportService, MoneyFormatter…
+Persistence/         Models/ (what's stored), Mappers/, Schema.swift (current version), SchemaV1–V4 (frozen)
+DesignSystem/        Tokens.swift (colours, type, spacing) and Components/
+Packages/SplitKit/   the split engine: RuleBook (checks rules) → ExpenseSplitter (one bill) → HangoutCalculator
+                     (the night) → Settlement (who pays whom); ReceiptSplit for scanned items
+Widget/              the Home Screen widget
+server/              the email and link service (Cloudflare Worker)
+ReceiptTests/        services, screen logic, storage and upgrades; ReceiptUITests/ taps through the app
 ```
 
 ## 4. SplitKit API (sketch)
@@ -129,11 +97,13 @@ A single entry point, `SplitEngine.calculate`, keeps view models trivial: map �
 
 ## 5. Data flow examples
 
-**Adding an expense:** ExpenseEditorViewModel holds a draft → on every edit it maps the draft + existing hangout to `HangoutInput` and calls `calculate` → shows live shares or the validation error inline → Save goes through `HangoutService.save(expense:)` (only allowed when `calculate` doesn't throw).
+**Adding an expense:** `ExpenseEditorModel` holds what's typed → on every edit it makes an `ExpenseDraft` and asks `HangoutService.preview`, which maps the hangout to `HangoutInput` and runs the engine → the screen shows live shares or what's wrong → Save goes through `HangoutService.save`, which refuses anything the engine can't calculate.
 
-**Check off Ana:** SettleViewModel → `HangoutService.checkOff(member:)` → inserts `Payment`s equal to Ana's current transfers → SwiftData change → view recomputes → Ana's row shows paid.
+**Checking off Ana:** `SettleView` → `HangoutService.checkOff` inserts one `Payment` equal to her transfer → SwiftData says something changed → the screen calculates again → her row moves to Paid. No "paid" flag is ever stored.
 
-**People tab balances:** `PeopleService` runs `calculate` over each open hangout containing the person and sums their `net`. Fine at personal scale (hundreds of hangouts). Cache per hangout keyed by its `updatedAt` if it ever gets slow.
+**Balances with everyone:** `LedgerService` calculates every hangout and adds up what's between you and each person, per currency. Fine at personal scale (hundreds of hangouts).
+
+**Scanning:** `ReceiptReader` finds text several ways → `ReceiptParser` makes items → the reading whose items add up to the printed total wins → `ScanModel` lets you check it → it becomes an ordinary expense.
 
 ## 6. Persistence
 
@@ -142,20 +112,9 @@ A single entry point, `SplitEngine.calculate`, keeps view models trivial: map �
 - To keep **iCloud sync** (CloudKit) possible later: every attribute optional or defaulted, no `@Attribute(.unique)`, all relationships optional. Follow this from the start.
 - Deleting a Person who appears in past hangouts: **archive** (hidden from pickers) instead of deleting, so history stays intact.
 
-## 7. Design system boundary
+## 7. Design system
 
-You'll provide the visual design later. Until then `Tokens.swift` holds neutral placeholders:
-
-```swift
-enum Theme {
-    enum Color { static let background, surface, textPrimary, textSecondary, accent, positive, negative }
-    enum Font  { static let largeTitle, title, body, amount, caption }   // amount = monospaced digits
-    enum Space { static let xs = 4.0, s = 8.0, m = 16.0, l = 24.0, xl = 32.0 }
-    enum Radius { static let card = 16.0, chip = 999.0 }
-}
-```
-
-Features use only components from `DesignSystem/Components`. When the design arrives, it's applied in `Tokens.swift` and the components; screens shouldn't need changes beyond layout.
+`Tokens.swift` holds every colour, font, space and size (`Theme`); `Components/` holds the pieces screens are made of. Colour means money: blue is owed to you, orange is what you owe. See [DESIGN.md](DESIGN.md).
 
 ## 8. Testing strategy
 
@@ -173,7 +132,5 @@ request into a `Payment` with the same id. The connection key is in the Keychain
 
 ## 10. Later-phase architecture notes
 
-- **iCloud sync:** switch `ModelConfiguration` to `cloudKitDatabase: .automatic`. Possible only if §6 rules are kept.
-- **Receipt scanning:** VisionKit `DataScannerViewController` / Vision text recognition → parse lines into extra items.
-- **Widgets:** "You're owed 2,400" widget via App Group + shared SwiftData store.
-- **Multi-payer per expense:** `Expense.payer` becomes `[PayerShare]`. SplitKit already nets by member, so only `paid` in §6 changes.
+- **iCloud sync:** switch `ModelConfiguration` to `cloudKitDatabase: .automatic`. Possible only if §6 rules are kept, and with a paid Apple account.
+- **Identity:** `APP_BUNDLE_ID` in `project.yml` decides which app this is on a phone. The store, the shared folder and the Keychain entry all belong to it.

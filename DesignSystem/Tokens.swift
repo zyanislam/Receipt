@@ -47,7 +47,6 @@ enum Theme {
         /// and every swipe button sets one: the app's ink tint would turn them white on white.
         static let swipeDelete = dynamic(light: 0xC62828, dark: 0xC62828)
         static let swipeAction = dynamic(light: 0x2747D9, dark: 0x2747D9)
-        static let swipeNeutral = dynamic(light: 0x5E5E5E, dark: 0x5E5E5E)
 
         /// Behind initials and pictures. Plain grey: colour is kept for money, and for people's own photos.
         static let quiet = dynamic(light: 0xE6E6E3, dark: 0x333333)

@@ -3,7 +3,7 @@ import SwiftData
 
 /// Version 3, as it shipped from 0.10.0 to 0.10.2: adds `Person.photo`. Frozen: never edit it, or phones
 /// that still have it can't be updated. The app uses the current version; this is only for migrating.
-enum KittySchemaV3: VersionedSchema {
+enum SchemaV3: VersionedSchema {
     static let versionIdentifier = Schema.Version(3, 0, 0)
 
     static var models: [any PersistentModel.Type] {
@@ -20,7 +20,7 @@ enum KittySchemaV3: VersionedSchema {
     }
 }
 
-extension KittySchemaV3 {
+extension SchemaV3 {
     @Model
     final class Person {
         var id: UUID = UUID()
@@ -43,7 +43,7 @@ extension KittySchemaV3 {
     }
 }
 
-extension KittySchemaV3 {
+extension SchemaV3 {
     @Model
     final class FriendGroup {
         var id: UUID = UUID()
@@ -66,7 +66,7 @@ extension KittySchemaV3 {
     }
 }
 
-extension KittySchemaV3 {
+extension SchemaV3 {
     @Model
     final class Hangout {
         var id: UUID = UUID()
@@ -106,7 +106,7 @@ extension KittySchemaV3 {
     }
 }
 
-extension KittySchemaV3 {
+extension SchemaV3 {
     @Model
     final class Expense {
         var id: UUID = UUID()
@@ -129,7 +129,7 @@ extension KittySchemaV3 {
     }
 }
 
-extension KittySchemaV3 {
+extension SchemaV3 {
     @Model
     final class RuleRecord {
 
@@ -150,7 +150,7 @@ extension KittySchemaV3 {
     }
 }
 
-extension KittySchemaV3 {
+extension SchemaV3 {
     @Model
     final class Payment {
 

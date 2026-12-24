@@ -1,7 +1,5 @@
 # Product Plan — Receipt
 
-> Working name. A *kitty* is the shared pot of money a group puts in. Rename any time.
-
 ## 1. What it is
 
 A personal iOS app for splitting the cost of a hangout with friends. **You** are the only user: it's your ledger. Friends don't need the app. You add the people, the expenses and the exceptions, and Receipt tells everyone what they owe and keeps track of who has paid.

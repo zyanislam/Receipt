@@ -3,7 +3,7 @@ import SwiftData
 
 /// Version 4, as it shipped from 0.11.0 to 0.13.0: adds `ReceiptRecord`. Frozen: never edit it, or phones
 /// that still have it can't be updated. The app uses the current version; this is only for migrating.
-enum KittySchemaV4: VersionedSchema {
+enum SchemaV4: VersionedSchema {
     static let versionIdentifier = Schema.Version(4, 0, 0)
 
     static var models: [any PersistentModel.Type] {
@@ -21,7 +21,7 @@ enum KittySchemaV4: VersionedSchema {
     }
 }
 
-extension KittySchemaV4 {
+extension SchemaV4 {
     @Model
     final class Person {
         var id: UUID = UUID()
@@ -44,7 +44,7 @@ extension KittySchemaV4 {
     }
 }
 
-extension KittySchemaV4 {
+extension SchemaV4 {
     @Model
     final class FriendGroup {
         var id: UUID = UUID()
@@ -67,7 +67,7 @@ extension KittySchemaV4 {
     }
 }
 
-extension KittySchemaV4 {
+extension SchemaV4 {
     @Model
     final class Hangout {
         var id: UUID = UUID()
@@ -110,7 +110,7 @@ extension KittySchemaV4 {
     }
 }
 
-extension KittySchemaV4 {
+extension SchemaV4 {
     @Model
     final class Expense {
         var id: UUID = UUID()
@@ -133,7 +133,7 @@ extension KittySchemaV4 {
     }
 }
 
-extension KittySchemaV4 {
+extension SchemaV4 {
     @Model
     final class RuleRecord {
 
@@ -154,7 +154,7 @@ extension KittySchemaV4 {
     }
 }
 
-extension KittySchemaV4 {
+extension SchemaV4 {
     @Model
     final class Payment {
 
@@ -173,7 +173,7 @@ extension KittySchemaV4 {
     }
 }
 
-extension KittySchemaV4 {
+extension SchemaV4 {
     @Model
     final class ReceiptRecord {
         var id: UUID = UUID()

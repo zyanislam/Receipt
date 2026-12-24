@@ -5,7 +5,8 @@ import UserNotifications
 /// while it's open, or when iOS lets it look in the background. (Instant pushes need a paid Apple account.)
 @MainActor
 final class Notifier: NSObject {
-    static let refreshTask = "app.kitty.Kitty.refresh"
+    /// The same as in Info.plist, which also makes it from the bundle ID.
+    static let refreshTask = "\(Bundle.main.bundleIdentifier ?? "receipt").refresh"
 
     private let router: Router
     private var center: UNUserNotificationCenter { .current() }

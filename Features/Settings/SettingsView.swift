@@ -161,7 +161,7 @@ struct SettingsView: View {
             .receiptForm()
             .navigationTitle("Settings")
             .toolbar {
-                KittyMarkToolbarItem()
+                AppMarkToolbarItem()
                 if services.mail.isConnected { ActivityToolbarItem(services: services) }
             }
             .alert("Your name", isPresented: $renamingMe) {

@@ -15,10 +15,10 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "AFD4C2FD1A8B634D03BF3F07"
-               BuildableName = "Kitty.app"
-               BlueprintName = "Kitty"
-               ReferencedContainer = "container:Kitty.xcodeproj">
+               BlueprintIdentifier = "9BA433184851DB54998189FB"
+               BuildableName = "Receipt.app"
+               BlueprintName = "Receipt"
+               ReferencedContainer = "container:Receipt.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -33,10 +33,10 @@
       <MacroExpansion>
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "AFD4C2FD1A8B634D03BF3F07"
-            BuildableName = "Kitty.app"
-            BlueprintName = "Kitty"
-            ReferencedContainer = "container:Kitty.xcodeproj">
+            BlueprintIdentifier = "9BA433184851DB54998189FB"
+            BuildableName = "Receipt.app"
+            BlueprintName = "Receipt"
+            ReferencedContainer = "container:Receipt.xcodeproj">
          </BuildableReference>
       </MacroExpansion>
       <Testables>
@@ -45,10 +45,10 @@
             parallelizable = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "9445E450506052BEE5DBA6C8"
-               BuildableName = "KittyTests.xctest"
-               BlueprintName = "KittyTests"
-               ReferencedContainer = "container:Kitty.xcodeproj">
+               BlueprintIdentifier = "71BA0DE1666FB2DC9F3758ED"
+               BuildableName = "ReceiptTests.xctest"
+               BlueprintName = "ReceiptTests"
+               ReferencedContainer = "container:Receipt.xcodeproj">
             </BuildableReference>
          </TestableReference>
          <TestableReference
@@ -56,10 +56,10 @@
             parallelizable = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "8EBA9E723674885FAB2EE340"
-               BuildableName = "KittyUITests.xctest"
-               BlueprintName = "KittyUITests"
-               ReferencedContainer = "container:Kitty.xcodeproj">
+               BlueprintIdentifier = "D3E47F257343B0557909422B"
+               BuildableName = "ReceiptUITests.xctest"
+               BlueprintName = "ReceiptUITests"
+               ReferencedContainer = "container:Receipt.xcodeproj">
             </BuildableReference>
          </TestableReference>
       </Testables>
@@ -80,10 +80,10 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "AFD4C2FD1A8B634D03BF3F07"
-            BuildableName = "Kitty.app"
-            BlueprintName = "Kitty"
-            ReferencedContainer = "container:Kitty.xcodeproj">
+            BlueprintIdentifier = "9BA433184851DB54998189FB"
+            BuildableName = "Receipt.app"
+            BlueprintName = "Receipt"
+            ReferencedContainer = "container:Receipt.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </LaunchAction>
@@ -97,10 +97,10 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "AFD4C2FD1A8B634D03BF3F07"
-            BuildableName = "Kitty.app"
-            BlueprintName = "Kitty"
-            ReferencedContainer = "container:Kitty.xcodeproj">
+            BlueprintIdentifier = "9BA433184851DB54998189FB"
+            BuildableName = "Receipt.app"
+            BlueprintName = "Receipt"
+            ReferencedContainer = "container:Receipt.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </ProfileAction>

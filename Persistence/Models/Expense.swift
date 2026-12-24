@@ -1,7 +1,7 @@
 import Foundation
 import SwiftData
 
-extension KittySchemaV5 {
+extension SchemaV5 {
     @Model
     final class Expense {
         var id: UUID = UUID()
@@ -37,7 +37,7 @@ extension KittySchemaV5 {
     }
 }
 
-extension KittySchemaV5.Expense {
+extension SchemaV5.Expense {
     /// What others put in, by person.
     var coPayers: [UUID: Int64] {
         get { Dictionary(zip(coPayerIDs, coPayerAmounts)) { $0 + $1 } }

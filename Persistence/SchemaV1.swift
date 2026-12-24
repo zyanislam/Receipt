@@ -3,7 +3,7 @@ import SwiftData
 
 /// Version 1, as it shipped up to 0.8.0. Frozen: never edit it, or phones that still have it can't
 /// be updated. The app uses the current version; this is only for migrating.
-enum KittySchemaV1: VersionedSchema {
+enum SchemaV1: VersionedSchema {
     static let versionIdentifier = Schema.Version(1, 0, 0)
 
     static var models: [any PersistentModel.Type] {
@@ -20,7 +20,7 @@ enum KittySchemaV1: VersionedSchema {
     }
 }
 
-extension KittySchemaV1 {
+extension SchemaV1 {
     @Model
     final class Person {
         var id: UUID = UUID()
@@ -41,7 +41,7 @@ extension KittySchemaV1 {
     }
 }
 
-extension KittySchemaV1 {
+extension SchemaV1 {
     @Model
     final class FriendGroup {
         var id: UUID = UUID()
@@ -64,7 +64,7 @@ extension KittySchemaV1 {
     }
 }
 
-extension KittySchemaV1 {
+extension SchemaV1 {
     @Model
     final class Hangout {
         var id: UUID = UUID()
@@ -104,7 +104,7 @@ extension KittySchemaV1 {
     }
 }
 
-extension KittySchemaV1 {
+extension SchemaV1 {
     @Model
     final class Expense {
         var id: UUID = UUID()
@@ -127,7 +127,7 @@ extension KittySchemaV1 {
     }
 }
 
-extension KittySchemaV1 {
+extension SchemaV1 {
     @Model
     final class RuleRecord {
 
@@ -148,7 +148,7 @@ extension KittySchemaV1 {
     }
 }
 
-extension KittySchemaV1 {
+extension SchemaV1 {
     @Model
     final class Payment {
 

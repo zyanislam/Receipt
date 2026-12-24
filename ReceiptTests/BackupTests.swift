@@ -2,13 +2,13 @@ import Foundation
 import SplitKit
 import SwiftData
 import Testing
-@testable import Kitty
+@testable import Receipt
 
 @MainActor
 @Suite("Automatic backups")
 final class BackupTests {
     let store: ImportTests.Store
-    let defaults = UserDefaults(suiteName: "kitty.backup.\(UUID().uuidString)")!
+    let defaults = UserDefaults(suiteName: "receipt.backup.\(UUID().uuidString)")!
     let folder = FileManager.default.temporaryDirectory.appending(path: "Backups \(UUID().uuidString)")
 
     init() throws {
