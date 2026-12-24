@@ -6,7 +6,10 @@ import SwiftData
 struct ExpenseDraft {
     var id: UUID
     var title: String
+    /// In the hangout's currency.
     var total: Money
+    /// The printed total, when that was in another currency. Items and the calculator are in it too.
+    var bill: ForeignBill?
     /// Pays whatever `coPayers` didn't.
     var payerID: UUID
     var coPayers: [UUID: Money] = [:]
@@ -193,7 +196,7 @@ final class HangoutService {
 
     @discardableResult
     func save(_ draft: ExpenseDraft, in hangout: Hangout) throws -> Expense {
-        guard draft.total.isPositive else { throw ServiceError.invalidAmount }
+        guard draft.total.isPositive, draft.bill?.total.isPositive != false else { throw ServiceError.invalidAmount }
         guard !draft.participantIDs.isEmpty else { throw ServiceError.noParticipants }
         if case .failure(let error) = preview(draft, in: hangout) {
             throw ServiceError.split(SplitErrorText.message(for: error, in: hangout))
@@ -212,6 +215,7 @@ final class HangoutService {
         let title = draft.title.trimmingCharacters(in: .whitespacesAndNewlines)
         expense.title = title.isEmpty ? String(localized: "Expense") : title
         expense.totalMinor = draft.total.minor
+        expense.bill = draft.bill
         expense.payerID = draft.payerID
         expense.coPayers = draft.coPayers.mapValues(\.minor)
         expense.participantIDs = storedParticipants(draft.participantIDs, in: hangout)
@@ -242,6 +246,20 @@ final class HangoutService {
         let hangout = expense.hangout
         context.delete(expense)
         if let hangout { try touch(hangout) } else { try context.save() }
+    }
+
+    /// What a currency last came to in this hangout, so the next bill starts from it.
+    func lastRate(from currencyCode: String, in hangout: Hangout) -> ExchangeRate? {
+        (hangout.expenses ?? []).filter { $0.billCurrencyCode == currencyCode }.max { $0.createdAt < $1.createdAt }.flatMap { expense in
+            expense.bill.flatMap { ExchangeRate(bill: $0.total, billExponent: MoneyFormatter(currencyCode: currencyCode).exponent,
+                                                cost: Money(minor: expense.totalMinor), costExponent: hangout.formatter.exponent) }
+        }
+    }
+
+    /// Other currencies bills here were in, most used first.
+    func otherCurrencies(in hangout: Hangout) -> [String] {
+        let counts = (hangout.expenses ?? []).compactMap(\.billCurrencyCode).reduce(into: [String: Int]()) { $0[$1, default: 0] += 1 }
+        return counts.sorted { ($1.value, $0.key) < ($0.value, $1.key) }.map(\.key)
     }
 
     // MARK: Rules

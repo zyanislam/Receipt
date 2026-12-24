@@ -1,7 +1,7 @@
 import Foundation
 import SwiftData
 
-extension SchemaV7 {
+extension SchemaV8 {
     @Model
     final class Person {
         var id: UUID = UUID()
@@ -33,7 +33,7 @@ extension SchemaV7 {
     }
 }
 
-extension SchemaV7.Person {
+extension SchemaV8.Person {
     /// "You" for the owner, otherwise their name.
     var displayName: String { isMe ? String(localized: "You") : name }
 }

@@ -2,13 +2,17 @@ import Foundation
 import SplitKit
 import SwiftData
 
-extension SchemaV7 {
+extension SchemaV8 {
     @Model
     final class Expense {
         var id: UUID = UUID()
         var title: String = ""
-        /// Final amount paid, tax and tip included, in minor units.
+        /// Final amount paid, tax and tip included, in the hangout's currency. What everything is worked out from.
         var totalMinor: Int64 = 0
+        /// The printed total, when the bill was in another currency (SPLIT_RULES.md §12). Both or neither. The rate isn't
+        /// stored: it's this against `totalMinor`. Items and calculator inputs are in this currency too.
+        var billCurrencyCode: String?
+        var billTotalMinor: Int64?
         /// Calculator inputs, kept only so the editor can show them again.
         var subtotalMinor: Int64?
         var taxBasisPoints: Int?
@@ -45,7 +49,20 @@ extension SchemaV7 {
     }
 }
 
-extension SchemaV7.Expense {
+/// A total as it was printed, in another currency than the hangout's.
+struct ForeignBill: Equatable {
+    var currencyCode: String
+    var total: Money
+
+    var text: String { MoneyFormatter(currencyCode: currencyCode).string(total) }
+}
+
+extension SchemaV8.Expense {
+    var bill: ForeignBill? {
+        get { billCurrencyCode.flatMap { code in billTotalMinor.map { ForeignBill(currencyCode: code, total: Money(minor: $0)) } } }
+        set { (billCurrencyCode, billTotalMinor) = (newValue?.currencyCode, newValue?.total.minor) }
+    }
+
     var itemDrafts: [ItemDraft] {
         orderedItems.map { ItemDraft(title: $0.title, amount: Money(minor: $0.amountMinor), memberIDs: $0.memberIDs) }
     }

@@ -1,7 +1,7 @@
 import Foundation
 import SwiftData
 
-extension SchemaV7 {
+extension SchemaV8 {
     /// A scanned receipt, kept as it was: its photo and the text found on it. The numbers that count are on
     /// the expense it became; deleting or changing that leaves the receipt alone.
     @Model
@@ -10,7 +10,7 @@ extension SchemaV7 {
         var merchant: String = ""
         /// Everything that could be read, row by row.
         var text: String = ""
-        /// What it said was paid, in the hangout's currency.
+        /// What was paid, in the hangout's currency.
         var totalMinor: Int64 = 0
         var scannedAt: Date = Date.now
         /// The expense made from it, if that still exists.

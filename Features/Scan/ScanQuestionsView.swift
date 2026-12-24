@@ -48,7 +48,7 @@ struct ScanQuestionsView: View {
         let value = item.wrappedValue
         Section {
             LineStrip(strip: value.strip)
-            ItemFields(title: item.title, amountText: item.amountText, formatter: model.formatter)
+            ItemFields(title: item.title, amountText: item.amountText, formatter: receipt.formatter)
             if case .name(let suggestion?) = value.doubt { maybe(suggestion, for: item.title) }
         } header: {
             Text(value.doubt == .price ? "Is this price right?" : "What does this say?")
@@ -59,7 +59,7 @@ struct ScanQuestionsView: View {
         .id(value.id)
         Section {
             Button("That's right") { item.wrappedValue.doubt = nil }
-                .disabled(model.price(of: value) == nil)
+                .disabled(receipt.price(of: value) == nil)
             Button("This isn't an item", role: .destructive) { receipt.items.removeAll { $0.id == value.id } }
         }
     }
@@ -94,16 +94,16 @@ struct ScanQuestionsView: View {
 
     private var total: some View {
         Section("What was the total?") {
-            TotalField(text: $receipt.totalText, formatter: model.formatter)
+            TotalField(text: $receipt.totalText, formatter: receipt.formatter)
         }
     }
 
     @ViewBuilder
     private func gap(_ gap: Money) -> some View {
-        let amount = model.formatter.string(gap.isNegative ? -gap : gap)
+        let amount = receipt.formatter.string(gap.isNegative ? -gap : gap)
         Section {
-            LabeledContent("Items") { AmountText(money: receipt.items.compactMap(model.price).sum(), formatter: model.formatter) }
-            LabeledContent("Printed on the receipt") { AmountText(money: receipt.printedItems ?? .zero, formatter: model.formatter) }
+            LabeledContent("Items") { AmountText(money: receipt.items.compactMap(receipt.price).sum(), formatter: receipt.formatter) }
+            LabeledContent("Printed on the receipt") { AmountText(money: receipt.printedItems ?? .zero, formatter: receipt.formatter) }
         } header: {
             Text(gap.isPositive ? "\(amount) is missing" : "The items are \(amount) too much")
         } footer: {
@@ -112,7 +112,7 @@ struct ScanQuestionsView: View {
         Section {
             if gap.isPositive {
                 Button("Add the missing item") {
-                    receipt.items.append(.init(title: "", amountText: model.formatter.editingString(gap), doubt: .name(suggestion: nil)))
+                    receipt.items.append(.init(title: "", amountText: receipt.formatter.editingString(gap), doubt: .name(suggestion: nil)))
                 }
                 Button("It's tax, tip or something else") { receipt.acceptsGap = true }
             } else {

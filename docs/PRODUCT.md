@@ -107,7 +107,7 @@ Later: a designed image card (from the design you provide).
 ## 9. Settings
 
 App-wide defaults for new hangouts (each hangout can change its own in Hangout settings):
-- **Currency**. A hangout's currency can only change before expenses or payments are in.
+- **Currency**. A hangout's currency can only change before expenses or payments are in. One bill can be in another currency, with the rate or what it cost typed in.
 - **Rounding**: Exact / Whole numbers / Nearest 5 / Nearest 10. Everyone except whoever paid gets a round number; the payer takes the difference.
 - **Settle up**: Fewest payments (default) / Pay back whoever paid.
 - **Payment instructions**, added to shared summaries.
@@ -118,7 +118,7 @@ App-wide defaults for new hangouts (each hangout can change its own in Hangout s
 
 - Accounts, sign-in, friends using the app, sending payment requests.
 - Actually moving money (Receipt only *tracks* payments).
-- Multi-currency inside one hangout.
+- ~~Multi-currency inside one hangout.~~ Since 0.22.0 a bill can be in another currency; balances stay in the hangout's. No live rates: the app would have to contact someone, and the bank's rate differs anyway.
 - Receipt scanning (planned for later).
 
 ## 11. Open questions for you

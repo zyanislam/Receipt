@@ -1,7 +1,7 @@
 import Foundation
 import SwiftData
 
-extension SchemaV7 {
+extension SchemaV8 {
     /// A recorded payment. "Checked off" is never stored as a flag: a member is paid
     /// when their payments bring the computed balance to zero.
     @Model

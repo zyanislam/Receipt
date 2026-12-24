@@ -36,7 +36,12 @@ final class ScanModel {
         var titleStrip: Data?
         /// Without the model nobody has looked at the spelling.
         var namesChecked = true
-        var totalText: String
+        /// The printed total, in the receipt's own currency.
+        var totalText: String { didSet { cost.setBill(total) } }
+        /// The currency it's in, and what it came to in the hangout's.
+        fileprivate(set) var cost: BillCost
+        /// You picked the currency, so what's printed doesn't change it any more.
+        fileprivate(set) var currencyIsYours = false
         var items: [Item]
         var payerID: UUID
         /// What the receipt says its items add up to.
@@ -52,6 +57,14 @@ final class ScanModel {
 
         /// Photos as JPEGs, in order.
         var pages: [Data] { scans.map(\.photo) }
+
+        /// For everything printed on it.
+        var formatter: MoneyFormatter { cost.formatter }
+        var total: Money? { formatter.money(from: totalText).flatMap { $0.isPositive ? $0 : nil } }
+        func price(of item: Item) -> Money? { formatter.money(from: item.amountText).flatMap { $0.isPositive ? $0 : nil } }
+
+        mutating func typeRate(_ text: String) { cost.typeRate(text) }
+        mutating func typeCost(_ text: String) { cost.typeCost(text) }
     }
 
     /// Something to ask, one at a time.
@@ -81,6 +94,7 @@ final class ScanModel {
     typealias Reader = @Sendable (Data, Int) async throws -> Page
 
     let hangout: Hangout
+    /// The hangout's currency. A receipt has its own.
     let formatter: MoneyFormatter
     var receipts: [Receipt] = []
     private(set) var progress: Progress?
@@ -89,7 +103,6 @@ final class ScanModel {
     private let service: ReceiptService
     private let read: Reader
     private let helper: ReceiptHelper
-    private var parser: ReceiptParser { ReceiptParser(exponent: formatter.exponent) }
 
     init(hangout: Hangout, service: ReceiptService, helper: ReceiptHelper = .onDevice, read: @escaping Reader = ScanModel.readPhoto) {
         self.hangout = hangout
@@ -114,7 +127,15 @@ final class ScanModel {
         var pages: [Page] = []
         for (index, photo) in photos.enumerated() {
             progress = .reading(photo: index + 1, of: photos.count)
-            if let page = try? await read(photo, formatter.exponent) { pages.append(page) }
+            if let page = try? await read(photo, formatter.exponent) {
+                // Yen have no cents and dinars have three: read it again the way its currency is written.
+                let exponent = ReceiptParser.currency(in: page.rows.map(\.text)).map { MoneyFormatter(currencyCode: $0).exponent }
+                if let exponent, exponent != formatter.exponent, let better = try? await read(photo, exponent) {
+                    pages.append(better)
+                } else {
+                    pages.append(page)
+                }
+            }
         }
         if !pages.isEmpty {
             progress = .checking
@@ -152,9 +173,41 @@ final class ScanModel {
         if let index = receipts.firstIndex(where: { $0.id == id }) { receipts[index] = new }
     }
 
+    /// Your word on what it's in. What was typed stays, unless the new currency has other decimals.
+    func setCurrency(_ code: String, of id: UUID) async {
+        guard !isWorking, let index = receipts.firstIndex(where: { $0.id == id }), receipts[index].cost.currencyCode != code else { return }
+        let digits = receipts[index].formatter.exponent
+        receipts[index].currencyIsYours = true
+        receipts[index].cost.setCurrency(code, rate: rate(from: code), bill: nil)
+        if receipts[index].formatter.exponent == digits {
+            receipts[index].cost.setBill(receipts[index].total)
+        } else {
+            progress = .checking
+            defer { progress = nil }
+            let old = receipts[index]
+            let new = await receipt(from: old.scans, replacing: old, isSurelyOne: old.isOneAnyway)
+            if let index = receipts.firstIndex(where: { $0.id == id }) { receipts[index] = new }
+        }
+    }
+
+    /// Worth offering first when picking a currency.
+    func likelyCurrencies(for receipt: Receipt) -> [String] {
+        let printed = ReceiptParser.currency(in: receipt.text.components(separatedBy: "\n"))
+        return ([formatter.currencyCode] + [printed].compactMap { $0 } + service.otherCurrencies(in: hangout)).reduce(into: []) { if !$0.contains($1) { $0.append($1) } }
+    }
+
+    /// From another receipt of this go, or an expense that's already in the hangout.
+    private func rate(from code: String) -> ExchangeRate? {
+        receipts.last { $0.cost.currencyCode == code && $0.cost.exchangeRate != nil }?.cost.exchangeRate ?? service.lastRate(from: code, in: hangout)
+    }
+
     /// One receipt from its photos. The best reading wins: the photos together, one of them alone, or the model's.
     private func receipt(from pages: [Page], replacing old: Receipt? = nil, isSurelyOne: Bool = false) async -> Receipt {
-        let parser = parser
+        var cost = old?.cost ?? BillCost(home: formatter)
+        if old?.currencyIsYours != true, let printed = ReceiptParser.currency(in: pages.flatMap { $0.rows.map(\.text) }) {
+            cost.setCurrency(printed, rate: rate(from: printed), bill: nil)
+        }
+        let formatter = cost.formatter, parser = ReceiptParser(exponent: formatter.exponent)
         let joined = ReceiptStitcher.join(pages.map(\.rows), parser: parser)
         var rows = joined.rows, scan = parser.parse(rows: rows.map(\.text))
         let looksSeparate = joined.groups.count > 1 && !isSurelyOne
@@ -199,11 +252,13 @@ final class ScanModel {
         var (title, titleDoubt) = ReceiptChecker.name(shop, guess: answers?.first)
         // The name you already checked or typed stays.
         if let old, shop.isEmpty || old.titleDoubt == nil && ReceiptChecker.likeness(old.title, title) >= 0.7 { (title, titleDoubt) = (old.title, old.titleDoubt) }
+        let totalText = scan.hasPrintedSum || old == nil ? scan.total.map(formatter.editingString) ?? "" : old?.totalText ?? ""
+        cost.setBill(formatter.money(from: totalText).flatMap { $0.isPositive ? $0 : nil })
         return Receipt(
             id: old?.id ?? UUID(), scans: pages, text: text,
             title: title, titleDoubt: title.isEmpty ? nil : titleDoubt, titleStrip: shopRow?.strip,
             namesChecked: answers != nil,
-            totalText: scan.hasPrintedSum || old == nil ? scan.total.map(formatter.editingString) ?? "" : old?.totalText ?? "",
+            totalText: totalText, cost: cost, currencyIsYours: old?.currencyIsYours ?? false,
             items: items, payerID: old?.payerID ?? (members.first(where: \.isMe) ?? members.first)?.id ?? UUID(),
             printedItems: scan.items.isEmpty ? nil : scan.itemsTotal + scan.missing,
             hasPrintedSum: scan.hasPrintedSum,
@@ -228,8 +283,8 @@ final class ScanModel {
 
     /// What the app isn't sure about, most important first. Empty means it's confident.
     func questions(for receipt: Receipt) -> [Question] {
-        var questions: [Question] = total(of: receipt) == nil ? [.total] : []
-        questions += receipt.items.filter { $0.doubt != nil || price(of: $0) == nil }.map { .item($0.id) }
+        var questions: [Question] = receipt.total == nil ? [.total] : []
+        questions += receipt.items.filter { $0.doubt != nil || receipt.price(of: $0) == nil }.map { .item($0.id) }
         if let gap = gap(in: receipt), !receipt.acceptsGap { questions.append(.gap(gap)) }
         // Last: it changes nothing about the money.
         if receipt.titleDoubt != nil { questions.append(.shop) }
@@ -244,36 +299,29 @@ final class ScanModel {
     /// How far the items are from what's printed. Nil when they match, or nothing was printed to compare with.
     func gap(in receipt: Receipt) -> Money? {
         guard let printed = receipt.printedItems else { return nil }
-        let gap = printed - amount(of: receipt.items)
+        let gap = printed - receipt.items.compactMap(receipt.price).sum()
         return gap.isZero ? nil : gap
-    }
-
-    func price(of item: Item) -> Money? {
-        formatter.money(from: item.amountText).flatMap { $0.isPositive ? $0 : nil }
     }
 
     // MARK: Sums
 
-    func total(of receipt: Receipt) -> Money? {
-        formatter.money(from: receipt.totalText).flatMap { $0.isPositive ? $0 : nil }
-    }
-
-    /// All receipts together, or nil while one has no total.
+    /// All receipts together in the hangout's currency, or nil while one has no total or no rate.
     var combinedTotal: Money? {
-        let totals = receipts.map(total)
+        let totals = receipts.map(\.cost.cost)
         return totals.contains(nil) ? nil : totals.compactMap { $0 }.sum()
     }
 
     /// One line about what's left to check, for the list. It can still be saved: the total is what counts.
     func warning(for receipt: Receipt) -> String? {
         let questions = questions(for: receipt)
+        if receipt.total != nil && receipt.cost.cost == nil { return String(localized: "What was it in \(formatter.currencyCode)?") }
         switch questions.count {
         case 0: return nil
         case 1:
             switch questions[0] {
             case .total: return String(localized: "Enter the total")
             case .item, .shop: return String(localized: "1 thing to check")
-            case .gap(let gap): return Self.gapText(gap, formatter)
+            case .gap(let gap): return Self.gapText(gap, receipt.formatter)
             }
         default: return String(localized: "\(questions.count) things to check")
         }
@@ -284,10 +332,6 @@ final class ScanModel {
                        : String(localized: "Items add up to \(formatter.string(-gap)) too much")
     }
 
-    private func amount(of items: [Item]) -> Money {
-        items.compactMap { formatter.money(from: $0.amountText) }.sum()
-    }
-
     /// "Everyone", "Maya", "Maya, Leo".
     func who(had item: Item) -> String {
         let names = members.filter { item.members.contains($0.id) }.map(\.displayName)
@@ -295,16 +339,16 @@ final class ScanModel {
     }
 
     func draft(for receipt: Receipt) -> ExpenseDraft? {
-        guard let total = total(of: receipt) else { return nil }
+        guard let total = receipt.cost.cost else { return nil }
         let order = members.map(\.id)
         let items = receipt.items.compactMap { item -> ItemDraft? in
-            guard let amount = formatter.money(from: item.amountText), amount.isPositive else { return nil }
+            guard let amount = receipt.price(of: item) else { return nil }
             let name = item.title.trimmingCharacters(in: .whitespacesAndNewlines)
             return ItemDraft(title: name.isEmpty ? String(localized: "Item") : name, amount: amount,
                              memberIDs: order.filter(item.members.contains))
         }
         let title = receipt.title.trimmingCharacters(in: .whitespacesAndNewlines)
-        return ExpenseDraft(id: receipt.id, title: title.isEmpty ? String(localized: "Receipt") : title, total: total,
+        return ExpenseDraft(id: receipt.id, title: title.isEmpty ? String(localized: "Receipt") : title, total: total, bill: receipt.cost.foreignBill,
                             payerID: receipt.payerID, participantIDs: Set(order), items: items, itemsDecide: true)
     }
 

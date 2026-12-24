@@ -77,7 +77,7 @@ Receipt treats those exceptions as normal, shows its working for every number, a
 </tr>
 </table>
 
-**Also in there:** every scanned item and its price kept with the expense · a Home Screen widget · a spending summary by month or year · payment links for WhatsApp or any other app · several payers on one bill · Face ID lock · automatic backups to iCloud Drive · profile photos · tax and tip calculator · saved groups · rounding to whole amounts · search · pop-ups and an activity list · JSON backup and restore · CSV export · a sample hangout to play with (Settings → Try it out).
+**Also in there:** every scanned item and its price kept with the expense · a Home Screen widget · a spending summary by month or year · payment links for WhatsApp or any other app · several payers on one bill · bills in another currency, at your own rate · Face ID lock · automatic backups to iCloud Drive · profile photos · tax and tip calculator · saved groups · rounding to whole amounts · search · pop-ups and an activity list · JSON backup and restore · CSV export · a sample hangout to play with (Settings → Try it out).
 
 ### Optional: payments both sides agree on
 

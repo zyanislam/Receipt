@@ -129,6 +129,8 @@ final class ImportService {
                 expense.id = item.id
                 expense.coPayers = Dictionary((item.coPayers ?? []).map { (localID($0.id), $0.amountMinor) }) { $0 + $1 }
                 expense.itemsDecide = item.itemsDecide ?? false
+                expense.billCurrencyCode = item.billCurrencyCode
+                expense.billTotalMinor = item.billTotalMinor
                 expense.subtotalMinor = item.subtotalMinor
                 expense.taxBasisPoints = item.taxBasisPoints
                 expense.tipBasisPoints = item.tipBasisPoints
@@ -223,6 +225,10 @@ final class ImportService {
                 try check((expense.items ?? []).allSatisfy { Set($0.memberIDs ?? []).isSubset(of: members) })
                 if (expense.items ?? []).contains(where: { $0.amountMinor < 0 }) {
                     throw ImportError.broken(String(localized: "\(hangout.title) has a negative amount."))
+                }
+                let hasCurrency = expense.billCurrencyCode.map { $0.wholeMatch(of: /[A-Z]{3}/) != nil }
+                if hasCurrency == false || (hasCurrency == nil) != (expense.billTotalMinor == nil) || (expense.billTotalMinor ?? 1) <= 0 {
+                    throw ImportError.broken(String(localized: "\(hangout.title) has a bill in another currency that doesn't make sense."))
                 }
                 if expense.totalMinor < 0 { throw ImportError.broken(String(localized: "\(hangout.title) has a negative amount.")) }
             }

@@ -1,7 +1,7 @@
 import Foundation
 import SwiftData
 
-extension SchemaV7 {
+extension SchemaV8 {
     /// A stored split rule. Flat on purpose (easy to query and migrate);
     /// mapped to `SplitKit.Rule` before calculating.
     @Model

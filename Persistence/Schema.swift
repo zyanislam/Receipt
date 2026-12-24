@@ -1,13 +1,13 @@
 import SwiftData
 
-/// Version 7 of the on-device schema: items know who had them. Models are nested here so later versions
+/// Version 8 of the on-device schema: a bill can be in another currency. Models are nested here so later versions
 /// can migrate from them; app code uses the typealiases below. To change a model, freeze this
-/// version in its own file first, the way SchemaV6.swift is.
+/// version in its own file first, the way SchemaV7.swift is.
 ///
 /// CloudKit-ready: every attribute has a default, no unique constraints,
 /// every relationship optional with an inverse. Keep it that way.
-enum SchemaV7: VersionedSchema {
-    static let versionIdentifier = Schema.Version(7, 0, 0)
+enum SchemaV8: VersionedSchema {
+    static let versionIdentifier = Schema.Version(8, 0, 0)
 
     static var models: [any PersistentModel.Type] {
         [
@@ -26,7 +26,7 @@ enum SchemaV7: VersionedSchema {
 }
 
 enum MigrationPlan: SchemaMigrationPlan {
-    static var schemas: [any VersionedSchema.Type] { [SchemaV1.self, SchemaV2.self, SchemaV3.self, SchemaV4.self, SchemaV5.self, SchemaV6.self, SchemaV7.self] }
+    static var schemas: [any VersionedSchema.Type] { [SchemaV1.self, SchemaV2.self, SchemaV3.self, SchemaV4.self, SchemaV5.self, SchemaV6.self, SchemaV7.self, SchemaV8.self] }
     static var stages: [MigrationStage] {
         [
             .lightweight(fromVersion: SchemaV1.self, toVersion: SchemaV2.self),
@@ -35,17 +35,18 @@ enum MigrationPlan: SchemaMigrationPlan {
             .lightweight(fromVersion: SchemaV4.self, toVersion: SchemaV5.self),
             .lightweight(fromVersion: SchemaV5.self, toVersion: SchemaV6.self),
             .lightweight(fromVersion: SchemaV6.self, toVersion: SchemaV7.self),
+            .lightweight(fromVersion: SchemaV7.self, toVersion: SchemaV8.self),
         ]
     }
 }
 
-typealias Person = SchemaV7.Person
-typealias FriendGroup = SchemaV7.FriendGroup
-typealias GroupMembership = SchemaV7.GroupMembership
-typealias Hangout = SchemaV7.Hangout
-typealias Membership = SchemaV7.Membership
-typealias Expense = SchemaV7.Expense
-typealias ExpenseItem = SchemaV7.ExpenseItem
-typealias RuleRecord = SchemaV7.RuleRecord
-typealias Payment = SchemaV7.Payment
-typealias ReceiptRecord = SchemaV7.ReceiptRecord
+typealias Person = SchemaV8.Person
+typealias FriendGroup = SchemaV8.FriendGroup
+typealias GroupMembership = SchemaV8.GroupMembership
+typealias Hangout = SchemaV8.Hangout
+typealias Membership = SchemaV8.Membership
+typealias Expense = SchemaV8.Expense
+typealias ExpenseItem = SchemaV8.ExpenseItem
+typealias RuleRecord = SchemaV8.RuleRecord
+typealias Payment = SchemaV8.Payment
+typealias ReceiptRecord = SchemaV8.ReceiptRecord

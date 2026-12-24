@@ -1,14 +1,14 @@
 import Foundation
 import SwiftData
 
-extension SchemaV7 {
+extension SchemaV8 {
     /// One outing. Stores facts only: shares, balances and transfers are computed by SplitKit.
     @Model
     final class Hangout {
         var id: UUID = UUID()
         var title: String = ""
         var date: Date = Date.now
-        /// ISO 4217 code. One currency per hangout.
+        /// ISO 4217 code. Balances are in this; a single bill can be printed in another (`Expense.bill`).
         var currencyCode: String = "USD"
         /// See docs/SPLIT_RULES.md §1. 1 = 0.01, 100 = 1, 1000 = 10 (for a 2-decimal currency).
         var roundingUnitMinor: Int64 = 1
@@ -62,7 +62,7 @@ extension SchemaV7 {
     }
 }
 
-extension SchemaV7.Hangout {
+extension SchemaV8.Hangout {
     var orderedPeople: [Person] { orderedMemberships.compactMap(\.person) }
     var memberIDs: [UUID] { orderedPeople.map(\.id) }
 

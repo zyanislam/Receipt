@@ -3,6 +3,8 @@ import SwiftUI
 /// A searchable list of currencies.
 struct CurrencyPickerView: View {
     @Binding var selection: String
+    /// Shown first, in this order.
+    var likely: [String] = []
 
     @Environment(\.dismiss) private var dismiss
     @State private var query = ""
@@ -28,7 +30,8 @@ struct CurrencyPickerView: View {
         let all = Set(Locale.commonISOCurrencyCodes).union([selection])
         let sorted = all.sorted { CurrencyName.label($0) < CurrencyName.label($1) }
         let local = Locale.current.currency?.identifier
-        let ordered = [selection] + [local].compactMap { $0 }.filter { $0 != selection } + sorted.filter { $0 != selection && $0 != local }
+        let first = ([selection] + likely + [local].compactMap { $0 }).reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
+        let ordered = first + sorted.filter { !first.contains($0) }
         guard !query.isEmpty else { return ordered }
         return ordered.filter { CurrencyName.label($0).localizedCaseInsensitiveContains(query) }
     }

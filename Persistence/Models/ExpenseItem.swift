@@ -2,7 +2,7 @@ import Foundation
 import SplitKit
 import SwiftData
 
-extension SchemaV7 {
+extension SchemaV8 {
     /// One line of a receipt, scanned or typed in: what it was and its printed price. It belongs to the expense rather than the
     /// `ReceiptRecord`, so deleting the photo keeps the list. When the expense's `itemsDecide` is on, what people had
     /// decides their share (SPLIT_RULES.md §11); otherwise the list is only shown.
@@ -10,7 +10,7 @@ extension SchemaV7 {
     final class ExpenseItem {
         var id: UUID = UUID()
         var title: String = ""
-        /// Before tax and tip, as printed, for the whole line.
+        /// Before tax and tip, as printed, for the whole line. In the bill's currency.
         var amountMinor: Int64 = 0
         var sortIndex: Int = 0
         /// Person ids of who had it, in member order. Empty = everyone.

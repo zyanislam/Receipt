@@ -8,12 +8,21 @@ import SplitKit
 final class ExpenseEditorModel {
     let hangout: Hangout
     let expense: Expense?
+    /// The hangout's currency: shares, who paid what, and fixed amounts.
     let formatter: MoneyFormatter
+    /// The bill's own currency, which is nearly always the same: its total, tax and tip, and items.
+    var billFormatter: MoneyFormatter { cost.formatter }
+    private(set) var cost: BillCost
     private let service: HangoutService
     private let draftID: UUID
 
     var title: String
-    var amountText: String { didSet { if !usesCalculator { noteTyped(amountText) } } }
+    var amountText: String {
+        didSet {
+            if !usesCalculator { noteTyped(amountText) }
+            cost.setBill(billAmount)
+        }
+    }
     private(set) var payerID: UUID
     /// Others who put in. An empty text means an even part of what's left.
     private(set) var coPayerTexts: [UUID: String] = [:]
@@ -24,10 +33,15 @@ final class ExpenseEditorModel {
     private(set) var memberRules: [UUID: MemberRules]
 
     /// Work the total out from subtotal + tax + tip.
-    var usesCalculator: Bool
-    var subtotalText: String { didSet { if usesCalculator { noteTyped(subtotalText) } } }
-    var taxText: String
-    var tipText: String
+    var usesCalculator: Bool { didSet { cost.setBill(billAmount) } }
+    var subtotalText: String {
+        didSet {
+            if usesCalculator { noteTyped(subtotalText) }
+            cost.setBill(billAmount)
+        }
+    }
+    var taxText: String { didSet { cost.setBill(billAmount) } }
+    var tipText: String { didSet { cost.setBill(billAmount) } }
 
     init(hangout: Hangout, expense: Expense?, service: HangoutService) {
         self.hangout = hangout
@@ -36,8 +50,10 @@ final class ExpenseEditorModel {
         self.formatter = hangout.formatter
         self.draftID = expense?.id ?? UUID()
         self.memberRules = service.memberRules(in: expense)
+        let cost = expense.map { BillCost(home: hangout.formatter, bill: $0.bill, cost: Money(minor: $0.totalMinor)) } ?? BillCost(home: hangout.formatter)
+        self.cost = cost
         let items = (expense?.orderedItems ?? []).map {
-            Item(title: $0.title, amountText: hangout.formatter.editingString(Money(minor: $0.amountMinor)), members: Set($0.memberIDs))
+            Item(title: $0.title, amountText: cost.formatter.editingString(Money(minor: $0.amountMinor)), members: Set($0.memberIDs))
         }
         self.items = items
         self.hadItems = !items.isEmpty
@@ -48,7 +64,7 @@ final class ExpenseEditorModel {
         let members = hangout.orderedPeople
         if let expense {
             title = expense.title
-            amountText = hangout.formatter.editingString(Money(minor: expense.totalMinor))
+            amountText = cost.formatter.editingString(expense.bill?.total ?? Money(minor: expense.totalMinor))
             payerID = expense.payerID
             coPayerTexts = expense.coPayers.mapValues { hangout.formatter.editingString(Money(minor: $0)) }
             paysTogether = !expense.coPayers.isEmpty
@@ -62,7 +78,7 @@ final class ExpenseEditorModel {
 
         if let subtotal = expense?.subtotalMinor {
             usesCalculator = true
-            subtotalText = hangout.formatter.editingString(Money(minor: subtotal))
+            subtotalText = cost.formatter.editingString(Money(minor: subtotal))
             taxText = expense?.taxBasisPoints.map { BillCalculator.percentText($0) } ?? ""
             tipText = expense?.tipBasisPoints.map { BillCalculator.percentText($0) } ?? ""
         } else {
@@ -80,23 +96,41 @@ final class ExpenseEditorModel {
 
     var calculatorInputs: BillCalculator.Inputs? {
         guard usesCalculator,
-              let subtotal = formatter.money(from: subtotalText), subtotal.isPositive,
+              let subtotal = billFormatter.money(from: subtotalText), subtotal.isPositive,
               let tax = BillCalculator.basisPoints(from: taxText),
               let tip = BillCalculator.basisPoints(from: tipText)
         else { return nil }
         return BillCalculator.Inputs(subtotal: subtotal, taxBasisPoints: tax, tipBasisPoints: tip)
     }
 
-    var amount: Money? {
+    /// What's on the bill, in its own currency.
+    var billAmount: Money? {
         if usesCalculator { return calculatorInputs?.total }
-        guard let money = formatter.money(from: amountText), money.isPositive else { return nil }
+        guard let money = billFormatter.money(from: amountText), money.isPositive else { return nil }
         return money
     }
+
+    /// What it came to in the hangout's currency. This is what's split.
+    var amount: Money? { cost.isForeign ? cost.cost : billAmount }
+
+    /// Keeps what's typed: 54.50 stays 54.50, whatever it's in.
+    func setCurrency(_ code: String) {
+        guard code != cost.currencyCode else { return }
+        cost.setCurrency(code, rate: service.lastRate(from: code, in: hangout), bill: nil)
+        fillTotal()
+        cost.setBill(billAmount)
+    }
+
+    func typeRate(_ text: String) { cost.typeRate(text) }
+    func typeCost(_ text: String) { cost.typeCost(text) }
+
+    /// Worth offering first when picking a currency.
+    var likelyCurrencies: [String] { [formatter.currencyCode] + service.otherCurrencies(in: hangout) }
 
     /// Switching the calculator on starts it from the typed amount, and off keeps its total.
     func setUsesCalculator(_ on: Bool) {
         if on, subtotalText.isEmpty { subtotalText = amountText }
-        if !on, let total = calculatorInputs?.total { amountText = formatter.editingString(total) }
+        if !on, let total = calculatorInputs?.total { amountText = billFormatter.editingString(total) }
         usesCalculator = on
         if on { fillTotal() } else if amountText != filledTotal { filledTotal = nil }
     }
@@ -130,7 +164,7 @@ final class ExpenseEditorModel {
         let sum = filledItems.compactMap(price).sum()
         // An emptied price, or the last item taken away, leaves the amount as it was.
         guard filledTotal != nil, sum.isPositive else { return }
-        let text = formatter.editingString(sum)
+        let text = billFormatter.editingString(sum)
         filledTotal = text
         if usesCalculator { subtotalText = text } else { amountText = text }
     }
@@ -165,7 +199,7 @@ final class ExpenseEditorModel {
     func removeItem(_ id: UUID) { items.removeAll { $0.id == id } }
 
     func price(of item: Item) -> Money? {
-        formatter.money(from: item.amountText).flatMap { $0.isPositive ? $0 : nil }
+        billFormatter.money(from: item.amountText).flatMap { $0.isPositive ? $0 : nil }
     }
 
     private var filledItems: [Item] { items.filter { !$0.isBlank } }
@@ -201,11 +235,11 @@ final class ExpenseEditorModel {
         }
     }
 
-    /// What the total has that the items don't: tax and tip, or a discount when it's negative.
+    /// In the bill's currency: what the total has that the items don't: tax and tip, or a discount when it's negative.
     /// Follows what you type. Nil without a list, without a total, or when there's no difference.
     var besidesItems: Money? {
-        guard !filledItems.isEmpty, let amount else { return nil }
-        let rest = amount - filledItems.compactMap(price).sum()
+        guard !filledItems.isEmpty, let billAmount else { return nil }
+        let rest = billAmount - filledItems.compactMap(price).sum()
         return rest.isZero ? nil : rest
     }
 
@@ -284,6 +318,7 @@ final class ExpenseEditorModel {
             id: draftID,
             title: title,
             total: amount,
+            bill: cost.foreignBill,
             payerID: payerID,
             coPayers: coPayers ?? [:],
             participantIDs: participantIDs,
@@ -307,15 +342,16 @@ final class ExpenseEditorModel {
     /// Why it can't be saved yet, if it can't.
     var problem: String? {
         if usesCalculator {
-            if !subtotalText.isEmpty && (formatter.money(from: subtotalText)?.isPositive != true) {
+            if !subtotalText.isEmpty && (billFormatter.money(from: subtotalText)?.isPositive != true) {
                 return String(localized: "Enter a subtotal above zero.")
             }
             if BillCalculator.basisPoints(from: taxText) == nil || BillCalculator.basisPoints(from: tipText) == nil {
                 return String(localized: "Tax and tip are percentages, like 7.5.")
             }
-        } else if !amountText.isEmpty && amount == nil {
+        } else if !amountText.isEmpty && billAmount == nil {
             return String(localized: "Enter an amount above zero.")
         }
+        if billAmount != nil && amount == nil { return String(localized: "Enter the rate, or what it came to in \(formatter.currencyCode).") }
         if amount != nil && coPayers == nil { return String(localized: "Check what everyone put in.") }
         if participantIDs.isEmpty { return String(localized: "Pick at least one person to share this.") }
         if case .failure(let error) = preview { return SplitErrorText.message(for: error, in: hangout) }
@@ -327,7 +363,8 @@ final class ExpenseEditorModel {
     /// The save button's words: what will be saved, or what's still missing.
     var saveLabel: String {
         if canSave, let amount { return String(localized: "Save \(formatter.string(amount))") }
-        if amount == nil { return String(localized: "Enter an amount") }
+        if billAmount == nil { return String(localized: "Enter an amount") }
+        if amount == nil { return String(localized: "What was it in \(formatter.currencyCode)?") }
         if participantIDs.isEmpty { return String(localized: "Pick who shares this") }
         return itemsProblem != nil && problem == nil ? String(localized: "Check the items") : String(localized: "Check the split")
     }

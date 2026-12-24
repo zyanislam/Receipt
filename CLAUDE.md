@@ -11,9 +11,10 @@ iOS app (SwiftUI + SwiftData) for splitting hangout costs. Read `docs/` before c
 - Anything in `Persistence/` and `Services/` must stay Foundation/SwiftData only (no SwiftUI), so it runs in the macOS test script.
 - Keep view models and form state in `Features/` free of SwiftUI where possible: the macOS test script picks up every `Features/` file that doesn't `import SwiftUI`.
 - SwiftData models stay CloudKit-compatible: optional/defaulted attributes, no `.unique`, optional relationships.
+- A bill can be in another currency (SPLIT_RULES.md §12): its printed total, items and calculator inputs are in the bill's, everything else in the hangout's. Never convert without the user's rate or cost, and never store the rate.
 - Archive people, don't delete them.
 - Changing the JSON export format means bumping `ExportArchive.version` and teaching `ImportService` to read the old one.
-- Models are versioned: never edit a shipped schema (`SchemaV1.swift` to `SchemaV6.swift`). To change a model, freeze the current version in its own file, add the next one and a migration stage, and add a store made by the old app to `ReceiptTests/Fixtures`.
+- Models are versioned: never edit a shipped schema (`SchemaV1.swift` to `SchemaV7.swift`). To change a model, freeze the current version in its own file, add the next one and a migration stage, and add a store made by the old app to `ReceiptTests/Fixtures`.
 - The email service (`server/`) is optional and sends personal data online: only on the user's tap, only what one payment needs. No keys or addresses in the repo. A claim isn't a payment; only `MailService` turns a confirmed request into one, using the request's id so it can't count twice.
 - Notifications are local (`App/Notifier.swift`): a free Apple team can't use push. `MailService.onNews` reports each answer once; your own answers aren't news. Keep the completion-handler delegate methods, the `async` ones crash on tap.
 - Emails must go out under the sending account's own name (`MAIL_NAME`), not the name set in the app: with another name they landed in spam (tested 22 December 2026). Change one thing at a time when testing delivery.

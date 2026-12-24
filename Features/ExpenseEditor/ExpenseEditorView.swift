@@ -19,6 +19,8 @@ struct ExpenseEditorView: View {
             Form {
                 amountSection
 
+                if model.cost.isForeign { BillCostFields(cost: model.cost, typeRate: model.typeRate, typeCost: model.typeCost) }
+
                 if model.showsItems { itemsSection }
 
                 paidBySection
@@ -89,23 +91,30 @@ struct ExpenseEditorView: View {
         Section {
             if model.usesCalculator {
                 LabeledContent("Subtotal") {
-                    TextField("Subtotal", text: $model.subtotalText, prompt: Text(model.formatter.string(.zero)))
-                        .accessibilityLabel("Subtotal")
-                        .keyboardType(.decimalPad)
-                        .multilineTextAlignment(.trailing)
-                        .focused($amountFocused)
+                    HStack {
+                        TextField("Subtotal", text: $model.subtotalText, prompt: Text(model.billFormatter.string(.zero)))
+                            .accessibilityLabel("Subtotal")
+                            .keyboardType(.decimalPad)
+                            .multilineTextAlignment(.trailing)
+                            .focused($amountFocused)
+                        currency
+                    }
                 }
                 percentField("Tax", text: $model.taxText)
                 percentField("Tip", text: $model.tipText)
                 LabeledContent("Total") {
-                    AmountText(money: model.amount ?? .zero, formatter: model.formatter)
+                    AmountText(money: model.billAmount ?? .zero, formatter: model.billFormatter)
                 }
             } else {
-                TextField("Amount", text: $model.amountText, prompt: Text(model.formatter.string(.zero)))
-                    .accessibilityLabel("Amount")
-                    .font(Theme.Font.amountLarge)
-                    .keyboardType(.decimalPad)
-                    .focused($amountFocused)
+                HStack {
+                    TextField("Amount", text: $model.amountText, prompt: Text(model.billFormatter.string(.zero)))
+                        .accessibilityLabel("Amount")
+                        .font(Theme.Font.amountLarge)
+                        .keyboardType(.decimalPad)
+                        .focused($amountFocused)
+                    currency
+                }
+                .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
             }
             TextField("What was it?", text: $model.title, prompt: Text("Dinner, cab, tickets…"))
                 .accessibilityLabel("What was it?")
@@ -129,6 +138,10 @@ struct ExpenseEditorView: View {
         }
     }
 
+    private var currency: some View {
+        CurrencyChip(code: model.cost.currencyCode, likely: model.likelyCurrencies, onPick: model.setCurrency)
+    }
+
     /// What was on the receipt, or typed in. A long one starts folded, so who paid isn't far down.
     private var itemsSection: some View {
         let folds = model.items.count > Self.itemsShown + 1 && !showsAllItems
@@ -141,7 +154,7 @@ struct ExpenseEditorView: View {
             } else {
                 if let rest = model.besidesItems {
                     LabeledContent(rest.isNegative ? "Discount and other" : "Tax, tip and other") {
-                        AmountText(money: rest, formatter: model.formatter, tone: .muted)
+                        AmountText(money: rest, formatter: model.billFormatter, tone: .muted)
                     }
                     .foregroundStyle(Theme.Color.textSecondary)
                 }
@@ -175,7 +188,7 @@ struct ExpenseEditorView: View {
         let value = item.wrappedValue
         if openItem == value.id {
             VStack(alignment: .leading, spacing: Theme.Space.s) {
-                ItemFields(title: item.title, amountText: item.amountText, formatter: model.formatter,
+                ItemFields(title: item.title, amountText: item.amountText, formatter: model.billFormatter,
                            startsTyping: value.title.isEmpty && value.amountText.isEmpty)
                 if model.itemsDecide { WhoHadIt(selection: item.members, members: model.members) }
                 HStack {
@@ -193,7 +206,7 @@ struct ExpenseEditorView: View {
             Button { openItem = value.id } label: {
                 LabeledContent {
                     if let price = model.price(of: value) {
-                        AmountText(money: price, formatter: model.formatter)
+                        AmountText(money: price, formatter: model.billFormatter)
                     } else {
                         Text("No price").foregroundStyle(Theme.Color.negative)
                     }
