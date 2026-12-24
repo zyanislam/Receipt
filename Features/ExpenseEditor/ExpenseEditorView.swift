@@ -8,6 +8,8 @@ struct ExpenseEditorView: View {
     @State private var confirmingDelete = false
     @State private var rulesFor: Person?
     @State private var showsAllItems = false
+    @State private var openItem: UUID?
+    @State private var showingPhoto = false
     @FocusState private var amountFocused: Bool
 
     private static let itemsShown = 5
@@ -17,7 +19,7 @@ struct ExpenseEditorView: View {
             Form {
                 amountSection
 
-                if !model.items.isEmpty { itemsSection }
+                if model.showsItems { itemsSection }
 
                 paidBySection
 
@@ -127,21 +129,72 @@ struct ExpenseEditorView: View {
     private var itemsSection: some View {
         let folds = model.items.count > Self.itemsShown + 1 && !showsAllItems
         return Section {
-            ForEach(Array((folds ? Array(model.items.prefix(Self.itemsShown)) : model.items).enumerated()), id: \.offset) { _, item in
-                LabeledContent(item.title) { AmountText(money: item.amount, formatter: model.formatter) }
+            ForEach($model.items) { $item in
+                if !folds || model.items.prefix(Self.itemsShown).contains(where: { $0.id == item.id }) { itemRow($item) }
             }
             if folds {
                 Button("Show all \(model.items.count)") { showsAllItems = true }
-            } else if let rest = model.besidesItems {
-                LabeledContent(rest.isNegative ? "Discount and other" : "Tax, tip and other") {
-                    AmountText(money: rest, formatter: model.formatter, tone: .muted)
+            } else {
+                if let rest = model.besidesItems {
+                    LabeledContent(rest.isNegative ? "Discount and other" : "Tax, tip and other") {
+                        AmountText(money: rest, formatter: model.formatter, tone: .muted)
+                    }
+                    .foregroundStyle(Theme.Color.textSecondary)
                 }
-                .foregroundStyle(Theme.Color.textSecondary)
+                Button("Add an item", systemImage: "plus") { openItem = model.addItem() }
             }
         } header: {
-            Text("Items")
+            HStack {
+                Text("Items")
+                Spacer()
+                if model.receiptPhoto != nil {
+                    Button("See the photo") { showingPhoto = true }
+                        .font(Theme.Font.callout)
+                        .textCase(nil)
+                }
+            }
         } footer: {
-            Text("As read from the receipt. The total decides what everyone owes.")
+            if let problem = model.itemsProblem {
+                Text(problem).foregroundStyle(Theme.Color.negative)
+            } else {
+                Text("Fixing an item doesn't change who owes what. Tap a person below for that.")
+            }
+        }
+        .animation(.snappy, value: openItem)
+        .sheet(isPresented: $showingPhoto) { PhotoSheet(photos: [model.receiptPhoto].compactMap { $0 }) }
+    }
+
+    @ViewBuilder
+    private func itemRow(_ item: Binding<ExpenseEditorModel.Item>) -> some View {
+        let value = item.wrappedValue
+        if openItem == value.id {
+            VStack(alignment: .leading, spacing: Theme.Space.s) {
+                ItemFields(title: item.title, amountText: item.amountText, formatter: model.formatter)
+                HStack {
+                    Button("Remove", systemImage: "trash") {
+                        openItem = nil
+                        model.removeItem(value.id)
+                    }
+                    .buttonStyle(.receiptChip())
+                    Spacer()
+                    Button("Done") { openItem = nil }
+                        .buttonStyle(.receiptChip())
+                }
+            }
+        } else {
+            Button { openItem = value.id } label: {
+                LabeledContent(value.title.isEmpty ? String(localized: "Item") : value.title) {
+                    if let price = model.price(of: value) {
+                        AmountText(money: price, formatter: model.formatter)
+                    } else {
+                        Text("No price").foregroundStyle(Theme.Color.negative)
+                    }
+                }
+                .foregroundStyle(Theme.Color.textPrimary)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Fixes its name or price")
         }
     }
 

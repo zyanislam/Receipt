@@ -71,17 +71,7 @@ struct ScanReviewView: View {
         let isOpen = open == item.wrappedValue.id
         if isOpen {
             VStack(alignment: .leading, spacing: Theme.Space.s) {
-                HStack {
-                    TextField("Item", text: item.title)
-                        .font(Theme.Font.headline)
-                        .accessibilityLabel("Item")
-                    TextField("Price", text: item.amountText, prompt: Text(model.formatter.string(.zero)))
-                        .font(Theme.Font.amount)
-                        .keyboardType(.decimalPad)
-                        .multilineTextAlignment(.trailing)
-                        .frame(maxWidth: Theme.Size.priceField)
-                        .accessibilityLabel("Price")
-                }
+                ItemFields(title: item.title, amountText: item.amountText, formatter: model.formatter)
                 ChipRow {
                     Button("Everyone") { item.wrappedValue.members = [] }
                         .buttonStyle(.receiptChip(isOn: item.wrappedValue.members.isEmpty))
