@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Receipt's mark: a printed asterisk with one arm pulled away, for the friend who pays differently.
 /// Drawn by scripts/render-mark.swift.
-struct KittyMark: View {
+struct AppMark: View {
     var size: CGFloat = Theme.Size.navMark
 
     var body: some View {
@@ -16,13 +16,13 @@ struct KittyMark: View {
 }
 
 /// The mark at the leading end of a root screen's navigation bar, with no button behind it.
-struct KittyMarkToolbarItem: ToolbarContent {
+struct AppMarkToolbarItem: ToolbarContent {
     var body: some ToolbarContent {
         if #available(iOS 26.0, *) {
-            ToolbarItem(placement: .topBarLeading) { KittyMark() }
+            ToolbarItem(placement: .topBarLeading) { AppMark() }
                 .sharedBackgroundVisibility(.hidden)
         } else {
-            ToolbarItem(placement: .topBarLeading) { KittyMark() }
+            ToolbarItem(placement: .topBarLeading) { AppMark() }
         }
     }
 }
@@ -76,5 +76,5 @@ struct SplashView: View {
 }
 
 #Preview("Mark") {
-    KittyMark(size: 96)
+    AppMark(size: 96)
 }

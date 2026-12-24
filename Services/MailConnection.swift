@@ -30,7 +30,7 @@ struct MailConnectionStore {
     static var keychain: MailConnectionStore {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: "app.kitty.Kitty.mail",
+            kSecAttrService as String: "\(Bundle.main.bundleIdentifier ?? "receipt").mail",
             kSecAttrAccount as String: "connection",
         ]
         return MailConnectionStore {

@@ -3,7 +3,7 @@ import SwiftData
 
 /// Version 2, as it shipped from 0.9.0 to 0.9.4: adds `Person.email`. Frozen: never edit it, or phones
 /// that still have it can't be updated. The app uses the current version; this is only for migrating.
-enum KittySchemaV2: VersionedSchema {
+enum SchemaV2: VersionedSchema {
     static let versionIdentifier = Schema.Version(2, 0, 0)
 
     static var models: [any PersistentModel.Type] {
@@ -20,7 +20,7 @@ enum KittySchemaV2: VersionedSchema {
     }
 }
 
-extension KittySchemaV2 {
+extension SchemaV2 {
     @Model
     final class Person {
         var id: UUID = UUID()
@@ -42,7 +42,7 @@ extension KittySchemaV2 {
     }
 }
 
-extension KittySchemaV2 {
+extension SchemaV2 {
     @Model
     final class FriendGroup {
         var id: UUID = UUID()
@@ -65,7 +65,7 @@ extension KittySchemaV2 {
     }
 }
 
-extension KittySchemaV2 {
+extension SchemaV2 {
     @Model
     final class Hangout {
         var id: UUID = UUID()
@@ -105,7 +105,7 @@ extension KittySchemaV2 {
     }
 }
 
-extension KittySchemaV2 {
+extension SchemaV2 {
     @Model
     final class Expense {
         var id: UUID = UUID()
@@ -128,7 +128,7 @@ extension KittySchemaV2 {
     }
 }
 
-extension KittySchemaV2 {
+extension SchemaV2 {
     @Model
     final class RuleRecord {
 
@@ -149,7 +149,7 @@ extension KittySchemaV2 {
     }
 }
 
-extension KittySchemaV2 {
+extension SchemaV2 {
     @Model
     final class Payment {
 

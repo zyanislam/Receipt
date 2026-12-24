@@ -2,13 +2,13 @@ import Foundation
 import SplitKit
 import SwiftData
 import Testing
-@testable import Kitty
+@testable import Receipt
 
 @MainActor
 @Suite("Settings")
 struct SettingsTests {
     @Test func settingsAreSavedAndReadBack() throws {
-        let suite = "kitty.tests.\(UUID().uuidString)"
+        let suite = "receipt.tests.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
 

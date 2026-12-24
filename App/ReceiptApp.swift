@@ -3,7 +3,7 @@ import SwiftUI
 import WidgetKit
 
 @main
-struct KittyApp: App {
+struct ReceiptApp: App {
     private let modelContainer: ModelContainer
     @State private var services: AppServices
     private let notifier: Notifier
@@ -32,7 +32,7 @@ struct KittyApp: App {
             services.mail.onNews = { notifier.post($0) }
             self.notifier = notifier
         } catch {
-            fatalError("Could not open the Kitty store: \(error)")
+            fatalError("Could not open the Receipt store: \(error)")
         }
     }
 

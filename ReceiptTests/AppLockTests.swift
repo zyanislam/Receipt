@@ -1,11 +1,11 @@
 import Foundation
 import Testing
-@testable import Kitty
+@testable import Receipt
 
 @MainActor
 @Suite("Lock")
 final class AppLockTests {
-    private let defaults = UserDefaults(suiteName: "kitty.lock.\(UUID().uuidString)")!
+    private let defaults = UserDefaults(suiteName: "receipt.lock.\(UUID().uuidString)")!
     private var answer = AppLock.Answer.yes
     private var asked = 0
 

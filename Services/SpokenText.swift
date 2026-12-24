@@ -30,11 +30,6 @@ enum SpokenText {
             : String(localized: "\(payer) pays \(receiver) \(formatter.string(amount))")
     }
 
-    /// "৳100 paid, ৳300 left".
-    static func partlyPaid(_ paid: Money, left: Money, formatter: MoneyFormatter) -> String {
-        String(localized: "\(formatter.string(paid)) paid, \(formatter.string(left)) left")
-    }
-
     /// "Received ৳300 of ৳900".
     static func received(_ progress: SettleProgress, formatter: MoneyFormatter) -> String {
         String(localized: "Received \(formatter.string(progress.received)) of \(formatter.string(progress.total))")

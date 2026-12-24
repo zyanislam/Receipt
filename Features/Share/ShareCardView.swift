@@ -9,7 +9,7 @@ struct ShareCardView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.m) {
             HStack(spacing: Theme.Space.s) {
-                KittyMark(size: Theme.Size.navMark)
+                AppMark(size: Theme.Size.navMark)
                 ReceiptCaption("Receipt", color: Theme.Color.textPrimary)
             }
 

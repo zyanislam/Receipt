@@ -3,7 +3,7 @@
 Each milestone ends with something that works on a phone.
 
 ## M0 — Setup
-- [x] Xcode project `Kitty` (SwiftUI, iOS 18, Swift 6 strict concurrency)
+- [x] Xcode project (SwiftUI, iOS 18, Swift 6 strict concurrency)
 - [x] Local package `Packages/SplitKit` with a test target
 - [x] Folder layout from ARCHITECTURE §3, placeholder `Tokens.swift`
 - [x] SwiftData `VersionedSchema` v1 with the models in DATA_MODEL.md
@@ -57,7 +57,7 @@ Each milestone ends with something that works on a phone.
 - [x] Empty states, haptics, animations
 
 ## M7 — Polish
-- [x] Renamed the app to Receipt (code, project and bundle ID keep Kitty)
+- [x] Renamed the app to Receipt (the code followed in 0.17.2)
 - [x] Accessibility pass: Dynamic Type (rows and buttons stack at accessibility sizes), VoiceOver
       labels in words for amounts, check boxes and arrows (`SpokenText`), contrast (all text ≥ 4.5:1,
       Increase Contrast colours)

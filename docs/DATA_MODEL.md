@@ -1,6 +1,6 @@
 # Data Model
 
-SwiftData models, defined in `Persistence/` (nested in `KittySchemaV1`). Only facts are stored; shares, balances and transfers are computed (see [ARCHITECTURE.md](ARCHITECTURE.md) §2).
+SwiftData models, defined in `Persistence/` (nested in the current schema version). Only facts are stored; shares, balances and transfers are computed (see [ARCHITECTURE.md](ARCHITECTURE.md) §2).
 
 ```
 Person ──< Membership >── Hangout ──< Expense ──< RuleRecord (scope: expense)

@@ -44,7 +44,7 @@ final class AppServices {
     static func preview(seed: (PeopleService, HangoutService) throws -> Void = { _, _ in }) -> (AppServices, ModelContainer) {
         let container = try! AppEnvironment.makeModelContainer(inMemory: true)
         let services = AppServices(context: container.mainContext, settings: .ephemeral(), mailStore: .inMemory(),
-                                   defaults: UserDefaults(suiteName: "kitty.preview.\(UUID().uuidString)")!)
+                                   defaults: UserDefaults(suiteName: "receipt.preview.\(UUID().uuidString)")!)
         try? seed(services.people, services.hangouts)
         return (services, container)
     }

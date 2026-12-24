@@ -3,7 +3,7 @@ import ImageIO
 import SplitKit
 import SwiftData
 import Testing
-@testable import Kitty
+@testable import Receipt
 
 /// Stands in for the email service: keeps requests and notes every call.
 private actor FakeService {
@@ -69,7 +69,7 @@ struct MailTests {
     let people: PeopleService
     let hangouts: HangoutService
     let settings = AppSettings.ephemeral()
-    let defaults = UserDefaults(suiteName: "kitty.mail.\(UUID().uuidString)")!
+    let defaults = UserDefaults(suiteName: "receipt.mail.\(UUID().uuidString)")!
     let mail: MailService
     let me: Person, ana: Person, sam: Person
     let dinner: Hangout

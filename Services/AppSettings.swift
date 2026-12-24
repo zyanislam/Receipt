@@ -73,7 +73,7 @@ final class AppSettings {
 
     /// Settings that aren't saved anywhere, for tests and previews.
     static func ephemeral() -> AppSettings {
-        AppSettings(defaults: UserDefaults(suiteName: "kitty.ephemeral.\(UUID().uuidString)")!)
+        AppSettings(defaults: UserDefaults(suiteName: "receipt.ephemeral.\(UUID().uuidString)")!)
     }
 
     private enum Keys {

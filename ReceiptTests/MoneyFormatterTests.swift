@@ -1,7 +1,7 @@
 import Foundation
 import SplitKit
 import Testing
-@testable import Kitty
+@testable import Receipt
 
 @Suite("MoneyFormatter")
 struct MoneyFormatterTests {

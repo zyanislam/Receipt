@@ -5,7 +5,7 @@ import Foundation
 import SplitKit
 import SwiftData
 import Testing
-@testable import Kitty
+@testable import Receipt
 
 @Suite("Reading receipts")
 struct ReceiptScanTests {

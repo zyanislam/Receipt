@@ -27,7 +27,7 @@ struct HangoutsView: View {
         NavigationStack(path: $path) {
             content
                 .toolbar {
-                    KittyMarkToolbarItem()
+                    AppMarkToolbarItem()
                     if !hangouts.isEmpty { SpendingToolbarItem { path.append(SpendingRoute()) } }
                     if services.mail.isConnected { ActivityToolbarItem(services: services) }
                 }
