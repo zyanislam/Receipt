@@ -1,7 +1,7 @@
 import Foundation
 import SwiftData
 
-extension SchemaV5 {
+extension SchemaV6 {
     @Model
     final class Expense {
         var id: UUID = UUID()
@@ -27,6 +27,10 @@ extension SchemaV5 {
         @Relationship(deleteRule: .cascade, inverse: \RuleRecord.expense)
         var rules: [RuleRecord]? = []
 
+        /// What was on the receipt. Empty for expenses typed in by hand.
+        @Relationship(deleteRule: .cascade, inverse: \ExpenseItem.expense)
+        var items: [ExpenseItem]? = []
+
         init(title: String, totalMinor: Int64, payerID: UUID, participantIDs: [UUID] = [], sortIndex: Int = 0) {
             self.title = title
             self.totalMinor = totalMinor
@@ -37,7 +41,12 @@ extension SchemaV5 {
     }
 }
 
-extension SchemaV5.Expense {
+extension SchemaV6.Expense {
+    /// As they were printed.
+    var orderedItems: [ExpenseItem] {
+        (items ?? []).sorted { ($0.sortIndex, $0.id.uuidString) < ($1.sortIndex, $1.id.uuidString) }
+    }
+
     /// What others put in, by person.
     var coPayers: [UUID: Int64] {
         get { Dictionary(zip(coPayerIDs, coPayerAmounts)) { $0 + $1 } }

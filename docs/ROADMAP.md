@@ -118,6 +118,9 @@ Each milestone ends with something that works on a phone.
 - [x] A small Home Screen widget with your balance, hidden while the lock is on (`WidgetService`, `Widget/`)
 - [x] 0.17.1: the store stays where it was when the app gained a shared folder
 
+## M18 — What was on the receipt
+- [x] A scanned expense keeps every item and price, and shows them (`ExpenseItem`, schema version 6, backup format 6)
+
 ## Later
 - iCloud sync across your devices
 - Per-hangout currency conversion

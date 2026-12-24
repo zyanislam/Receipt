@@ -36,6 +36,7 @@ final class ExpenseEditorModel {
         self.formatter = hangout.formatter
         self.draftID = expense?.id ?? UUID()
         self.memberRules = service.memberRules(in: expense)
+        self.items = (expense?.orderedItems ?? []).map { ItemDraft(title: $0.title, amount: Money(minor: $0.amountMinor)) }
 
         let members = hangout.orderedPeople
         if let expense {
@@ -90,6 +91,19 @@ final class ExpenseEditorModel {
         if on, subtotalText.isEmpty { subtotalText = amountText }
         if !on, let total = calculatorInputs?.total { amountText = formatter.editingString(total) }
         usesCalculator = on
+    }
+
+    // MARK: Receipt items
+
+    /// What was on the receipt. Fixed: only a scan makes this list.
+    let items: [ItemDraft]
+
+    /// What the total has that the items don't: tax and tip, or a discount when it's negative.
+    /// Follows the total as you type. Nil without a list, without a total, or when there's no difference.
+    var besidesItems: Money? {
+        guard !items.isEmpty, let amount else { return nil }
+        let rest = amount - items.map(\.amount).sum()
+        return rest.isZero ? nil : rest
     }
 
     // MARK: Payers

@@ -151,7 +151,11 @@ final class ScanModel {
         }
         let title = receipt.title.trimmingCharacters(in: .whitespacesAndNewlines)
         return ExpenseDraft(id: receipt.id, title: title.isEmpty ? String(localized: "Receipt") : title, total: total,
-                            payerID: receipt.payerID, participantIDs: Set(order), memberRules: rules)
+                            payerID: receipt.payerID, participantIDs: Set(order), memberRules: rules,
+                            items: items.filter(\.amount.isPositive).map { item in
+                                let name = item.title.trimmingCharacters(in: .whitespacesAndNewlines)
+                                return ItemDraft(title: name.isEmpty ? String(localized: "Item") : name, amount: item.amount)
+                            })
     }
 
     // MARK: Saving

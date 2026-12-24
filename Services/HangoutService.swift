@@ -2,6 +2,12 @@ import Foundation
 import SplitKit
 import SwiftData
 
+/// One line of a receipt: what it was, and its printed price.
+struct ItemDraft: Equatable {
+    var title: String
+    var amount: Money
+}
+
 /// An expense as the editor holds it, before saving.
 struct ExpenseDraft {
     var id: UUID
@@ -16,6 +22,8 @@ struct ExpenseDraft {
     var memberRules: [UUID: MemberRules] = [:]
     /// Calculator inputs, when the total came from subtotal + tax + tip.
     var calculator: BillCalculator.Inputs?
+    /// What was on the receipt, to show later. Nil leaves the saved list alone. Never part of the maths.
+    var items: [ItemDraft]?
 }
 
 /// A payment as the payment sheet holds it.
@@ -219,6 +227,14 @@ final class HangoutService {
             let record = RuleRecord(rule, scope: .expense)
             record.expense = expense
             context.insert(record)
+        }
+        if let items = draft.items {
+            for item in expense.items ?? [] { context.delete(item) }
+            for (index, item) in items.enumerated() {
+                let saved = ExpenseItem(title: item.title, amountMinor: item.amount.minor, sortIndex: index)
+                saved.expense = expense
+                context.insert(saved)
+            }
         }
         try touch(hangout)
         return expense

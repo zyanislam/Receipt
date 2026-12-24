@@ -32,6 +32,11 @@ struct ExportArchive: Codable, Equatable {
         var trackIOU: Bool
     }
 
+    struct Item: Codable, Equatable {
+        var title: String
+        var amountMinor: Int64
+    }
+
     struct CoPayer: Codable, Equatable {
         var id: UUID
         var amountMinor: Int64
@@ -50,6 +55,8 @@ struct ExportArchive: Codable, Equatable {
         /// Empty means everyone.
         var participantIDs: [UUID]
         var rules: [RuleRecordExport]
+        /// Since version 6. What was on the receipt, in order.
+        var items: [Item]?
     }
 
     struct PaymentRecord: Codable, Equatable {
@@ -90,8 +97,8 @@ struct ExportArchive: Codable, Equatable {
         var receipts: [ScannedReceiptRecord]?
     }
 
-    /// 2 added people's emails, 3 their photos, 4 scanned receipts, 5 several payers. ImportService reads every version up to this one.
-    static let currentVersion = 5
+    /// 2 added people's emails, 3 their photos, 4 scanned receipts, 5 several payers, 6 receipt items. ImportService reads every version up to this one.
+    static let currentVersion = 6
 
     var version = currentVersion
     var exportedAt: Date
@@ -142,7 +149,8 @@ final class ExportService {
                               subtotalMinor: expense.subtotalMinor, taxBasisPoints: expense.taxBasisPoints,
                               tipBasisPoints: expense.tipBasisPoints, payerID: expense.payerID,
                               coPayers: zip(expense.coPayerIDs, expense.coPayerAmounts).map { .init(id: $0, amountMinor: $1) },
-                              participantIDs: expense.participantIDs, rules: Self.rules(expense.rules ?? []))
+                              participantIDs: expense.participantIDs, rules: Self.rules(expense.rules ?? []),
+                              items: expense.orderedItems.map { .init(title: $0.title, amountMinor: $0.amountMinor) })
                     },
                     payments: (hangout.payments ?? []).sorted { $0.paidAt < $1.paidAt }.map { payment in
                         .init(id: payment.id, fromID: payment.fromID, toID: payment.toID, amountMinor: payment.amountMinor,
