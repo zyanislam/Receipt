@@ -147,6 +147,9 @@ Each milestone ends with something that works on a phone.
 - [x] A story size (1080 × 1920) without who came or who owes whom, and amounts you can hide (`ShareCard.story`)
 - [x] Your own photo behind it; save to Photos or share. Each hangout remembers its design
 
+## M24 — Spending on paper
+- [x] Spending looks like the home page: the total and its bars on the black slip, cards on grey, friends as capsules. Tap a friend or a hangout to open it
+
 ## Later
 - iCloud sync across your devices
 - Settling up in another currency
