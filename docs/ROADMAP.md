@@ -134,6 +134,7 @@ Each milestone ends with something that works on a phone.
 - [x] All photos of one go become one receipt; two different ones are asked about (`ReceiptStitcher`)
 - [x] Apple's on-device model fixes spelling and helps when things don't add up; nothing it says is used unless the receipt agrees (`ReceiptHelper`, `ReceiptChecker`)
 - [x] Says what it isn't sure about, and goes through it with you next to that line of the photo (`ScanQuestionsView`)
+- [x] Asks about every name the model isn't sure of, the shop's too, and claims the sums but never the names (0.21.1)
 
 ## Later
 - iCloud sync across your devices

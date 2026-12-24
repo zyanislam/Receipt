@@ -24,8 +24,8 @@ struct SmartScanTests {
     }
 
     /// Lines split by ";". A "?" in front means it read badly.
-    private func model(_ helper: ReceiptHelper = .none) -> ScanModel {
-        ScanModel(hangout: night, service: receipts, helper: helper) { data, _ in
+    private func model(_ helper: ReceiptHelper? = nil) -> ScanModel {
+        ScanModel(hangout: night, service: receipts, helper: helper ?? self.helper()) { data, _ in
             guard let text = String(data: data, encoding: .utf8), !text.isEmpty else { throw ServiceError.notAPhoto }
             return .init(photo: data, rows: text.components(separatedBy: ";").map {
                 ReceiptRow(text: $0.hasPrefix("?") ? String($0.dropFirst()) : $0, confidence: $0.hasPrefix("?") ? 0.3 : 1, strip: Data("strip".utf8))
@@ -169,9 +169,50 @@ struct SmartScanTests {
         try await model.add([photo("Berqhotel;Schweinschnitzei à 22.00 C 22.00;Latte 9.00;Ch8ospàt211 18.50;Glok1 5.00;Chäespätzl1 1.00;Total 55.50")])
         let receipt = model.receipts[0]
         #expect(receipt.items.map(\.title) == ["Schweinschnitzel", "Latte", "Ch8ospàt211", "Glok1", "Chäespätzli"])
-        #expect(receipt.items.map(\.doubt) == [nil, nil, .name(suggestion: "Chops"), .name(suggestion: nil), nil])
+        #expect(receipt.items.map(\.doubt) == [nil, .name(suggestion: nil), .name(suggestion: "Chops"), .name(suggestion: nil), nil])
         #expect(receipt.title == "Berghotel")
         #expect(receipt.text.contains("Schweinschnitzei à 22.00 C 22.00"), "what was printed is kept as it was read")
+    }
+
+    /// From an iPhone: names that look like words, so only the model noticed.
+    @Test func aNameTheModelDoesNotKnowIsAskedAbout() async throws {
+        let model = model(helper(spelling: [
+            "liramisu": ("Liramisu", false), "Mushicen risctto": ("Mushicen risctto", false), "Muchreem risette": ("Mushroom risotto", true),
+            "Coca Cola 250ml": ("Coca Cola", true), "Gred Garcen": ("Gred Garcen", false),
+        ]))
+        try await model.add([photo("Gred Garcen;liramisu 6.00;Mushicen risctto 9.00;Muchreem risette 8.00;Coca Cola 250ml 2.00;Total 25.00")])
+        let receipt = model.receipts[0]
+        #expect(receipt.items.map(\.title) == ["liramisu", "Mushicen risctto", "Muchreem risette", "Coca Cola 250ml"], "nothing is changed on a guess")
+        #expect(receipt.items.map(\.doubt) == [.name(suggestion: nil), .name(suggestion: nil), .name(suggestion: "Mushroom risotto"), nil])
+        #expect(model.questions(for: receipt).count == 4 && model.questions(for: receipt).last == .shop)
+        #expect(!model.isConfident(about: receipt))
+        for index in 0..<3 { model.receipts[0].items[index].doubt = nil }
+        #expect(!model.isConfident(about: model.receipts[0]) && model.warning(for: model.receipts[0]) == "1 thing to check")
+        model.receipts[0].title = "Green Garden"
+        model.receipts[0].titleDoubt = nil
+        #expect(model.isConfident(about: model.receipts[0]))
+        // Another photo doesn't undo any of it.
+        try await model.add([photo("Green Garcen;liramisu 6.00;Mushicen risctto 9.00;Muchreem risette 8.00;Coca Cola 250ml 2.00;Total 25.00")], to: receipt.id)
+        #expect(model.receipts[0].title == "Green Garden" && model.isConfident(about: model.receipts[0]))
+    }
+
+    @Test(arguments: [
+        ("Schweinschnitzei", "Schweinschnitzel", "Schweinschnitzel", nil),
+        ("Gruyère", "Gruyere", "Gruyère", nil), ("Tacos al pastor", "Tacos al Pastor", "Tacos al pastor", nil),
+        ("Carciofi alla giudia", "Carroccoli alla giudia", "Carciofi alla giudia", ReceiptDoubt.name(suggestion: "Carroccoli alla giudia")),
+        ("Gred salmor", "Red Salmon", "Gred salmor", ReceiptDoubt.name(suggestion: "Red Salmon")),
+        ("Glok1", "Gloki", "Gloki", nil), ("Item", "Item", "Item", ReceiptDoubt.name(suggestion: nil)),
+    ]) func onlyOneWrongLetterIsFixedUnasked(read: String, guess: String, name: String, doubt: ReceiptDoubt?) {
+        let result = ReceiptChecker.name(read, guess: (guess, true))
+        #expect(result.name == name && result.doubt == doubt)
+    }
+
+    /// On an iPhone without the model, or when it takes too long.
+    @Test func withoutTheModelItDoesNotClaimToBeSure() async throws {
+        let model = model(ReceiptHelper.none)
+        try await model.add([photo(whole)])
+        #expect(items(model.receipts[0]) == ["Bread 3", "Milk 2", "Eggs 4", "Butter 5"])
+        #expect(model.questions(for: model.receipts[0]).isEmpty && !model.isConfident(about: model.receipts[0]))
     }
 
     /// The parser took the wrong column; the model didn't, and the receipt agrees with it.

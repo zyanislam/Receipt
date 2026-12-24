@@ -18,6 +18,7 @@ struct ScanQuestionsView: View {
                 if let question = left.first {
                     switch question {
                     case .total: total
+                    case .shop: shop
                     case .item(let id): if let index = receipt.items.firstIndex(where: { $0.id == id }) { item($receipt.items[index]) }
                     case .gap(let gap): self.gap(gap)
                     }
@@ -48,16 +49,11 @@ struct ScanQuestionsView: View {
         Section {
             LineStrip(strip: value.strip)
             ItemFields(title: item.title, amountText: item.amountText, formatter: model.formatter)
-            if case .name(let suggestion?) = value.doubt, suggestion != value.title {
-                HStack {
-                    Text("Maybe").foregroundStyle(Theme.Color.textSecondary)
-                    Button(suggestion) { item.wrappedValue.title = suggestion }.buttonStyle(.receiptChip())
-                }
-            }
+            if case .name(let suggestion?) = value.doubt { maybe(suggestion, for: item.title) }
         } header: {
             Text(value.doubt == .price ? "Is this price right?" : "What does this say?")
         } footer: {
-            Text(value.doubt == .price ? "The items don't add up yet, and this line was hard to read." : "This line was hard to read.")
+            Text(value.doubt == .price ? "The items don't add up yet, and this line was hard to read." : "I'm not sure this name is right.")
         }
         // A new question gets fields of its own.
         .id(value.id)
@@ -65,6 +61,32 @@ struct ScanQuestionsView: View {
             Button("That's right") { item.wrappedValue.doubt = nil }
                 .disabled(model.price(of: value) == nil)
             Button("This isn't an item", role: .destructive) { receipt.items.removeAll { $0.id == value.id } }
+        }
+    }
+
+    @ViewBuilder
+    private var shop: some View {
+        Section {
+            LineStrip(strip: receipt.titleStrip)
+            TextField("Where was it?", text: $receipt.title)
+            if case .name(let suggestion?) = receipt.titleDoubt { maybe(suggestion, for: $receipt.title) }
+        } header: {
+            Text("Is this the place?")
+        } footer: {
+            Text("Its name was hard to read.")
+        }
+        Section {
+            Button("That's right") { receipt.titleDoubt = nil }
+        }
+    }
+
+    @ViewBuilder
+    private func maybe(_ suggestion: String, for title: Binding<String>) -> some View {
+        if suggestion != title.wrappedValue {
+            HStack {
+                Text("Maybe").foregroundStyle(Theme.Color.textSecondary)
+                Button(suggestion) { title.wrappedValue = suggestion }.buttonStyle(.receiptChip())
+            }
         }
     }
 

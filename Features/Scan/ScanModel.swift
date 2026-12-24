@@ -31,6 +31,11 @@ final class ScanModel {
         /// Every line, from all the photos together.
         var text: String
         var title: String
+        /// The shop's name didn't read well.
+        var titleDoubt: ReceiptDoubt?
+        var titleStrip: Data?
+        /// Without the model nobody has looked at the spelling.
+        var namesChecked = true
         var totalText: String
         var items: [Item]
         var payerID: UUID
@@ -52,6 +57,7 @@ final class ScanModel {
     /// Something to ask, one at a time.
     enum Question: Equatable, Identifiable {
         case total
+        case shop
         case item(UUID)
         /// The items are this much short of what's printed, or over when it's negative.
         case gap(Money)
@@ -59,6 +65,7 @@ final class ScanModel {
         var id: String {
             switch self {
             case .total: "total"
+            case .shop: "shop"
             case .item(let id): id.uuidString
             case .gap: "gap"
             }
@@ -173,6 +180,7 @@ final class ScanModel {
            }) { scan.items.remove(at: twice) }
 
         let shop = scan.merchant.map(Self.tidied) ?? ""
+        let shopRow = scan.merchant.flatMap { name in rows.first { $0.text.contains(name) } }
         let read = scan.items.map { Self.tidied($0.title) }
         // The shop's name goes first, so it's spelled right too.
         let answers = await helper.spell([shop] + read)?.map { (text: Self.tidied($0.text), isSure: $0.isSure) }
@@ -188,9 +196,13 @@ final class ScanModel {
             if let known, known.doubt == nil { (name, doubt) = (known.title, nil) }
             return Item(title: name, amountText: amountText, members: known?.members ?? [], doubt: doubt, strip: row?.strip)
         }
+        var (title, titleDoubt) = ReceiptChecker.name(shop, guess: answers?.first)
+        // The name you already checked or typed stays.
+        if let old, shop.isEmpty || old.titleDoubt == nil && ReceiptChecker.likeness(old.title, title) >= 0.7 { (title, titleDoubt) = (old.title, old.titleDoubt) }
         return Receipt(
             id: old?.id ?? UUID(), scans: pages, text: text,
-            title: shop.isEmpty ? old?.title ?? "" : ReceiptChecker.name(shop, guess: answers?.first).name,
+            title: title, titleDoubt: title.isEmpty ? nil : titleDoubt, titleStrip: shopRow?.strip,
+            namesChecked: answers != nil,
             totalText: scan.hasPrintedSum || old == nil ? scan.total.map(formatter.editingString) ?? "" : old?.totalText ?? "",
             items: items, payerID: old?.payerID ?? (members.first(where: \.isMe) ?? members.first)?.id ?? UUID(),
             printedItems: scan.items.isEmpty ? nil : scan.itemsTotal + scan.missing,
@@ -219,12 +231,14 @@ final class ScanModel {
         var questions: [Question] = total(of: receipt) == nil ? [.total] : []
         questions += receipt.items.filter { $0.doubt != nil || price(of: $0) == nil }.map { .item($0.id) }
         if let gap = gap(in: receipt), !receipt.acceptsGap { questions.append(.gap(gap)) }
+        // Last: it changes nothing about the money.
+        if receipt.titleDoubt != nil { questions.append(.shop) }
         return questions
     }
 
-    /// Everything read well and the items add up to what's printed.
+    /// The items add up to what's printed and no name looked wrong. That proves the prices, never the names.
     func isConfident(about receipt: Receipt) -> Bool {
-        receipt.separate.isEmpty && !receipt.isOneAnyway && questions(for: receipt).isEmpty && !receipt.items.isEmpty && receipt.hasPrintedSum && gap(in: receipt) == nil
+        receipt.separate.isEmpty && !receipt.isOneAnyway && receipt.namesChecked && questions(for: receipt).isEmpty && !receipt.items.isEmpty && receipt.hasPrintedSum && gap(in: receipt) == nil
     }
 
     /// How far the items are from what's printed. Nil when they match, or nothing was printed to compare with.
@@ -258,7 +272,7 @@ final class ScanModel {
         case 1:
             switch questions[0] {
             case .total: return String(localized: "Enter the total")
-            case .item: return String(localized: "1 thing to check")
+            case .item, .shop: return String(localized: "1 thing to check")
             case .gap(let gap): return Self.gapText(gap, formatter)
             }
         default: return String(localized: "\(questions.count) things to check")
