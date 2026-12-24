@@ -7,12 +7,17 @@ struct ExpenseEditorView: View {
     @State private var error: Error?
     @State private var confirmingDelete = false
     @State private var rulesFor: Person?
+    @State private var showsAllItems = false
     @FocusState private var amountFocused: Bool
+
+    private static let itemsShown = 5
 
     var body: some View {
         NavigationStack {
             Form {
                 amountSection
+
+                if !model.items.isEmpty { itemsSection }
 
                 paidBySection
 
@@ -115,6 +120,28 @@ struct ExpenseEditorView: View {
             if model.usesCalculator {
                 Text("Tax and tip are worked out on the subtotal.")
             }
+        }
+    }
+
+    /// What was on the receipt. A long one starts folded, so who paid isn't far down.
+    private var itemsSection: some View {
+        let folds = model.items.count > Self.itemsShown + 1 && !showsAllItems
+        return Section {
+            ForEach(Array((folds ? Array(model.items.prefix(Self.itemsShown)) : model.items).enumerated()), id: \.offset) { _, item in
+                LabeledContent(item.title) { AmountText(money: item.amount, formatter: model.formatter) }
+            }
+            if folds {
+                Button("Show all \(model.items.count)") { showsAllItems = true }
+            } else if let rest = model.besidesItems {
+                LabeledContent(rest.isNegative ? "Discount and other" : "Tax, tip and other") {
+                    AmountText(money: rest, formatter: model.formatter, tone: .muted)
+                }
+                .foregroundStyle(Theme.Color.textSecondary)
+            }
+        } header: {
+            Text("Items")
+        } footer: {
+            Text("As read from the receipt. The total decides what everyone owes.")
         }
     }
 

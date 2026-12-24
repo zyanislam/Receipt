@@ -138,6 +138,11 @@ final class ImportService {
                     stored.expense = expense
                     context.insert(stored)
                 }
+                for (index, line) in (item.items ?? []).enumerated() {
+                    let stored = ExpenseItem(title: line.title, amountMinor: line.amountMinor, sortIndex: index)
+                    stored.expense = expense
+                    context.insert(stored)
+                }
             }
             for item in record.payments {
                 let payment = Payment(fromID: localID(item.fromID), toID: localID(item.toID), amountMinor: item.amountMinor,
@@ -212,6 +217,9 @@ final class ImportService {
                 try check(others.allSatisfy { members.contains($0.id) && $0.id != expense.payerID && $0.amountMinor >= 0 })
                 if others.contains(where: { $0.amountMinor > expense.totalMinor }) || others.map(\.amountMinor).reduce(0, +) > expense.totalMinor {
                     throw ImportError.broken(String(localized: "\(hangout.title) has payments that don't add up."))
+                }
+                if (expense.items ?? []).contains(where: { $0.amountMinor < 0 }) {
+                    throw ImportError.broken(String(localized: "\(hangout.title) has a negative amount."))
                 }
                 if expense.totalMinor < 0 { throw ImportError.broken(String(localized: "\(hangout.title) has a negative amount.")) }
             }

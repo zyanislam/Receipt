@@ -294,6 +294,76 @@ struct ScanModelTests {
         #expect(night.receipts?.count == 1)
     }
 
+    // MARK: Items kept with the expense
+
+    private func editor(_ expense: Expense) -> ExpenseEditorModel {
+        ExpenseEditorModel(hangout: night, expense: expense, service: hangouts)
+    }
+
+    @Test func itemsStayWithTheExpense() async throws {
+        let model = model()
+        try await model.add([photo("GREEN GARDEN;Steak|60.00;Salad|30.00;Tax|9.00;Total|99.00")])
+        model.receipts[0].items[1].title = " House salad "
+        model.receipts[0].items.append(.init(title: "", amountText: "2"))
+        model.receipts[0].items.append(.init(title: "No price", amountText: ""))
+        try model.save()
+        let expense = try #require(night.orderedExpenses.first)
+        #expect(expense.orderedItems.map(\.title) == ["Steak", "House salad", "Item"], "as you checked them, without the empty one")
+        #expect(expense.orderedItems.map(\.amountMinor) == [6_000, 3_000, 200])
+
+        // Editing the expense leaves the list alone; only the difference follows the total.
+        let editor = editor(expense)
+        #expect(editor.besidesItems == Money(minor: 700))
+        editor.amountText = "80"
+        #expect(editor.besidesItems == Money(minor: -1_200), "less than the items: a discount")
+        editor.amountText = "92"
+        #expect(editor.besidesItems == nil)
+        editor.amountText = ""
+        #expect(editor.besidesItems == nil)
+        editor.amountText = "120"
+        try editor.save()
+        #expect(expense.totalMinor == 12_000)
+        #expect(expense.orderedItems.count == 3)
+
+        // The photo can go; the list doesn't.
+        try receipts.delete(try #require(night.receipts?.first))
+        #expect(expense.orderedItems.count == 3)
+        try hangouts.delete(expense)
+        #expect(try container.mainContext.fetchCount(FetchDescriptor<ExpenseItem>()) == 0, "nothing left behind")
+    }
+
+    @Test func itemsNeverChangeWhatAnyoneOwes() throws {
+        var draft = ExpenseDraft(id: UUID(), title: "Food", total: Money(minor: 9_000), payerID: me.id, participantIDs: Set(night.memberIDs))
+        let expense = try hangouts.save(draft, in: night)
+        #expect(editor(expense).items.isEmpty && editor(expense).besidesItems == nil, "typed in by hand")
+        let before = try hangouts.calculate(night).get()
+        draft.items = [ItemDraft(title: "Misread", amount: Money(minor: 999_999))]
+        try hangouts.save(draft, in: night)
+        #expect(try hangouts.calculate(night).get() == before)
+        draft.items = [ItemDraft(title: "Read again", amount: Money(minor: 100))]
+        try hangouts.save(draft, in: night)
+        #expect(expense.orderedItems.map(\.title) == ["Read again"], "a new list replaces the old one")
+    }
+
+    @Test func itemsAreInBackupsAndOlderOnesStillOpen() async throws {
+        let model = model()
+        try await model.add([photo("Bar Nine;Beer|12.00;Nuts|3.00;Total|15.00")])
+        try model.save()
+        let export = ExportService(context: container.mainContext, hangouts: hangouts)
+        let other = try ImportTests.Store()
+        try other.importer.restore(other.importer.read(export.json()), mode: .replace)
+        let copy = try #require(try other.container.mainContext.fetch(FetchDescriptor<Expense>()).first)
+        #expect(copy.orderedItems.map(\.title) == ["Beer", "Nuts"])
+        #expect(copy.orderedItems.map(\.amountMinor) == [1_200, 300])
+
+        var older = try export.archive()
+        older.version = 5
+        older.hangouts[0].expenses[0].items = nil
+        let third = try ImportTests.Store()
+        try third.importer.restore(older, mode: .replace)
+        #expect(try third.container.mainContext.fetch(FetchDescriptor<Expense>()).first?.items?.isEmpty == true)
+    }
+
     @Test func aLongReceiptInTwoPhotos() async throws {
         let model = model()
         try await model.add([photo("Big Shop;Bread|3.00;Milk|2.00"), photo("Eggs|4.00;Subtotal|9.00;Total|9.00")])

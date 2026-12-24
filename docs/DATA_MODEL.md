@@ -62,6 +62,7 @@ Person ──< Membership >── Hangout ──< Expense ──< RuleRecord (sc
 | coPayerIDs / coPayerAmounts | [UUID] / [Int64] | What others put in, side by side. Usually empty. Since schema version 5 |
 | participantIDs | [UUID] | Members sharing it. Empty = everyone |
 | rules | [RuleRecord] | Expense scope |
+| items | [ExpenseItem] | What was on the receipt: title, amountMinor (as printed, before tax and tip), sortIndex. Only shown, never calculated from. Since schema version 6 |
 | sortIndex, createdAt | Int, Date | |
 
 ## RuleRecord
@@ -108,4 +109,4 @@ Flat so it's easy to query and migrate. Mapped to `SplitKit.Rule`.
 A keepsake, never used in a calculation. Since schema version 4.
 
 ## Export
-JSON (`ExportArchive`, version 5: adds several payers): people, groups, hangouts with members, rules, expenses and payments. Amounts in minor units, dates ISO 8601 rounded to the millisecond. Ordered by content (not creation time), so a restored backup exports byte-for-byte the same. `ImportService` reads versions 1 to 5, checks every reference, then merges or replaces. CSV: one row per person per hangout.
+JSON (`ExportArchive`, version 6: adds receipt items): people, groups, hangouts with members, rules, expenses and payments. Amounts in minor units, dates ISO 8601 rounded to the millisecond. Ordered by content (not creation time), so a restored backup exports byte-for-byte the same. `ImportService` reads versions 1 to 6, checks every reference, then merges or replaces. CSV: one row per person per hangout.
