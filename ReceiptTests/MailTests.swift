@@ -438,7 +438,7 @@ private final class BundleMarker {}
 @Suite("Migration")
 struct MigrationTests {
     /// Databases made by older versions of the app open with everything in them.
-    @Test(arguments: ["store-v1", "store-v2", "store-v3", "store-v4", "store-v5"]) func olderStoresStillOpen(name: String) throws {
+    @Test(arguments: ["store-v1", "store-v2", "store-v3", "store-v4", "store-v5", "store-v6"]) func olderStoresStillOpen(name: String) throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
@@ -455,12 +455,13 @@ struct MigrationTests {
         #expect(dinner.title == "Old dinner")
         #expect(dinner.orderedPeople.map(\.name) == ["Alex", "Ana"])
         #expect(dinner.orderedPeople.map(\.email) == [nil, name == "store-v1" ? nil : "ana@example.com"])
-        #expect(dinner.orderedPeople.map { $0.photo?.count } == [nil, ["store-v3", "store-v4", "store-v5"].contains(name) ? 3 : nil])
-        #expect(dinner.receipts?.map(\.merchant) == (["store-v4", "store-v5"].contains(name) ? ["Old cafe"] : []))
+        #expect(dinner.orderedPeople.map { $0.photo?.count } == [nil, ["store-v3", "store-v4", "store-v5", "store-v6"].contains(name) ? 3 : nil])
+        #expect(dinner.receipts?.map(\.merchant) == (["store-v4", "store-v5", "store-v6"].contains(name) ? ["Old cafe"] : []))
         #expect(dinner.orderedPeople.first?.isMe == true)
         #expect(dinner.orderedExpenses.first?.participantIDs.count == 2)
-        #expect(dinner.orderedExpenses.first?.coPayers.values.map { $0 } == (name == "store-v5" ? [20_000] : []))
-        #expect(dinner.orderedExpenses.first?.items?.isEmpty == true, "nothing to show for older scans")
+        #expect(dinner.orderedExpenses.first?.coPayers.values.map { $0 } == (["store-v5", "store-v6"].contains(name) ? [20_000] : []))
+        #expect(dinner.orderedExpenses.first?.itemDrafts == (name == "store-v6" ? [ItemDraft(title: "Kacchi", amount: Money(minor: 85_000))] : []))
+        #expect(dinner.orderedExpenses.first?.itemsDecide == false, "older scans keep the parts they stored")
         #expect(dinner.orderedExpenses.first?.rules?.first?.amountMinor == 5_000)
         #expect(dinner.payments?.first?.method == "Cash")
         #expect(try context.fetch(FetchDescriptor<FriendGroup>()).first?.people.count == 1)

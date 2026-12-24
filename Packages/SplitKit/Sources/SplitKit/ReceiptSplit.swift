@@ -37,6 +37,35 @@ public enum ReceiptSplit {
         }
     }
 
+    /// The extras an expense's items make, worked out each time so they can't go stale. What was set by hand wins:
+    /// fixed amounts and other extras come off the total first, and the items share what's left. Someone with a
+    /// fixed amount pays exactly that, so what they had is shared like anything nobody claimed.
+    /// - Parameters:
+    ///   - rules: the expense's own rules.
+    ///   - participants: who shares the expense. Empty means every member, and items of anyone else are shared.
+    public static func rules(items: [ReceiptItem], total: Money, besides rules: [Rule], participants: Set<MemberID>) -> [Rule] {
+        func isIn(_ member: MemberID) -> Bool { participants.isEmpty || participants.contains(member) }
+        var left = total
+        var fixed: Set<MemberID> = []
+        for rule in rules where isIn(rule.member) {
+            switch rule {
+            case .fixed(let member, let amount):
+                fixed.insert(member)
+                left -= amount
+            case .extra(_, _, let amount):
+                left -= amount
+            case .excluded, .fixedForHangout, .weight, .coveredBy:
+                break
+            }
+        }
+        let items = items.map { item in
+            ReceiptItem(title: item.title, amount: item.amount, members: item.members.filter { isIn($0) && !fixed.contains($0) })
+        }
+        return extras(items: items, total: left).map {
+            .extra($0.member, title: $0.among > 1 ? "\($0.title) ÷\($0.among)" : $0.title, $0.amount)
+        }
+    }
+
     /// Splits an amount by weight to the last minor unit: floors first, then one each to the largest fractions,
     /// earlier ones first on ties.
     public static func share(_ amount: Int64, by weights: [Int64]) -> [Int64] {

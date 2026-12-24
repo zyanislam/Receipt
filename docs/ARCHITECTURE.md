@@ -43,7 +43,7 @@ Features/            one folder per screen: Hangouts (home), HangoutDetail, Expe
 Services/            HangoutService, PeopleService, LedgerService (balances with everyone), SpendingService,
                      ReceiptReader + ReceiptParser (photo → text → items), MailService, BackupService, AppLock,
                      WidgetService, Export/ImportService, MoneyFormatter…
-Persistence/         Models/ (what's stored), Mappers/, Schema.swift (current version), SchemaV1–V5 (frozen)
+Persistence/         Models/ (what's stored), Mappers/, Schema.swift (current version), SchemaV1–V6 (frozen)
 DesignSystem/        Tokens.swift (colours, type, spacing) and Components/
 Packages/SplitKit/   the split engine: RuleBook (checks rules) → ExpenseSplitter (one bill) → HangoutCalculator
                      (the night) → Settlement (who pays whom); ReceiptSplit for scanned items

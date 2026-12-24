@@ -1,7 +1,8 @@
 import Foundation
+import SplitKit
 import SwiftData
 
-extension SchemaV6 {
+extension SchemaV7 {
     @Model
     final class Expense {
         var id: UUID = UUID()
@@ -30,6 +31,9 @@ extension SchemaV6 {
         /// What was on the receipt. Empty for expenses typed in by hand.
         @Relationship(deleteRule: .cascade, inverse: \ExpenseItem.expense)
         var items: [ExpenseItem]? = []
+        /// Shares follow who had which item, worked out each time. Off for expenses scanned before 0.19.0: they already
+        /// have those parts stored as rules, and using both would charge people twice.
+        var itemsDecide: Bool = false
 
         init(title: String, totalMinor: Int64, payerID: UUID, participantIDs: [UUID] = [], sortIndex: Int = 0) {
             self.title = title
@@ -41,7 +45,11 @@ extension SchemaV6 {
     }
 }
 
-extension SchemaV6.Expense {
+extension SchemaV7.Expense {
+    var itemDrafts: [ItemDraft] {
+        orderedItems.map { ItemDraft(title: $0.title, amount: Money(minor: $0.amountMinor), memberIDs: $0.memberIDs) }
+    }
+
     /// As they were printed.
     var orderedItems: [ExpenseItem] {
         (items ?? []).sorted { ($0.sortIndex, $0.id.uuidString) < ($1.sortIndex, $1.id.uuidString) }

@@ -128,6 +128,7 @@ final class ImportService {
                                       participantIDs: item.participantIDs.map(localID), sortIndex: index)
                 expense.id = item.id
                 expense.coPayers = Dictionary((item.coPayers ?? []).map { (localID($0.id), $0.amountMinor) }) { $0 + $1 }
+                expense.itemsDecide = item.itemsDecide ?? false
                 expense.subtotalMinor = item.subtotalMinor
                 expense.taxBasisPoints = item.taxBasisPoints
                 expense.tipBasisPoints = item.tipBasisPoints
@@ -139,7 +140,8 @@ final class ImportService {
                     context.insert(stored)
                 }
                 for (index, line) in (item.items ?? []).enumerated() {
-                    let stored = ExpenseItem(title: line.title, amountMinor: line.amountMinor, sortIndex: index)
+                    let stored = ExpenseItem(title: line.title, amountMinor: line.amountMinor, sortIndex: index,
+                                             memberIDs: (line.memberIDs ?? []).map(localID))
                     stored.expense = expense
                     context.insert(stored)
                 }
@@ -218,6 +220,7 @@ final class ImportService {
                 if others.contains(where: { $0.amountMinor > expense.totalMinor }) || others.map(\.amountMinor).reduce(0, +) > expense.totalMinor {
                     throw ImportError.broken(String(localized: "\(hangout.title) has payments that don't add up."))
                 }
+                try check((expense.items ?? []).allSatisfy { Set($0.memberIDs ?? []).isSubset(of: members) })
                 if (expense.items ?? []).contains(where: { $0.amountMinor < 0 }) {
                     throw ImportError.broken(String(localized: "\(hangout.title) has a negative amount."))
                 }

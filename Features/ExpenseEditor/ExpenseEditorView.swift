@@ -157,7 +157,9 @@ struct ExpenseEditorView: View {
             if let problem = model.itemsProblem {
                 Text(problem).foregroundStyle(Theme.Color.negative)
             } else {
-                Text("Fixing an item doesn't change who owes what. Tap a person below for that.")
+                Text(model.itemsDecide
+                     ? "Everyone pays for what they had, with its part of the tax and tip. The rest is shared."
+                     : "Fixing an item doesn't change who owes what. Tap a person below for that.")
             }
         }
         .animation(.snappy, value: openItem)
@@ -170,6 +172,7 @@ struct ExpenseEditorView: View {
         if openItem == value.id {
             VStack(alignment: .leading, spacing: Theme.Space.s) {
                 ItemFields(title: item.title, amountText: item.amountText, formatter: model.formatter)
+                if model.itemsDecide { WhoHadIt(selection: item.members, members: model.members) }
                 HStack {
                     Button("Remove", systemImage: "trash") {
                         openItem = nil
@@ -183,18 +186,21 @@ struct ExpenseEditorView: View {
             }
         } else {
             Button { openItem = value.id } label: {
-                LabeledContent(value.title.isEmpty ? String(localized: "Item") : value.title) {
+                LabeledContent {
                     if let price = model.price(of: value) {
                         AmountText(money: price, formatter: model.formatter)
                     } else {
                         Text("No price").foregroundStyle(Theme.Color.negative)
                     }
+                } label: {
+                    Text(value.title.isEmpty ? String(localized: "Item") : value.title)
+                    if model.itemsDecide, let who = model.who(had: value) { ReceiptCaption(who) }
                 }
                 .foregroundStyle(Theme.Color.textPrimary)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityHint("Fixes its name or price")
+            .accessibilityHint(model.itemsDecide ? "Fixes its name, its price or who had it" : "Fixes its name or price")
         }
     }
 

@@ -214,6 +214,11 @@ Turns the lines of a scanned receipt into `extra` rules (`ReceiptSplit`). Each l
 
 If every line is claimed the extras add up to exactly `T`, so nobody pays for something they didn't have.
 
+**Linked items** (`ReceiptSplit.rules`). Since 0.19.0 a scanned expense stores who had each line, not the extras. The extras are worked out from the lines every time, so fixing a price, who had it, or the total moves everyone's share.
+- What was set by hand wins: `T` above is the total minus the expense's fixed amounts and hand-made extras.
+- Someone with a fixed amount pays exactly that. What they had counts as unclaimed, and so does a line of someone who isn't sharing the expense.
+- Expenses scanned earlier have stored extras instead. They keep those, and their items change nothing.
+
 ### E14 — A receipt
 Paid 1200 for lines of 1000 (Steak 600 Ana, Pizza 300 Me and Rafi, Water 100 everyone), 4 people.
 Scaled: 720, 360, 120. → **Ana 720 + 30 = 750, Me 180 + 30 = 210, Rafi 210, Sam 30.** Σ = 1200 ✓
@@ -223,3 +228,8 @@ Dinner 1200, 4 people. Ana put in 500, Me the rest (700). Shares 300 each.
 Net: Me +400, Ana +200, Rafi −300, Sam −300.
 - Simplified: Rafi → Me 300, Sam → Ana 200, Sam → Me 100.
 - Direct: Rafi and Sam each → Me 200 and → Ana 100.
+
+### E16 — A price fixed later
+Paid 99 for lines of 90 (Steak 60 Ana, Salad 30 everyone), 3 people, Me paid.
+Scaled: 66, 33. → **Ana 66 + 11 = 77, Me 11, Rafi 11.**
+The steak was really 50, so the lines are 80. Scaled: 61.88, 37.12. → **Ana 61.88 + 12.37 = 74.25, Me 12.38, Rafi 12.37.** Σ = 99 ✓

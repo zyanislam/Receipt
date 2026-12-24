@@ -35,6 +35,8 @@ struct ExportArchive: Codable, Equatable {
     struct Item: Codable, Equatable {
         var title: String
         var amountMinor: Int64
+        /// Since version 7. Who had it; empty means everyone.
+        var memberIDs: [UUID]?
     }
 
     struct CoPayer: Codable, Equatable {
@@ -57,6 +59,8 @@ struct ExportArchive: Codable, Equatable {
         var rules: [RuleRecordExport]
         /// Since version 6. What was on the receipt, in order.
         var items: [Item]?
+        /// Since version 7. Whether who had what decides the shares.
+        var itemsDecide: Bool?
     }
 
     struct PaymentRecord: Codable, Equatable {
@@ -97,8 +101,8 @@ struct ExportArchive: Codable, Equatable {
         var receipts: [ScannedReceiptRecord]?
     }
 
-    /// 2 added people's emails, 3 their photos, 4 scanned receipts, 5 several payers, 6 receipt items. ImportService reads every version up to this one.
-    static let currentVersion = 6
+    /// 2 added people's emails, 3 their photos, 4 scanned receipts, 5 several payers, 6 receipt items, 7 who had them. ImportService reads every version up to this one.
+    static let currentVersion = 7
 
     var version = currentVersion
     var exportedAt: Date
@@ -150,7 +154,8 @@ final class ExportService {
                               tipBasisPoints: expense.tipBasisPoints, payerID: expense.payerID,
                               coPayers: zip(expense.coPayerIDs, expense.coPayerAmounts).map { .init(id: $0, amountMinor: $1) },
                               participantIDs: expense.participantIDs, rules: Self.rules(expense.rules ?? []),
-                              items: expense.orderedItems.map { .init(title: $0.title, amountMinor: $0.amountMinor) })
+                              items: expense.orderedItems.map { .init(title: $0.title, amountMinor: $0.amountMinor, memberIDs: $0.memberIDs) },
+                              itemsDecide: expense.itemsDecide)
                     },
                     payments: (hangout.payments ?? []).sorted { $0.paidAt < $1.paidAt }.map { payment in
                         .init(id: payment.id, fromID: payment.fromID, toID: payment.toID, amountMinor: payment.amountMinor,

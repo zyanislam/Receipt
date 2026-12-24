@@ -122,6 +122,10 @@ Each milestone ends with something that works on a phone.
 - [x] A scanned expense keeps every item and price, and shows them (`ExpenseItem`, schema version 6, backup format 6)
 - [x] 0.18.1: items can be fixed, added and removed after saving, next to the photo; balances never move
 
+## M19 — Items decide
+- [x] A scan stores who had what, not what it comes to: fixing a price, who had it or the total moves everyone's part (`ReceiptSplit.rules`, schema version 7, backup format 7)
+- [x] Older scans keep the parts they stored
+
 ## Later
 - iCloud sync across your devices
 - Per-hangout currency conversion

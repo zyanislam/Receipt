@@ -345,11 +345,11 @@ struct ScanModelTests {
 
     @Test func fixingItemsAfterSaving() async throws {
         let expense = try await scanned()
-        let before = try hangouts.calculate(night).get()
         let editor = editor(expense)
         #expect(editor.showsItems)
         editor.items[0].title = " Rib eye "
         editor.items[0].amountText = "55.5"
+        editor.items[0].members = []
         editor.addItem()
         editor.items[2].title = "Bread"
         editor.items[2].amountText = "4"
@@ -362,7 +362,6 @@ struct ScanModelTests {
         try again.save()
         #expect(list(expense) == ["Rib eye 5550", "Bread 400"])
         #expect(try container.mainContext.fetchCount(FetchDescriptor<ExpenseItem>()) == 2, "nothing left behind")
-        #expect(try hangouts.calculate(night).get() == before, "nobody's balance moved")
         #expect(expense.totalMinor == 9_900)
     }
 
@@ -393,6 +392,112 @@ struct ScanModelTests {
         #expect(list(expense) == ["Item 6000", "Salad 3000"], "a price without a name is kept")
     }
 
+    // MARK: Items and who had them
+
+    private func owes(_ expense: Expense) throws -> [Int64] {
+        let shares = try hangouts.calculate(night).get().expenseShares[ExpenseID(expense.id)]!
+        return [me, ana, rafi].map { shares[MemberID($0.id)]!.minor }
+    }
+
+    /// E16 through the app: scan, fix the price, and everyone's part follows.
+    @Test func fixingAPriceChangesWhatPeopleOwe() async throws {
+        let expense = try await scanned()
+        #expect(expense.itemsDecide && expense.rules?.isEmpty == true, "who had what is stored, not what it comes to")
+        #expect(try owes(expense) == [1_100, 7_700, 1_100])
+
+        let editor = editor(expense)
+        #expect(editor.who(had: editor.items[0]) == "Ana" && editor.who(had: editor.items[1]) == nil)
+        #expect(editor.ruleSummary(for: ana.id) == "Steak")
+        #expect(editor.receiptItems(of: ana.id).map(\.amount) == [Money(minor: 6_600)])
+        editor.items[0].amountText = "50"
+        #expect(editor.share(for: ana.id) == Money(minor: 7_425), "shown before saving")
+        #expect(try owes(expense) == [1_100, 7_700, 1_100])
+        try editor.save()
+        #expect(try owes(expense) == [1_238, 7_425, 1_237])
+
+        // Two people had it after all, and the tip came later.
+        let again = self.editor(expense)
+        again.items[0].amountText = "60"
+        again.items[0].members.insert(rafi.id)
+        again.amountText = "108"
+        #expect(again.ruleSummary(for: rafi.id) == "Steak ÷2")
+        try again.save()
+        #expect(try owes(expense) == [1_200, 4_800, 4_800])
+    }
+
+    @Test func rulesSetByHandWinOverItems() async throws {
+        let expense = try await scanned()
+        let editor = editor(expense)
+        editor.setRules(MemberRules(share: .fixed(Money(minor: 900))), for: ana.id)
+        #expect(editor.receiptItems(of: ana.id).isEmpty)
+        try editor.save()
+        #expect(try owes(expense) == [4_500, 900, 4_500], "her steak is shared by the others")
+        let again = self.editor(expense)
+        again.setRules(MemberRules(extras: [.init(title: "Taxi", amount: Money(minor: 900))]), for: ana.id)
+        #expect(again.ruleSummary(for: ana.id) == "Steak · Taxi")
+        try again.save()
+        #expect(try owes(expense) == [1_000, 7_900, 1_000], "900 by hand, 6000 for the steak, 1000 of the salad")
+    }
+
+    /// As 0.18 saved it: the parts are rules, and the list was only to look at.
+    @Test func olderScansDoNotMove() throws {
+        let expense = try hangouts.save(ExpenseDraft(
+            id: UUID(), title: "Old scan", total: Money(minor: 9_900), payerID: me.id, participantIDs: Set(night.memberIDs),
+            memberRules: [ana.id: MemberRules(extras: [.init(title: "Steak", amount: Money(minor: 6_600))])],
+            items: [ItemDraft(title: "Steak", amount: Money(minor: 6_000)), ItemDraft(title: "Salad", amount: Money(minor: 3_000))]), in: night)
+        #expect(!expense.itemsDecide)
+        #expect(try owes(expense) == [1_100, 7_700, 1_100])
+        let editor = editor(expense)
+        #expect(!editor.itemsDecide && editor.receiptItems(of: ana.id).isEmpty)
+        editor.items[0].amountText = "50"
+        try editor.save()
+        #expect(list(expense) == ["Steak 5000", "Salad 3000"])
+        #expect(!expense.itemsDecide)
+        #expect(try owes(expense) == [1_100, 7_700, 1_100])
+    }
+
+    @Test func aPaymentStaysWhenAPriceIsFixed() async throws {
+        let expense = try await scanned()
+        let owed = try #require(try hangouts.calculate(night).get().transfers.first { $0.from == MemberID(ana.id) })
+        try hangouts.checkOff(owed, in: night)
+        let editor = editor(expense)
+        editor.items[0].amountText = "50"
+        try editor.save()
+        #expect(night.payments?.first?.amountMinor == 7_700)
+        #expect(try hangouts.calculate(night).get().net[MemberID(ana.id)] == Money(minor: 275), "she paid too much, so it's owed back")
+    }
+
+    @Test func someoneWhoHadAnItemCannotBeRemoved() async throws {
+        let expense = try await scanned()
+        #expect(!hangouts.canRemove(ana, from: night))
+        #expect(hangouts.canRemove(rafi, from: night))
+        let editor = editor(expense)
+        editor.items[0].members = []
+        try editor.save()
+        #expect(hangouts.canRemove(ana, from: night))
+    }
+
+    @Test func whoHadWhatIsInBackups() async throws {
+        _ = try await scanned()
+        let export = ExportService(context: container.mainContext, hangouts: hangouts)
+        let other = try ImportTests.Store()
+        try other.importer.restore(other.importer.read(export.json()), mode: .replace)
+        let copy = try #require(try other.container.mainContext.fetch(FetchDescriptor<Hangout>()).first)
+        let shares = try HangoutService(context: other.container.mainContext).calculate(copy).get().totals
+        #expect(shares.values.map(\.minor).sorted() == [1_100, 1_100, 7_700])
+
+        var older = try export.archive()
+        older.version = 6
+        older.hangouts[0].expenses[0].itemsDecide = nil
+        older.hangouts[0].expenses[0].items = [.init(title: "Steak", amountMinor: 6_000)]
+        let third = try ImportTests.Store()
+        try third.importer.restore(older, mode: .replace)
+        #expect(try third.container.mainContext.fetch(FetchDescriptor<Expense>()).first?.itemsDecide == false)
+        var broken = try export.archive()
+        broken.hangouts[0].expenses[0].items?[0].memberIDs = [UUID()]
+        #expect(throws: ImportService.ImportError.self) { try other.importer.restore(broken, mode: .merge) }
+    }
+
     /// Scans from before 0.18.0 have a receipt but no list.
     @Test func anOldScanCanGetAList() async throws {
         let expense = try await scanned()
@@ -412,7 +517,7 @@ struct ScanModelTests {
         #expect(!ExpenseEditorModel(hangout: night, expense: nil, service: hangouts).showsItems)
     }
 
-    @Test func itemsNeverChangeWhatAnyoneOwes() throws {
+    @Test func aListAloneChangesNothing() throws {
         var draft = ExpenseDraft(id: UUID(), title: "Food", total: Money(minor: 9_000), payerID: me.id, participantIDs: Set(night.memberIDs))
         let expense = try hangouts.save(draft, in: night)
         #expect(editor(expense).items.isEmpty && editor(expense).besidesItems == nil, "typed in by hand")

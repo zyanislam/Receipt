@@ -32,6 +32,19 @@ struct ExpenseMemberRuleSheet: View {
                     }
                 }
 
+                let had = model.receiptItems(of: person.id)
+                if !had.isEmpty {
+                    Section {
+                        ForEach(had) { item in
+                            LabeledContent(item.title) { AmountText(money: item.amount, formatter: model.formatter) }
+                        }
+                    } header: {
+                        Text("From the receipt")
+                    } footer: {
+                        Text("With its part of the tax and tip. Change it under Items.")
+                    }
+                }
+
                 MemberRulesForm(
                     state: $state,
                     scope: .expense,
