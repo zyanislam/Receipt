@@ -142,6 +142,11 @@ Each milestone ends with something that works on a phone.
 - [x] A scanned receipt's currency is read from it, and it can't be saved until you've said what it cost
 - [x] Schema version 8, backup format 8
 
+## M23 — Receipts worth posting
+- [x] Ten designs for the shared receipt, each with its own shape, lettering and words (`ReceiptDesign`, `ReceiptLook`, `DesignedReceipt`)
+- [x] A story size (1080 × 1920) without who came or who owes whom, and amounts you can hide (`ShareCard.story`)
+- [x] Your own photo behind it; save to Photos or share. Each hangout remembers its design
+
 ## Later
 - iCloud sync across your devices
 - Settling up in another currency

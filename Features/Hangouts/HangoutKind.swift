@@ -21,6 +21,24 @@ enum HangoutKind: Int, CaseIterable {
         }
     }
 
+    /// Only for shared pictures; the app itself uses `symbol`.
+    var emoji: String {
+        switch self {
+        case .food: "🍕"
+        case .coffee: "☕️"
+        case .drinks: "🍹"
+        case .movie: "🍿"
+        case .beach: "🏖️"
+        case .trip: "🧳"
+        case .party: "🎂"
+        case .ride: "🚕"
+        case .music: "🎤"
+        case .sport: "🏆"
+        case .shopping: "🛍️"
+        case .other: "🎉"
+        }
+    }
+
     var name: String {
         switch self {
         case .food: String(localized: "Food")

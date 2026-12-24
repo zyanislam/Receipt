@@ -9,14 +9,14 @@ struct BillCostFields: View {
     var body: some View {
         Section {
             LabeledContent("1 \(cost.currencyCode) in \(cost.homeCode)") {
-                TextField("Rate", text: Binding(get: { cost.rateText }, set: typeRate), prompt: Text("0"))
+                TextField("Rate", text: Binding(get: { cost.rateText }, set: { typeRate($0) }), prompt: Text("0"))
                     .keyboardType(.decimalPad)
                     .multilineTextAlignment(.trailing)
                     .accessibilityLabel("What 1 \(cost.currencyCode) is worth in \(cost.homeCode)")
                     .accessibilityIdentifier("rate")
             }
             LabeledContent("What it cost in \(cost.homeCode)") {
-                TextField("Cost", text: Binding(get: { cost.costText }, set: typeCost), prompt: Text(cost.home.string(.zero)))
+                TextField("Cost", text: Binding(get: { cost.costText }, set: { typeCost($0) }), prompt: Text(cost.home.string(.zero)))
                     .keyboardType(.decimalPad)
                     .multilineTextAlignment(.trailing)
                     .accessibilityLabel("What it cost in \(cost.homeCode)")
@@ -50,7 +50,7 @@ struct CurrencyChip: View {
         .accessibilityIdentifier("billCurrency")
         .sheet(isPresented: $picking) {
             NavigationStack {
-                CurrencyPickerView(selection: Binding(get: { code }, set: onPick), likely: likely)
+                CurrencyPickerView(selection: Binding(get: { code }, set: { onPick($0) }), likely: likely)
                     .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { picking = false } } }
             }
         }

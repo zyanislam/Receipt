@@ -35,6 +35,23 @@ private struct HorizontalLine: Shape {
     }
 }
 
+/// The dots between a label and its value.
+struct LeaderLine: View {
+    var color = Theme.Color.leader
+    var dash = Theme.Stroke.dot
+
+    var body: some View {
+        HorizontalLine()
+            .stroke(color, style: StrokeStyle(lineWidth: Theme.Stroke.rule, dash: dash))
+            .frame(height: Theme.Stroke.rule)
+            .frame(minWidth: Theme.Space.m)
+            // Text gets the room first; the dots take what's left.
+            .layoutPriority(-1)
+            .alignmentGuide(.lastTextBaseline) { $0[.bottom] + 3 }
+            .accessibilityHidden(true)
+    }
+}
+
 /// A label, a dotted leader, then a value: `Dinner ........ 5,200`.
 /// At accessibility text sizes the value goes under the label instead.
 struct LeaderRow<Label: View, Value: View>: View {
@@ -59,14 +76,7 @@ struct LeaderRow<Label: View, Value: View>: View {
     private var leadered: some View {
         HStack(alignment: .lastTextBaseline, spacing: Theme.Space.s) {
             label
-            HorizontalLine()
-                .stroke(Theme.Color.leader, style: StrokeStyle(lineWidth: Theme.Stroke.rule, dash: Theme.Stroke.dot))
-                .frame(height: Theme.Stroke.rule)
-                .frame(minWidth: Theme.Space.m)
-                // Text gets the room first; the dots take what's left.
-                .layoutPriority(-1)
-                .alignmentGuide(.lastTextBaseline) { $0[.bottom] + 3 }
-                .accessibilityHidden(true)
+            LeaderLine()
             value
         }
         .accessibilityElement(children: .combine)

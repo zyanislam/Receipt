@@ -12,6 +12,7 @@ iOS app (SwiftUI + SwiftData) for splitting hangout costs. Read `docs/` before c
 - Keep view models and form state in `Features/` free of SwiftUI where possible: the macOS test script picks up every `Features/` file that doesn't `import SwiftUI`.
 - SwiftData models stay CloudKit-compatible: optional/defaulted attributes, no `.unique`, optional relationships.
 - A bill can be in another currency (SPLIT_RULES.md §12): its printed total, items and calculator inputs are in the bill's, everything else in the hangout's. Never convert without the user's rate or cost, and never store the rate.
+- A shared story is public: draw only what `ShareCard.story` leaves in. The photo behind a receipt is never kept.
 - Archive people, don't delete them.
 - Changing the JSON export format means bumping `ExportArchive.version` and teaching `ImportService` to read the old one.
 - Models are versioned: never edit a shipped schema (`SchemaV1.swift` to `SchemaV7.swift`). To change a model, freeze the current version in its own file, add the next one and a migration stage, and add a store made by the old app to `ReceiptTests/Fixtures`.
