@@ -13,12 +13,14 @@ settings:
     SWIFT_VERSION: "6.0"
     SWIFT_STRICT_CONCURRENCY: complete
     # 0.<milestone>.<fix>: raise it when a roadmap milestone lands.
-    MARKETING_VERSION: "0.16.0"
+    MARKETING_VERSION: "0.17.0"
     # install-on-iphone.sh replaces this with the number of git commits.
     CURRENT_PROJECT_VERSION: "1"
     # Set your Apple developer team here to run on a device.
     DEVELOPMENT_TEAM: P5LWV5XJAS
     CODE_SIGN_STYLE: Automatic
+    # The widget's ID and the folder they share are made from this.
+    APP_BUNDLE_ID: app.kitty.Kitty
 
 packages:
   SplitKit:
@@ -37,6 +39,11 @@ targets:
       - Resources
     dependencies:
       - package: SplitKit
+      - target: ReceiptWidget
+    entitlements:
+      path: App/Kitty.entitlements
+      properties:
+        com.apple.security.application-groups: [group.$(APP_BUNDLE_ID)]
     info:
       path: App/Info.plist
       properties:
@@ -54,7 +61,7 @@ targets:
           UIImageRespectsSafeAreaInsets: false
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: app.kitty.Kitty
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID)
         TARGETED_DEVICE_FAMILY: "1"
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Receipt
@@ -63,6 +70,32 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         ENABLE_PREVIEWS: YES
+
+  # The Home Screen widget. It can't open the app's data: it only reads WidgetBalance's file.
+  ReceiptWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Widget
+      - Services/WidgetBalance.swift
+      - DesignSystem/Tokens.swift
+    entitlements:
+      path: Widget/ReceiptWidget.entitlements
+      properties:
+        com.apple.security.application-groups: [group.$(APP_BUNDLE_ID)]
+    info:
+      path: Widget/Info.plist
+      properties:
+        CFBundleDisplayName: Receipt
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).Widget
+        TARGETED_DEVICE_FAMILY: "1"
+        SKIP_INSTALL: YES
 
   KittyTests:
     type: bundle.unit-test

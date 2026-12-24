@@ -1,5 +1,6 @@
 import SwiftData
 import SwiftUI
+import WidgetKit
 
 @main
 struct KittyApp: App {
@@ -20,9 +21,11 @@ struct KittyApp: App {
             modelContainer = container
             let services = AppServices(
                 context: container.mainContext, mailStore: isTesting ? .inMemory() : .keychain,
-                // Tests never see or change this phone's lock, backups or email.
-                defaults: isTesting ? UserDefaults(suiteName: "ui-testing.\(UUID().uuidString)")! : .standard
+                // Tests never see or change this phone's lock, backups, email or widget.
+                defaults: isTesting ? UserDefaults(suiteName: "ui-testing.\(UUID().uuidString)")! : .standard,
+                widgetFolder: isTesting ? nil : WidgetBalance.folder
             )
+            services.widget.onChange = { WidgetCenter.shared.reloadTimelines(ofKind: WidgetBalance.kind) }
             _services = State(initialValue: services)
             // Set before launch finishes, so tapping a notification can open the app.
             let notifier = Notifier(router: services.router)
@@ -56,7 +59,11 @@ struct KittyApp: App {
                 case .background: services.lock.left()
                 default: services.lock.becameInactive()
                 }
+                // Whatever changed here is on the widget by the time you see it.
+                if phase != .active { services.widget.update() }
             }
+            // Straight away: turning the lock on takes the amounts off the widget.
+            .onChange(of: services.lock.isOn, initial: true) { services.widget.update() }
             .onChange(of: services.lock.isCovered, initial: true) { lockWindow.update(services) }
             .task(id: scenePhase) { await followNews() }
         }
@@ -94,6 +101,7 @@ struct KittyApp: App {
     }
 
     private func updateInBackground() {
+        services.widget.update()
         notifier.showCount(services.mail.newCount)
         scheduleIfWaiting()
     }

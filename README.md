@@ -71,7 +71,7 @@ Receipt treats those exceptions as normal, shows its working for every number, a
 </tr>
 </table>
 
-**Also in there:** a spending summary by month or year · payment links for WhatsApp or any other app · several payers on one bill · Face ID lock · automatic backups to iCloud Drive · profile photos · tax and tip calculator · saved groups · rounding to whole amounts · search · pop-ups and an activity list · JSON backup and restore · CSV export · a sample hangout to play with (Settings → Try it out).
+**Also in there:** a Home Screen widget · a spending summary by month or year · payment links for WhatsApp or any other app · several payers on one bill · Face ID lock · automatic backups to iCloud Drive · profile photos · tax and tip calculator · saved groups · rounding to whole amounts · search · pop-ups and an activity list · JSON backup and restore · CSV export · a sample hangout to play with (Settings → Try it out).
 
 ### Optional: payments both sides agree on
 
@@ -120,7 +120,7 @@ open Kitty.xcodeproj
 
 Pick an iPhone simulator and press Run. Then try **Settings → Try it out → Add a sample hangout**.
 
-**On your own iPhone:** set `DEVELOPMENT_TEAM` in `project.yml` to your team ID, change the bundle ID if Xcode says it's taken, connect the phone and run `scripts/install-on-iphone.sh`. With a free Apple ID the app stops opening after 7 days; run the script again and your data is still there.
+**On your own iPhone:** set `DEVELOPMENT_TEAM` in `project.yml` to your team ID, change `APP_BUNDLE_ID` there if Xcode says it's taken, connect the phone and run `scripts/install-on-iphone.sh`. With a free Apple ID the app stops opening after 7 days; run the script again and your data is still there.
 
 **The email service** is optional: `server/setup.sh` walks you through it. See [server/README.md](server/README.md).
 
