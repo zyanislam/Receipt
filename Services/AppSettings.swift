@@ -62,6 +62,23 @@ final class AppSettings {
         didSet { defaults.set(appearance.rawValue, forKey: Keys.appearance) }
     }
 
+    /// The look of the receipt you share: the last one you picked, and what each hangout got. Only a matter of taste,
+    /// so it isn't in the database or in backups.
+    private(set) var receiptDesign: ReceiptDesign
+    private var hangoutDesigns: [String: String] {
+        didSet { defaults.set(hangoutDesigns, forKey: Keys.designs) }
+    }
+
+    func design(for hangout: UUID) -> ReceiptDesign {
+        hangoutDesigns[hangout.uuidString].flatMap(ReceiptDesign.init(rawValue:)) ?? receiptDesign
+    }
+
+    func setDesign(_ design: ReceiptDesign, for hangout: UUID) {
+        hangoutDesigns[hangout.uuidString] = design.rawValue
+        receiptDesign = design
+        defaults.set(design.rawValue, forKey: Keys.design)
+    }
+
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         currencyCode = defaults.string(forKey: Keys.currency) ?? Locale.current.currency?.identifier ?? "USD"
@@ -69,6 +86,8 @@ final class AppSettings {
         settleUpStyle = defaults.string(forKey: Keys.style).flatMap(SettleUpStyle.init(rawValue:)) ?? .simplified
         paymentInstructions = defaults.string(forKey: Keys.instructions) ?? ""
         appearance = defaults.string(forKey: Keys.appearance).flatMap(Appearance.init(rawValue:)) ?? .system
+        receiptDesign = defaults.string(forKey: Keys.design).flatMap(ReceiptDesign.init(rawValue:)) ?? .classic
+        hangoutDesigns = defaults.dictionary(forKey: Keys.designs) as? [String: String] ?? [:]
     }
 
     /// Settings that aren't saved anywhere, for tests and previews.
@@ -82,5 +101,7 @@ final class AppSettings {
         static let style = "settings.settleUpStyle"
         static let instructions = "settings.paymentInstructions"
         static let appearance = "settings.appearance"
+        static let design = "settings.receiptDesign"
+        static let designs = "settings.hangoutDesigns"
     }
 }

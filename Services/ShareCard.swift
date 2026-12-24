@@ -27,7 +27,42 @@ struct ShareCard: Equatable {
     var problem: String?
     var instructions: String?
 
-    var isSettled: Bool { problem == nil && transfers.isEmpty }
+    var isSettled: Bool { problem == nil && transfers.isEmpty && !isStory }
+
+    // For the designs.
+    var kind = HangoutKind.other
+    var date = ""
+    var peopleCount = 0
+    /// Like an airport's: "ALP" for Alps weekend.
+    var code = ""
+    /// The day and the total as digits, for a number or a barcode that means something.
+    var number = ""
+    /// Made for anyone to see: see `story`.
+    var isStory = false
+
+    static let storyItems = 5
+
+    /// The same evening without who was there, who paid and who owes whom.
+    func story(showsAmounts: Bool) -> ShareCard {
+        var story = self
+        story.isStory = true
+        story.shares = []
+        story.transfers = []
+        story.instructions = nil
+        story.problem = nil
+        story.items = items.prefix(items.count > Self.storyItems + 1 ? Self.storyItems : items.count).map {
+            Line(label: $0.label, amount: showsAmounts ? $0.amount : "✓")
+        }
+        if story.items.count < items.count {
+            story.items.append(Line(label: String(localized: "and \(items.count - story.items.count) more"), amount: ""))
+        }
+        if !showsAmounts {
+            story.total = String(localized: "Priceless")
+            // The total is in it.
+            story.number = String(number.prefix(6))
+        }
+        return story
+    }
 
     init(hangout: Hangout, calculation: Result<HangoutResult, SplitError>, instructions: String,
          locale: Locale = .current) {
@@ -36,6 +71,12 @@ struct ShareCard: Equatable {
         let date = hangout.date.formatted(.dateTime.day().month(.abbreviated).year().locale(locale))
 
         title = hangout.title
+        kind = HangoutKind(title: hangout.title, expenses: hangout.orderedExpenses.map(\.title))
+        self.date = date
+        peopleCount = hangout.orderedPeople.count
+        code = String(hangout.title.folding(options: .diacriticInsensitive, locale: locale).filter(\.isLetter).prefix(3)).uppercased()
+        let day = Calendar.current.dateComponents([.day, .month, .year], from: hangout.date)
+        number = String(format: "%02d%02d%02d", day.day ?? 0, day.month ?? 0, (day.year ?? 0) % 100) + String(hangout.totalMinor)
         subtitle = String(localized: "\(date) · \(hangout.orderedPeople.count) people")
         items = hangout.orderedExpenses.map { expense in
             let payers = expense.coPayerIDs.isEmpty ? names.name(expense.payerID)

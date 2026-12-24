@@ -26,6 +26,8 @@
 	<string>Take photos of receipts to add what was bought. They stay on this iPhone.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Keep your balances and receipts private.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Save the receipts you make. Receipt can't see your other photos.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>fetch</string>

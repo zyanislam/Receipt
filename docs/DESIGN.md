@@ -41,6 +41,13 @@ Owed/owe use blue/orange (not green/red) so they stay distinct for colour-blind 
 ## How it's applied
 Only through `DesignSystem/Tokens.swift` and `DesignSystem/Components/` (ARCHITECTURE §7).
 
+## Shared receipts (0.23.0)
+The picture you send is yours to dress up, so it's the one place where the app's calm, colour-means-money rules don't apply. Everything it uses is in `DesignSystem/ReceiptLook.swift`, at fixed sizes: it has to look the same wherever it's sent.
+- A new design needs its own shape or lettering and its own words, not just other colours. Small print stays readable (4.5:1).
+- Test it with a long title, nine bills, a photo behind it and hidden amounts.
+- A story can be seen by anyone: it only gets what `ShareCard.story` leaves in it. No names, nobody's debts, no payment details.
+- No drawn people. The Bistro's character is a receipt.
+
 ## Interaction rules (M8, 22 Dec 2026)
 - Every action is a visible, labelled button. Swipes and long presses only repeat what a button already does.
 - One filled button per screen, pinned to the bottom. When disabled it says what's missing ("Enter an amount").

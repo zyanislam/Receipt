@@ -143,6 +143,17 @@ enum Theme {
         static let progressCell: CGFloat = 12
         /// The shareable receipt image: paper width, and the height of its torn edge's teeth.
         static let shareCardWidth: CGFloat = 360
+        /// A phone's screen: three pixels to a point makes 1080 × 1920.
+        static let story = CGSize(width: 360, height: 640)
+        /// Where apps put their own buttons over a story.
+        static let storyMargin: CGFloat = 70
+        static let designThumbnail = CGSize(width: 66, height: 88)
+        static let barcode: CGFloat = 52
+        static let mascot = CGSize(width: 96, height: 104)
+        static let ticketNotch: CGFloat = 12
+        static let punch: CGFloat = 8
+        static let checker: CGFloat = 24
+        static let pixel: CGFloat = 3
         static let tornEdge: CGFloat = 8
         static let progressCells = 20
         /// Spending bars: how wide, how much room each gets (and can be tapped in), and the tallest.

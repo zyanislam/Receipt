@@ -9,6 +9,7 @@ enum ServiceError: LocalizedError, Equatable {
     case notEnoughPeople
     case invalidPayment
     case notAPhoto
+    case photosDenied
     case currencyLocked
     case split(String)
 
@@ -23,6 +24,7 @@ enum ServiceError: LocalizedError, Equatable {
         case .currencyLocked: String(localized: "The currency can't change once expenses or payments are in.")
         case .invalidPayment: String(localized: "A payment needs two different people from this hangout.")
         case .notAPhoto: String(localized: "That picture couldn't be opened. Try another one.")
+        case .photosDenied: String(localized: "Receipt isn't allowed to add photos. You can change that in Settings, or tap Share and pick Save Image.")
         case .split(let message): message
         }
     }
