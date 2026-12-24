@@ -36,9 +36,10 @@ struct Amounts: Equatable, Sendable {
     }
 
     /// "$20.00 · ৳450.00", currencies in alphabetical order. Empty when zero.
-    func formatted(locale: Locale = .current) -> String {
-        byCurrency.keys.sorted()
-            .map { MoneyFormatter(currencyCode: $0, locale: locale).string(byCurrency[$0]!) }
-            .joined(separator: " · ")
+    func formatted(locale: Locale = .current) -> String { lines(locale: locale).joined(separator: " · ") }
+
+    /// One text per currency, in the same order.
+    func lines(locale: Locale = .current) -> [String] {
+        byCurrency.keys.sorted().map { MoneyFormatter(currencyCode: $0, locale: locale).string(byCurrency[$0]!) }
     }
 }

@@ -18,10 +18,12 @@ final class AppServices {
     let receipts: ReceiptService
     let backups: BackupService
     let lock: AppLock
+    let widget: WidgetService
     let router = Router()
 
     init(context: ModelContext, settings: AppSettings = AppSettings(),
-         mailStore: MailConnectionStore = .keychain, defaults: UserDefaults = .standard) {
+         mailStore: MailConnectionStore = .keychain, defaults: UserDefaults = .standard,
+         widgetFolder: URL? = nil) {
         self.settings = settings
         people = PeopleService(context: context)
         hangouts = HangoutService(context: context, settings: settings)
@@ -31,6 +33,7 @@ final class AppServices {
         spending = SpendingService(context: context, hangouts: hangouts)
         mail = MailService(context: context, hangouts: hangouts, settings: settings, store: mailStore, defaults: defaults)
         lock = AppLock(defaults: defaults)
+        widget = WidgetService(context: context, ledger: ledger, lock: lock, folder: widgetFolder)
         backups = BackupService(context: context, export: export, defaults: defaults)
         receipts = ReceiptService(context: context, hangouts: hangouts)
         sample = SampleData(context: context, people: people, hangouts: hangouts, mail: mail)

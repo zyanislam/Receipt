@@ -19,6 +19,7 @@ iOS app (SwiftUI + SwiftData) for splitting hangout costs. Read `docs/` before c
 - Emails must go out under the sending account's own name (`MAIL_NAME`), not the name set in the app: with another name they landed in spam (tested 22 December 2026). Change one thing at a time when testing delivery.
 - Photos go through `PhotoData` only: small JPEGs with no location. Receipts are read on the phone, and a `ReceiptRecord` is a keepsake: never calculate from it. They never leave the phone except in the user's own backups.
 - Backups must never destroy a good copy: an empty store isn't backed up, a file is read back before old ones go, and only files matching `BackupService.isBackup` are deleted.
+- The widget (`Widget/`) can't open the store: it reads `WidgetBalance`, the two totals as text. Never put names, hangouts or a locked app's amounts in it. iOS limits redraws, so ask for one only when the file changed.
 - Never work on `main`. Each piece of work gets its own branch (`face-id-lock`), pushed to GitHub as it goes. Bring it up to date with `main` and pass every test on the Mac and the iPhone before it's merged, and merge only when the user says so.
 - Commits: no AI co-author or attribution lines.
 

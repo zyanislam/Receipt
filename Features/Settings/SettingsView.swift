@@ -86,7 +86,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Privacy")
                 } footer: {
-                    Text("Also hides Receipt in the app switcher. Your iPhone's passcode works too.")
+                    Text("Also hides Receipt in the app switcher and your balance on the widget. Your iPhone's passcode works too.")
                 }
 
                 Section {

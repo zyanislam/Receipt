@@ -200,6 +200,8 @@ struct ReceiptParser {
     private static func repaired(_ row: String) -> String {
         var row = row.replacing(/(?:\.{2,}|…|·{2,}|_{2,})/, with: " ")
         row = row.replacing(/[\s.,:;|]+$/, with: "")
+        // A speck or an edge stuck to a price: "393.00ł". Capital letters can be tax marks, so they stay.
+        row = row.replacing(/([.,]\d{2})[^\s\d.,%\/A-Z\p{Sc})\-−–]{1,2}$/) { "\($0.1)" }
         row = row.replacing(/(\d)\s?([.,])\s?([\dOo]{2})(?=\D{0,4}$)/) { "\($0.1)\($0.2)\($0.3)" }
         return row.replacing(/(?:^|\s)[\dOo]*\d[\dOo]*[.,][\dOo]{2}(?=\D{0,4}$)/) { String($0.output).replacing(/[Oo]/, with: "0") }
     }
@@ -251,6 +253,7 @@ struct ReceiptParser {
     /// At least two letters: not a code or a stray mark.
     static func isName(_ text: String) -> Bool { text.filter(\.isLetter).count >= 2 }
 
+    /// The second x and X in these patterns are the Cyrillic letters, which Vision sometimes sees instead.
     /// "2 x Burger @ 5.00" → "Burger", "1. 10023 Kacchi 2 PCS x 450.00 5%" → "Kacchi".
     /// Empty when there's only a count and a price.
     private static func itemTitle(_ text: String) -> String {
@@ -258,7 +261,7 @@ struct ReceiptParser {
         var hasRemoved = false
         while let last = words.last {
             let isUnit = hasRemoved && units.contains(last.lowercased().filter(\.isLetter))
-            guard isUnit || last.wholeMatch(of: /[(@xX×*\p{Sc}]?\d[\d.,]*%?[)xX×*\p{Sc}]?|[@xX×*àáâa]|\p{Sc}|\W+/) != nil || currencies.contains(last) else { break }
+            guard isUnit || last.wholeMatch(of: /[(@xXхХ×*\p{Sc}]?\d[\d.,]*%?[)xXхХ×*\p{Sc}]?|[@xXхХ×*àáâa]|\d+[.,]\d*\p{L}|\p{Sc}|\W+/) != nil || currencies.contains(last) else { break }
             words.removeLast()
             hasRemoved = true
         }
@@ -270,7 +273,7 @@ struct ReceiptParser {
         text.replacing(/^[^\p{L}\p{N}]+/, with: "")
             .replacing(/^\d{1,3}[.)]\s*(?=[\p{L}\d])/, with: "")
             .replacing(/^\d{4,}\s+(?=.*\p{L})/, with: "")
-            .replacing(/^\d{1,3}(?:\s*[xX×*]\s*|\s+)(?=\p{L})/, with: "")
+            .replacing(/^\d{1,3}(?:\s*[xXхХ×*]\s*|\s+)(?=\p{L})/, with: "")
             // "1xLatte" with the 1 misread.
             .replacing(/^[Iil|]x(?=\p{Lu})/, with: "")
             .trimmingCharacters(in: CharacterSet(charactersIn: " .-–:*_@·…"))
@@ -280,6 +283,6 @@ struct ReceiptParser {
 
     /// "2 x 450.00", "1.000 PCS @ 450".
     private static func isCountTimesPrice(_ text: String) -> Bool {
-        text.firstMatch(of: /^\W*\d[\d.]*\s*\p{L}{0,5}\s*[xX×*@]\s*\p{Sc}?\d/) != nil
+        text.firstMatch(of: /^\W*\d[\d.]*\s*\p{L}{0,5}\s*[xXхХ×*@]\s*\p{Sc}?\d/) != nil
     }
 }

@@ -78,6 +78,7 @@ struct ReceiptScanTests {
         Layout(name: "tax marks", rows: ["Kacchi|900.00 T1", "Water|100.00 VT"], expected: ["Kacchi 90000", "Water 10000"]),
         Layout(name: "gaps and dots", rows: ["Kacchi....|900. 00", "Water|100.00."], expected: ["Kacchi 90000", "Water 10000"]),
         Layout(name: "misread zeros", rows: ["Kacchi|900.0", "Water|1OO.OO"], expected: ["Kacchi 90000", "Water 10000"]),
+        Layout(name: "specks and look-alikes", rows: ["Kacchi", "2 х 450.0ł|900.00ł", "Water|100.00i"], expected: ["Kacchi 90000", "Water 10000"]),
         Layout(name: "line numbers and codes", rows: ["1. Kacchi|2|450.00|900.00", "2) 10023 Water|1|100.00|100.00"], expected: ["Kacchi 90000", "Water 10000"]),
         Layout(name: "more columns", rows: ["Kacchi|2|450.00|0.00|900.00", "Water|1|100.00|5%|100.00"], expected: ["Kacchi 90000", "Water 10000"]),
         Layout(name: "a number in the name", rows: ["Coca Cola 250", "2 x 450.00|900.00", "Water|100.00"], expected: ["Coca Cola 250 90000", "Water 10000"]),
