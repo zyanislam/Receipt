@@ -116,6 +116,7 @@ Each milestone ends with something that works on a phone.
 
 ## M17 — Widget
 - [x] A small Home Screen widget with your balance, hidden while the lock is on (`WidgetService`, `Widget/`)
+- [x] 0.17.1: the store stays where it was when the app gained a shared folder
 
 ## Later
 - iCloud sync across your devices
