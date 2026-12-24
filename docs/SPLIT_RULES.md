@@ -214,7 +214,7 @@ Turns the lines of a scanned receipt into `extra` rules (`ReceiptSplit`). Each l
 
 If every line is claimed the extras add up to exactly `T`, so nobody pays for something they didn't have.
 
-**Linked items** (`ReceiptSplit.rules`). Since 0.19.0 a scanned expense stores who had each line, not the extras. The extras are worked out from the lines every time, so fixing a price, who had it, or the total moves everyone's share.
+**Linked items** (`ReceiptSplit.rules`). Since 0.19.0 a scanned expense stores who had each line, not the extras; since 0.20.0 so does one with items typed in by hand. The extras are worked out from the lines every time, so fixing a price, who had it, or the total moves everyone's share.
 - What was set by hand wins: `T` above is the total minus the expense's fixed amounts and hand-made extras.
 - Someone with a fixed amount pays exactly that. What they had counts as unclaimed, and so does a line of someone who isn't sharing the expense.
 - Expenses scanned earlier have stored extras instead. They keep those, and their items change nothing.

@@ -118,6 +118,10 @@ struct ExpenseEditorView: View {
                 }
             }
             Toggle("Add tax and tip", isOn: Binding(get: { model.usesCalculator }, set: { model.setUsesCalculator($0) }))
+            if model.canStartItems {
+                Button("Add items", systemImage: "list.bullet") { openItem = model.addItem() }
+                    .accessibilityHint("Splits by who had what")
+            }
         } footer: {
             if model.usesCalculator {
                 Text("Tax and tip are worked out on the subtotal.")
@@ -125,7 +129,7 @@ struct ExpenseEditorView: View {
         }
     }
 
-    /// What was on the receipt. A long one starts folded, so who paid isn't far down.
+    /// What was on the receipt, or typed in. A long one starts folded, so who paid isn't far down.
     private var itemsSection: some View {
         let folds = model.items.count > Self.itemsShown + 1 && !showsAllItems
         return Section {
@@ -171,7 +175,8 @@ struct ExpenseEditorView: View {
         let value = item.wrappedValue
         if openItem == value.id {
             VStack(alignment: .leading, spacing: Theme.Space.s) {
-                ItemFields(title: item.title, amountText: item.amountText, formatter: model.formatter)
+                ItemFields(title: item.title, amountText: item.amountText, formatter: model.formatter,
+                           startsTyping: value.title.isEmpty && value.amountText.isEmpty)
                 if model.itemsDecide { WhoHadIt(selection: item.members, members: model.members) }
                 HStack {
                     Button("Remove", systemImage: "trash") {

@@ -39,7 +39,7 @@ struct ExpenseMemberRuleSheet: View {
                             LabeledContent(item.title) { AmountText(money: item.amount, formatter: model.formatter) }
                         }
                     } header: {
-                        Text("From the receipt")
+                        Text(model.isScanned ? "From the receipt" : "What they had")
                     } footer: {
                         Text("With its part of the tax and tip. Change it under Items.")
                     }

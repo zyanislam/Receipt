@@ -21,7 +21,7 @@ iOS app (SwiftUI + SwiftData) for splitting hangout costs. Read `docs/` before c
 - Backups must never destroy a good copy: an empty store isn't backed up, a file is read back before old ones go, and only files matching `BackupService.isBackup` are deleted.
 - The store stays in the app's own folder: keep `groupContainer: .none` in `AppEnvironment`, or updating hides everyone's data (checked on an iPhone 24 December 2026).
 - The widget (`Widget/`) can't open the store: it reads `WidgetBalance`, the two totals as text. Never put names, hangouts or a locked app's amounts in it. iOS limits redraws, so ask for one only when the file changed.
-- Never work on `main`. Each piece of work gets its own branch (`face-id-lock`), pushed to GitHub as it goes. Bring it up to date with `main` and pass every test on the Mac and the iPhone before it's merged, and merge only when the user says so.
+- Never work on `main`. Each piece of work gets its own branch (`face-id-lock`), pushed to GitHub as it goes. Bring it up to date with `main` and pass every test on the Mac and the iPhone before it's merged, and merge only when the user says so. Once it's in `main`, delete the branch on GitHub and here (`git branch -d`, never `-D`).
 - `APP_BUNDLE_ID` in `project.yml` is the app's identity on the phone and the only place the old name is left. Never change it without a plan for the user's data; everything else that needs it reads it from the bundle.
 - Commits: no AI co-author or attribution lines.
 
