@@ -41,7 +41,7 @@ enum Theme {
         /// Empty cells of a progress bar.
         static let track = dynamic(light: 0xE4E4E4, dark: 0x2A2A2A, highLight: 0xC4C4C4, highDark: 0x444444)
         /// Bars you haven't picked: at least 3:1 on paper. The picked one is ink.
-        static let bar = dynamic(light: 0x8C8C8C, dark: 0x6B6B6B, highLight: 0x6E6E6E, highDark: 0x8A8A8A)
+        static let slipBar = dynamic(light: 0x707070, dark: 0x8A8A86, highLight: 0x9A9A9A, highDark: 0x6A6A66)
         /// Filled buttons: ink on paper, reversed.
         static let buttonFill = textPrimary
         static let buttonText = background
@@ -159,7 +159,8 @@ enum Theme {
         /// Spending bars: how wide, how much room each gets (and can be tapped in), and the tallest.
         static let bar: CGFloat = 24
         static let barSlot: CGFloat = 50
-        static let barChart: CGFloat = 120
+        static let barChart: CGFloat = 110
+        static let shareBar: CGFloat = 4
     }
 
     enum Radius {

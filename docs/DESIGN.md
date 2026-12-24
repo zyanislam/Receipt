@@ -58,5 +58,5 @@ The picture you send is yours to dress up, so it's the one place where the app's
 - Something only you can answer gets an `AttentionCard`: solid blue, a big amount, full-size buttons. Nothing else is that loud.
 - Colour means money (blue is owed to you, orange is what you owe) or a real photo. Initials, pictures and everything else are ink and grey.
 - When a screen feels full, take something away: say each thing once (no meter beside "1/4 paid").
-- Home is cards on grey (`receiptList(paper:)`); every other screen is one sheet of paper with dashed rules.
+- Home and Spending are cards on grey (`receiptList(paper:)`), with the most important number on the black slip; every other screen is one sheet of paper with dashed rules.
 - Amounts stay on one line (`AmountText`), and drop ".00" when whole.

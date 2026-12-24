@@ -41,7 +41,14 @@ struct HangoutsView: View {
                 }
                 .navigationDestination(for: Hangout.self) { HangoutDetailView(hangout: $0) }
                 .navigationDestination(for: Person.self) { PersonDetailView(person: $0) }
-                .navigationDestination(for: SpendingRoute.self) { _ in SpendingView() }
+                .navigationDestination(for: SpendingRoute.self) { _ in
+                    SpendingView { link in
+                        switch link {
+                        case .hangout(let hangout): path.append(hangout)
+                        case .person(let person): path.append(person)
+                        }
+                    }
+                }
                 .navigationDestination(for: SettleRoute.self) { SettleView(hangout: $0.hangout) }
                 .sheet(isPresented: $showingNew) {
                     NewHangoutView { path.append($0) }

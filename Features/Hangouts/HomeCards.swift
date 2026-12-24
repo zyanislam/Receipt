@@ -3,6 +3,8 @@ import SwiftUI
 
 /// A strip of ink-black receipt paper, torn at both ends. In dark mode the paper is white.
 struct TornSlip<Content: View>: View {
+    /// Read out in one go. Off when there's something in it to tap.
+    var isOneElement = true
     @ViewBuilder var content: Content
 
     var body: some View {
@@ -12,7 +14,47 @@ struct TornSlip<Content: View>: View {
             .padding(.horizontal, Theme.Space.m + 4)
             .padding(.vertical, Theme.Space.l)
             .background(Theme.Color.slip, in: TornPaper())
-            .accessibilityElement(children: .combine)
+            .accessibilityElement(children: isOneElement ? .combine : .contain)
+    }
+}
+
+/// A hangout's picture on a grey tile.
+struct KindTile: View {
+    let kind: HangoutKind
+    var isFaded = false
+
+    var body: some View {
+        Image(systemName: kind.symbol)
+            .font(Theme.Font.checkBox)
+            .foregroundStyle(isFaded ? Theme.Color.textSecondary : Theme.Color.textPrimary)
+            .frame(width: Theme.Size.tile, height: Theme.Size.tile)
+            .background(Theme.Color.quiet, in: RoundedRectangle(cornerRadius: Theme.Radius.tile))
+            .accessibilityHidden(true)
+    }
+}
+
+/// A friend and an amount, small enough for a row of them.
+struct PersonCapsule: View {
+    let person: Person
+    let amount: String
+    var color = Theme.Color.textSecondary
+
+    var body: some View {
+        HStack(spacing: Theme.Space.s) {
+            PersonAvatar(person: person, size: Theme.Size.avatarLarge)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(person.name)
+                    .font(Theme.Font.callout)
+                    .foregroundStyle(Theme.Color.textPrimary)
+                Text(amount)
+                    .font(Theme.Font.label)
+                    .foregroundStyle(color)
+            }
+        }
+        .lineLimit(1)
+        .padding(Theme.Space.s)
+        .padding(.trailing, Theme.Space.s)
+        .background(Theme.Color.card, in: Capsule())
     }
 }
 
@@ -71,21 +113,8 @@ struct PeopleStrip: View {
                 ForEach(rows.indices, id: \.self) { index in
                     let row = rows[index]
                     Button { open(row.person) } label: {
-                        HStack(spacing: Theme.Space.s) {
-                            PersonAvatar(person: row.person, size: Theme.Size.avatarLarge)
-                            VStack(alignment: .leading, spacing: 1) {
-                                Text(row.person.name)
-                                    .font(Theme.Font.callout)
-                                    .foregroundStyle(Theme.Color.textPrimary)
-                                Text(row.amount.formatted())
-                                    .font(Theme.Font.label)
-                                    .foregroundStyle(row.owesYou ? Theme.Color.positive : Theme.Color.negative)
-                            }
-                        }
-                        .lineLimit(1)
-                        .padding(Theme.Space.s)
-                        .padding(.trailing, Theme.Space.s)
-                        .background(Theme.Color.card, in: Capsule())
+                        PersonCapsule(person: row.person, amount: row.amount.formatted(),
+                                      color: row.owesYou ? Theme.Color.positive : Theme.Color.negative)
                     }
                     .buttonStyle(.plain)
                     .accessibilityElement(children: .ignore)
@@ -115,11 +144,7 @@ struct HangoutCard: View {
                          : AnyLayout(HStackLayout(spacing: Theme.Space.s + 4))
         VStack(alignment: .leading, spacing: Theme.Space.s + 6) {
             top {
-                Image(systemName: kind.symbol)
-                    .font(Theme.Font.checkBox)
-                    .foregroundStyle(status.isSettled ? Theme.Color.textSecondary : Theme.Color.textPrimary)
-                    .frame(width: Theme.Size.tile, height: Theme.Size.tile)
-                    .background(Theme.Color.quiet, in: RoundedRectangle(cornerRadius: Theme.Radius.tile))
+                KindTile(kind: kind, isFaded: status.isSettled)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(hangout.title)
                         .font(Theme.Font.headline)
