@@ -120,6 +120,7 @@ Each milestone ends with something that works on a phone.
 
 ## M18 — What was on the receipt
 - [x] A scanned expense keeps every item and price, and shows them (`ExpenseItem`, schema version 6, backup format 6)
+- [x] 0.18.1: items can be fixed, added and removed after saving, next to the photo; balances never move
 
 ## Later
 - iCloud sync across your devices

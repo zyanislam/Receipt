@@ -36,7 +36,12 @@ final class ExpenseEditorModel {
         self.formatter = hangout.formatter
         self.draftID = expense?.id ?? UUID()
         self.memberRules = service.memberRules(in: expense)
-        self.items = (expense?.orderedItems ?? []).map { ItemDraft(title: $0.title, amount: Money(minor: $0.amountMinor)) }
+        let items = (expense?.orderedItems ?? []).map {
+            Item(title: $0.title, amountText: hangout.formatter.editingString(Money(minor: $0.amountMinor)))
+        }
+        self.items = items
+        self.savedItems = items
+        self.receipt = expense.flatMap { expense in (hangout.receipts ?? []).first { $0.expenseID == expense.id } }
 
         let members = hangout.orderedPeople
         if let expense {
@@ -95,14 +100,60 @@ final class ExpenseEditorModel {
 
     // MARK: Receipt items
 
-    /// What was on the receipt. Fixed: only a scan makes this list.
-    let items: [ItemDraft]
+    /// An item while it's being fixed: the price is text until it's saved.
+    struct Item: Identifiable, Equatable {
+        var id = UUID()
+        var title: String
+        var amountText: String
+
+        fileprivate var name: String { title.trimmingCharacters(in: .whitespacesAndNewlines) }
+        /// Added but never filled in.
+        fileprivate var isBlank: Bool { name.isEmpty && amountText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    }
+
+    /// What was on the receipt. Fixing it never changes the total or who owes what.
+    var items: [Item]
+    private let savedItems: [Item]
+    /// The scan this expense came from, if its photo and text are still kept.
+    private let receipt: ReceiptRecord?
+
+    /// Only for scanned expenses, including older ones that have no list yet.
+    var showsItems: Bool { !savedItems.isEmpty || receipt != nil }
+    var receiptPhoto: Data? { receipt?.photo }
+
+    @discardableResult
+    func addItem() -> UUID {
+        let item = Item(title: "", amountText: "")
+        items.append(item)
+        return item.id
+    }
+
+    func removeItem(_ id: UUID) { items.removeAll { $0.id == id } }
+
+    func price(of item: Item) -> Money? {
+        formatter.money(from: item.amountText).flatMap { $0.isPositive ? $0 : nil }
+    }
+
+    private var filledItems: [Item] { items.filter { !$0.isBlank } }
+
+    /// Kept apart from `problem`, so the split still shows while an item is half typed.
+    var itemsProblem: String? {
+        filledItems.contains { price(of: $0) == nil } ? String(localized: "An item needs a price above zero.") : nil
+    }
+
+    /// Nil when nothing was fixed, which leaves the saved list alone.
+    private var changedItems: [ItemDraft]? {
+        guard filledItems != savedItems else { return nil }
+        return filledItems.compactMap { item in
+            price(of: item).map { ItemDraft(title: item.name.isEmpty ? String(localized: "Item") : item.name, amount: $0) }
+        }
+    }
 
     /// What the total has that the items don't: tax and tip, or a discount when it's negative.
-    /// Follows the total as you type. Nil without a list, without a total, or when there's no difference.
+    /// Follows what you type. Nil without a list, without a total, or when there's no difference.
     var besidesItems: Money? {
-        guard !items.isEmpty, let amount else { return nil }
-        let rest = amount - items.map(\.amount).sum()
+        guard !filledItems.isEmpty, let amount else { return nil }
+        let rest = amount - filledItems.compactMap(price).sum()
         return rest.isZero ? nil : rest
     }
 
@@ -183,7 +234,8 @@ final class ExpenseEditorModel {
             coPayers: coPayers ?? [:],
             participantIDs: participantIDs,
             memberRules: memberRules,
-            calculator: usesCalculator ? calculatorInputs : nil
+            calculator: usesCalculator ? calculatorInputs : nil,
+            items: changedItems
         )
     }
 
@@ -215,14 +267,14 @@ final class ExpenseEditorModel {
         return nil
     }
 
-    var canSave: Bool { draft != nil && problem == nil }
+    var canSave: Bool { draft != nil && problem == nil && itemsProblem == nil }
 
     /// The save button's words: what will be saved, or what's still missing.
     var saveLabel: String {
         if canSave, let amount { return String(localized: "Save \(formatter.string(amount))") }
         if amount == nil { return String(localized: "Enter an amount") }
         if participantIDs.isEmpty { return String(localized: "Pick who shares this") }
-        return String(localized: "Check the split")
+        return itemsProblem != nil && problem == nil ? String(localized: "Check the items") : String(localized: "Check the split")
     }
 
     /// Quick names for a new expense, until one is typed.

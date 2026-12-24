@@ -332,6 +332,86 @@ struct ScanModelTests {
         #expect(try container.mainContext.fetchCount(FetchDescriptor<ExpenseItem>()) == 0, "nothing left behind")
     }
 
+    /// A scanned expense: steak 60 for Ana, salad 30, tax 9.
+    private func scanned() async throws -> Expense {
+        let model = model()
+        try await model.add([photo("GREEN GARDEN;Steak|60.00;Salad|30.00;Tax|9.00;Total|99.00")])
+        model.receipts[0].items[0].members = [ana.id]
+        try model.save()
+        return try #require(night.orderedExpenses.first)
+    }
+
+    private func list(_ expense: Expense) -> [String] { expense.orderedItems.map { "\($0.title) \($0.amountMinor)" } }
+
+    @Test func fixingItemsAfterSaving() async throws {
+        let expense = try await scanned()
+        let before = try hangouts.calculate(night).get()
+        let editor = editor(expense)
+        #expect(editor.showsItems)
+        editor.items[0].title = " Rib eye "
+        editor.items[0].amountText = "55.5"
+        editor.addItem()
+        editor.items[2].title = "Bread"
+        editor.items[2].amountText = "4"
+        #expect(editor.besidesItems == Money(minor: 9_900 - 5_550 - 3_000 - 400))
+        try editor.save()
+        #expect(list(expense) == ["Rib eye 5550", "Salad 3000", "Bread 400"])
+
+        let again = self.editor(expense)
+        again.removeItem(again.items[1].id)
+        try again.save()
+        #expect(list(expense) == ["Rib eye 5550", "Bread 400"])
+        #expect(try container.mainContext.fetchCount(FetchDescriptor<ExpenseItem>()) == 2, "nothing left behind")
+        #expect(try hangouts.calculate(night).get() == before, "nobody's balance moved")
+        #expect(expense.totalMinor == 9_900)
+    }
+
+    @Test func untouchedItemsAreNotRewritten() async throws {
+        let expense = try await scanned()
+        let ids = expense.orderedItems.map(\.id)
+        let editor = editor(expense)
+        editor.title = "Garden"
+        editor.addItem()
+        try editor.save()
+        #expect(expense.title == "Garden")
+        #expect(expense.orderedItems.map(\.id) == ids, "an empty new row isn't a change")
+    }
+
+    @Test func anItemNeedsAPrice() async throws {
+        let expense = try await scanned()
+        let editor = editor(expense)
+        for text in ["", "abc", "0", "-3"] {
+            editor.items[0].amountText = text
+            #expect(editor.itemsProblem != nil && !editor.canSave, "\(text)")
+            #expect(editor.problem == nil, "the split itself is fine, so it still shows")
+        }
+        #expect(editor.share(for: ana.id).isPositive)
+        editor.items[0].amountText = "60"
+        #expect(editor.canSave)
+        editor.items[0].title = ""
+        try editor.save()
+        #expect(list(expense) == ["Item 6000", "Salad 3000"], "a price without a name is kept")
+    }
+
+    /// Scans from before 0.18.0 have a receipt but no list.
+    @Test func anOldScanCanGetAList() async throws {
+        let expense = try await scanned()
+        for item in expense.items ?? [] { container.mainContext.delete(item) }
+        try container.mainContext.save()
+        let editor = editor(expense)
+        #expect(editor.items.isEmpty && editor.showsItems && editor.receiptPhoto != nil)
+        editor.addItem()
+        editor.items[0].title = "Steak"
+        editor.items[0].amountText = "60"
+        try editor.save()
+        #expect(list(expense) == ["Steak 6000"])
+
+        let typed = try hangouts.save(ExpenseDraft(id: UUID(), title: "Cab", total: Money(minor: 900), payerID: me.id,
+                                                   participantIDs: Set(night.memberIDs)), in: night)
+        #expect(!self.editor(typed).showsItems, "typed in by hand")
+        #expect(!ExpenseEditorModel(hangout: night, expense: nil, service: hangouts).showsItems)
+    }
+
     @Test func itemsNeverChangeWhatAnyoneOwes() throws {
         var draft = ExpenseDraft(id: UUID(), title: "Food", total: Money(minor: 9_000), payerID: me.id, participantIDs: Set(night.memberIDs))
         let expense = try hangouts.save(draft, in: night)
