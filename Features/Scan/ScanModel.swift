@@ -30,7 +30,8 @@ final class ScanModel {
         var text: String { ReceiptParser.rows(lines).joined(separator: "\n") }
     }
 
-    typealias Reader = @Sendable (Data) async throws -> (photo: Data, lines: [TextLine])
+    /// Also gets the currency's decimal digits.
+    typealias Reader = @Sendable (Data, Int) async throws -> (photo: Data, lines: [TextLine])
 
     let hangout: Hangout
     let formatter: MoneyFormatter
@@ -58,7 +59,7 @@ final class ScanModel {
         var unreadable = 0
         for photo in photos {
             do {
-                let page = try await read(photo)
+                let page = try await read(photo, formatter.exponent)
                 receipts.append(receipt(pages: [page.photo], lines: page.lines))
             } catch {
                 unreadable += 1
@@ -96,9 +97,9 @@ final class ScanModel {
         text == text.uppercased() ? text.capitalized : text
     }
 
-    nonisolated static let readPhoto: Reader = { data in
+    nonisolated static let readPhoto: Reader = { data, exponent in
         guard let image = ReceiptReader.image(from: data), let photo = PhotoData.receipt(from: image) else { throw ServiceError.notAPhoto }
-        return (photo, try await ReceiptReader.lines(in: [image]))
+        return (photo, try await ReceiptReader.lines(in: image, exponent: exponent))
     }
 
     // MARK: Sums

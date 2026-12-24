@@ -29,8 +29,22 @@ struct ScannedReceipt: Equatable, Sendable {
 
     var itemsTotal: Money { items.map(\.amount).sum() }
 
+    /// The items are exactly what the receipt says. Needs something printed to compare with.
+    var addsUp: Bool { !items.isEmpty && hasPrintedSum && missing.isZero }
+    /// A subtotal or total was read, not worked out.
+    var hasPrintedSum = false
+
+    func isBetterRead(than other: ScannedReceipt) -> Bool {
+        if addsUp != other.addsUp { return addsUp }
+        if hasPrintedSum != other.hasPrintedSum { return hasPrintedSum }
+        let mine = abs(missing.minor), theirs = abs(other.missing.minor)
+        return hasPrintedSum && mine != theirs ? mine < theirs : items.count > other.items.count
+    }
+
     /// How far the items are from what the receipt says they should add up to: positive when some are missing.
     var missing: Money {
+        // Prices often have the tax in them; then it's printed under the total just to say so.
+        if itemsTotal == total { return .zero }
         let printed = subtotal ?? total.map { $0 - (tax ?? .zero) - (tip ?? .zero) + (discount ?? .zero) }
         return printed.map { $0 - itemsTotal } ?? .zero
     }
@@ -49,24 +63,30 @@ struct ReceiptParser {
 
         var receipt = ScannedReceipt()
         var totals: [Money] = []
+        var found: [Found] = []
+        /// Lines that may be items, but aren't sure enough to add without a reason.
+        var doubtful: [Found] = []
         var pendingTitle: String?
         var isPastItems = false
 
-        for row in rows {
-            let found = price(in: row).flatMap { !needsCents || $0.hasDecimals ? $0 : nil }
-            let words = found?.title ?? row
+        for (index, row) in rows.enumerated() {
             let kind = Self.kind(of: row)
-            guard let found else {
-                if receipt.merchant == nil, receipt.items.isEmpty, kind == nil, Self.isName(row) { receipt.merchant = row }
+            let any = price(in: row)
+            guard let price = any.flatMap({ !needsCents || $0.hasDecimals ? $0 : nil }) else {
+                if receipt.merchant == nil, found.isEmpty, kind == nil, Self.isName(row) { receipt.merchant = row }
                 // A long name can wrap: "Grilled chicken with" / "mashed potatoes 12.00".
                 pendingTitle = kind == nil && Self.isName(row) ? row : nil
+                if let any, !isPastItems, any.amount.isPositive {
+                    doubtful.append(Found(row: index, title: Self.itemTitle(any.title), amount: any.amount))
+                }
                 continue
             }
             defer { pendingTitle = nil }
-            let amount = Money(minor: abs(found.amount.minor))
+            let amount = Money(minor: abs(price.amount.minor))
+            let title = Self.itemTitle(price.title)
             switch kind {
             case .ignored:
-                continue
+                if !isPastItems, price.amount.isPositive { doubtful.append(Found(row: index, title: title, amount: amount)) }
             case .subtotal:
                 receipt.subtotal = amount
                 isPastItems = true
@@ -80,22 +100,55 @@ struct ReceiptParser {
             case .discount:
                 receipt.discount = (receipt.discount ?? .zero) + amount
             case nil:
-                if found.amount.isNegative {
+                if price.amount.isNegative {
                     receipt.discount = (receipt.discount ?? .zero) + amount
                 } else if !isPastItems, amount.isPositive {
-                    let title = Self.itemTitle(words)
                     if Self.isName(title) {
-                        receipt.items.append(.init(title: title, amount: amount))
+                        found.append(Found(row: index, title: title, amount: amount))
                     } else if let pendingTitle, pendingTitle != receipt.merchant {
-                        receipt.items.append(.init(title: Self.itemTitle(pendingTitle), amount: amount))
+                        found.append(Found(row: index, title: Self.withoutCount(pendingTitle), amount: amount))
+                    } else if let last = found.last, last.row == index - 1, Self.isCountTimesPrice(price.title) {
+                        // "Coca Cola 250" / "2 x 45  90": the 250 was part of the name.
+                        found[found.count - 1] = Found(row: index, title: Self.withoutCount(rows[index - 1]), amount: amount)
+                    } else {
+                        doubtful.append(Found(row: index, title: "", amount: amount))
                     }
                 }
             }
         }
 
-        let worked = (receipt.subtotal ?? receipt.itemsTotal) + (receipt.tax ?? .zero) + (receipt.tip ?? .zero) - (receipt.discount ?? .zero)
-        receipt.total = totals.max() ?? (worked.isPositive ? worked : nil)
+        receipt.items = found.map(\.item)
+        receipt.hasPrintedSum = receipt.subtotal != nil || !totals.isEmpty
+        receipt.total = totals.max()
+        if receipt.hasPrintedSum, let certain = Self.adding(up: receipt.missing, from: doubtful) {
+            receipt.items = (found + certain).sorted { $0.row < $1.row }.map(\.item)
+        }
+        if receipt.total == nil {
+            let worked = (receipt.subtotal ?? receipt.itemsTotal) + (receipt.tax ?? .zero) + (receipt.tip ?? .zero) - (receipt.discount ?? .zero)
+            receipt.total = worked.isPositive ? worked : nil
+        }
         return receipt
+    }
+
+    private struct Found {
+        var row: Int
+        var title: String
+        var amount: Money
+
+        var item: ScannedReceipt.Item {
+            .init(title: ReceiptParser.isName(title) ? title : String(localized: "Item"), amount: amount)
+        }
+    }
+
+    /// The doubtful lines that are exactly what's missing: one, two, or all of them. Trying every combination
+    /// would sooner or later match by chance.
+    private static func adding(up missing: Money, from doubtful: [Found]) -> [Found]? {
+        guard missing.isPositive else { return nil }
+        if let one = doubtful.first(where: { $0.amount == missing }) { return [one] }
+        for (index, first) in doubtful.enumerated() {
+            if let second = doubtful[(index + 1)...].first(where: { $0.amount + first.amount == missing }) { return [first, second] }
+        }
+        return doubtful.map(\.amount).sum() == missing ? doubtful : nil
     }
 
     // MARK: Rows
@@ -130,13 +183,25 @@ struct ReceiptParser {
 
     /// The price at the end of a row: "Pizza $1,250.50", "Tea 40/-", "Voucher -5.00", "Cola 3,50 €".
     func price(in row: String) -> Price? {
-        let pattern = /(?:^|[\s:=])(?<open>\(?[-−–]?)\s?(?:[A-Z]{2,3}|Tk\.?|Rs\.?|\p{Sc})?\s?(?<minus>[-−–]?)(?<number>\d[\d.,']*)\s?(?:\p{Sc}|[A-Z]{3})?(?:\/[-=])?(?<close>[-−–)]?)\s?[A-Z*]?$/
+        let pattern = /(?:^|[\s:=])(?<open>\(?[-−–]?)\s?(?:[A-Z]{2,3}|Tk\.?|Rs\.?|\p{Sc})?\s?(?<minus>[-−–]?)(?<number>\d[\d.,']*)\s?(?:\p{Sc}|(?<code>[A-Z]{3}))?(?:\/[-=])?(?<close>[-−–)]?)\s?(?<mark>[A-Z*][A-Z0-9]?)?$/
         // Bengali and other digits count as digits.
-        let plain = String(row.map { $0.isASCII ? $0 : $0.wholeNumberValue.map { Character(String($0)) } ?? $0 })
+        let plain = Self.repaired(String(row.map { $0.isASCII ? $0 : $0.wholeNumberValue.map { Character(String($0)) } ?? $0 }))
         guard let match = plain.firstMatch(of: pattern), let number = decimal(String(match.number)) else { return nil }
+        // "900.00 T1" has a tax mark; "250 ML" is a size.
+        if !number.hasDecimals, (match.mark?.count ?? 0) > 1 || match.code.map({ !Self.currencies.contains(String($0)) }) == true { return nil }
         let isNegative = !match.open.isEmpty || !match.minus.isEmpty || !match.close.isEmpty
         guard let money = Money(decimal: isNegative ? -number.value : number.value, exponent: exponent) else { return nil }
         return Price(amount: money, hasDecimals: number.hasDecimals, title: String(plain[..<match.range.lowerBound]))
+    }
+
+    private static let currencies = Set(Locale.commonISOCurrencyCodes)
+
+    /// Undoes what small or faint print does to the price at the end: "9OO. 0O." is "900.00".
+    private static func repaired(_ row: String) -> String {
+        var row = row.replacing(/(?:\.{2,}|…|·{2,}|_{2,})/, with: " ")
+        row = row.replacing(/[\s.,:;|]+$/, with: "")
+        row = row.replacing(/(\d)\s?([.,])\s?([\dOo]{2})(?=\D{0,4}$)/) { "\($0.1)\($0.2)\($0.3)" }
+        return row.replacing(/(?:^|\s)[\dOo]*\d[\dOo]*[.,][\dOo]{2}(?=\D{0,4}$)/) { String($0.output).replacing(/[Oo]/, with: "0") }
     }
 
     /// The last separator is the decimal point when it's followed by as many digits as the currency has.
@@ -147,6 +212,10 @@ struct ReceiptParser {
             let after = text[text.index(after: separator)...]
             if after.count == exponent, after.allSatisfy(\.isNumber),
                let value = Decimal(string: "\(text[..<separator].filter(\.isNumber)).\(after)") {
+                return (value, true)
+            }
+            // "900.0" lost its last digit.
+            if exponent == 2, after.count == 1, digits.count >= 3, let value = Decimal(string: "\(text[..<separator].filter(\.isNumber)).\(after)") {
                 return (value, true)
             }
             // "1.5" or "12.": not a price. "1,250" is.
@@ -165,29 +234,52 @@ struct ReceiptParser {
         func has(_ any: String...) -> Bool {
             any.contains { $0.contains(" ") ? " \(joined) ".contains(" \($0) ") : set.contains($0) }
         }
-        if has("subtotal", "sub total", "net sales", "food total", "items total") { return .subtotal }
+        if has("subtotal", "sub total", "net sales", "food total", "items total", "zwischensumme", "sous total", "subtotale") { return .subtotal }
         if has("change", "cash", "visa", "mastercard", "amex", "card", "tendered", "tender", "paid", "bkash", "nagad", "debit",
                "credit", "auth", "approval", "table", "guests", "covers", "tel", "phone", "mobile", "date", "time", "order", "invoice",
                "bill no", "receipt no", "server", "cashier", "waiter", "bin", "points", "qty", "total items", "total qty", "rounding",
-               "suggested", "saved") { return .ignored }
+               "suggested", "saved", "tisch", "rechnung", "rech", "datum", "fecha", "mesa", "tavolo", "entspricht", "gegeben", "rückgeld", "bar gegeben") { return .ignored }
         if has("discount", "coupon", "promo", "voucher", "less") { return .discount }
-        if has("tip", "tips", "gratuity", "service charge", "service", "svc") { return .tip }
-        if has("total", "amount due", "balance due", "net payable", "payable", "to pay", "balance") {
-            return has("tax", "vat") && !has("grand total", "incl", "inc") ? .tax : .total
+        if has("tip", "tips", "gratuity", "service charge", "service", "svc", "trinkgeld", "servizio", "servicio", "propina") { return .tip }
+        if has("total", "amount due", "balance due", "net payable", "payable", "to pay", "balance", "summe", "gesamt", "gesamtbetrag", "totale", "montant", "importe") {
+            return has("tax", "vat", "mwst", "tva", "iva") && !has("grand total", "incl", "inc", "inkl") ? .tax : .total
         }
-        if has("tax", "vat", "gst", "hst", "pst", "sd") { return .tax }
+        if has("tax", "vat", "gst", "hst", "pst", "sd", "mwst", "tva", "iva", "ust") { return .tax }
         return nil
     }
 
     /// At least two letters: not a code or a stray mark.
-    private static func isName(_ text: String) -> Bool { text.filter(\.isLetter).count >= 2 }
+    static func isName(_ text: String) -> Bool { text.filter(\.isLetter).count >= 2 }
 
-    /// "2 x Burger @ 5.00" → "Burger".
+    /// "2 x Burger @ 5.00" → "Burger", "1. 10023 Kacchi 2 PCS x 450.00 5%" → "Kacchi".
+    /// Empty when there's only a count and a price.
     private static func itemTitle(_ text: String) -> String {
-        var title = text
-        title = title.replacing(/^\W*\d{1,3}\s*[xX×*]?\s+(?=\p{L})/, with: "")
-        title = title.replacing(/\s*(?:[@xX×*]\s*)?(?:\p{Sc}\s?)?\d[\d.,]*(?:\s*[xX×*]\s*\d*)?\s*$/, with: "")
-        title = title.replacing(/\s+\d{1,3}\s*[xX×]?\s*$/, with: "")
-        return title.trimmingCharacters(in: CharacterSet(charactersIn: " .-–:*_@·…"))
+        var words = withoutCount(text).split(separator: " ").map(String.init)
+        var hasRemoved = false
+        while let last = words.last {
+            let isUnit = hasRemoved && units.contains(last.lowercased().filter(\.isLetter))
+            guard isUnit || last.wholeMatch(of: /[(@xX×*\p{Sc}]?\d[\d.,]*%?[)xX×*\p{Sc}]?|[@xX×*àáâa]|\p{Sc}|\W+/) != nil || currencies.contains(last) else { break }
+            words.removeLast()
+            hasRemoved = true
+        }
+        return words.joined(separator: " ").trimmingCharacters(in: CharacterSet(charactersIn: " .-–:*_@·…"))
+    }
+
+    /// Without a line number, an item code or how many at the start: "2xLatte", "1. Latte", "10023 Latte".
+    private static func withoutCount(_ text: String) -> String {
+        text.replacing(/^[^\p{L}\p{N}]+/, with: "")
+            .replacing(/^\d{1,3}[.)]\s*(?=[\p{L}\d])/, with: "")
+            .replacing(/^\d{4,}\s+(?=.*\p{L})/, with: "")
+            .replacing(/^\d{1,3}(?:\s*[xX×*]\s*|\s+)(?=\p{L})/, with: "")
+            // "1xLatte" with the 1 misread.
+            .replacing(/^[Iil|]x(?=\p{Lu})/, with: "")
+            .trimmingCharacters(in: CharacterSet(charactersIn: " .-–:*_@·…"))
+    }
+
+    private static let units: Set<String> = ["pc", "pcs", "pce", "nos", "no", "ea", "each", "unit", "units", "plate", "kg", "g", "stk"]
+
+    /// "2 x 450.00", "1.000 PCS @ 450".
+    private static func isCountTimesPrice(_ text: String) -> Bool {
+        text.firstMatch(of: /^\W*\d[\d.]*\s*\p{L}{0,5}\s*[xX×*@]\s*\p{Sc}?\d/) != nil
     }
 }
