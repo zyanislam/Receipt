@@ -112,6 +112,7 @@ Each milestone ends with something that works on a phone.
 
 ## M16 — Spending
 - [x] What hangouts cost you, by month or year, with what for and who with (`SpendingService`, `SpendingView`)
+- [x] 0.16.1: reads long, small and awkward receipts: tries several ways until the items add up (`ReceiptReader`, `ReceiptParser`)
 
 ## M17 — Widget
 - [x] A small Home Screen widget with your balance, hidden while the lock is on (`WidgetService`, `Widget/`)

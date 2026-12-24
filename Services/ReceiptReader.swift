@@ -1,20 +1,45 @@
 import CoreGraphics
+import CoreImage
+import CoreImage.CIFilterBuiltins
 import Foundation
 import ImageIO
 import Vision
 
-/// Finds the text in photos of a receipt. All on this device: the photo goes nowhere and isn't kept.
+/// Finds the text in a photo of a receipt. All on this device: the photo goes nowhere and isn't kept.
 enum ReceiptReader {
-    /// Pages are read in order, one under the other.
-    static func lines(in pages: [CGImage]) async throws -> [TextLine] {
-        var all: [TextLine] = []
-        for (index, page) in pages.enumerated() {
-            let found = try await lines(in: page)
-            all += found.map { line in
-                TextLine(text: line.text, box: line.box.offsetBy(dx: 0, dy: CGFloat(index)))
+    typealias Piece = (text: String, topLeft: CGPoint, topRight: CGPoint, bottomLeft: CGPoint, bottomRight: CGPoint)
+
+    /// Every way of reading a photo misses different lines, but a receipt says what its items add up to. So this
+    /// tries several, from quick to thorough, stops when the items match what's printed, and otherwise returns
+    /// the closest.
+    /// - Parameter exponent: decimal digits of the currency, for `ReceiptParser`.
+    static func lines(in image: CGImage, exponent: Int) async throws -> [TextLine] {
+        try await Task.detached(priority: .userInitiated) {
+            let parser = ReceiptParser(exponent: exponent)
+            var best: (lines: [TextLine], receipt: ScannedReceipt)?
+            var problem: Error?
+            /// True when there's no need to look further.
+            func consider(_ pieces: [Piece], _ size: CGSize) -> Bool {
+                let lines = straightened(pieces, size: size)
+                let receipt = parser.parse(lines)
+                if best.map({ receipt.isBetterRead(than: $0.receipt) }) ?? true { best = (lines, receipt) }
+                return receipt.addsUp
             }
-        }
-        return all
+            // The photo itself; then only the paper, flattened and with shadows evened out.
+            for prepare in [{ $0 }, clean] as [(CGImage) -> CGImage?] {
+                guard let picture = prepare(image) else { continue }
+                let size = CGSize(width: picture.width, height: picture.height)
+                // One way failing, such as when memory is short, shouldn't lose what the others find.
+                var whole: [Piece] = [], close: [Piece] = []
+                do { whole = try recognise(picture) } catch { problem = error }
+                if !whole.isEmpty, consider(whole, size) { break }
+                do { close = try inStrips(picture) } catch { problem = error }
+                if !close.isEmpty, consider(close, size) || consider(filled(close, from: whole), size)
+                    || consider(filled(whole, from: close), size) { break }
+            }
+            if best == nil, let problem { throw problem }
+            return best?.lines ?? []
+        }.value
     }
 
     /// The right way up, and big enough to read. Nil when the data isn't a picture.
@@ -23,28 +48,106 @@ enum ReceiptReader {
         return CGImageSourceCreateThumbnailAtIndex(source, 0, [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceCreateThumbnailWithTransform: true,
-            kCGImageSourceThumbnailMaxPixelSize: 4000,
+            // A long receipt is tall and narrow: with less than this its text gets too small.
+            kCGImageSourceThumbnailMaxPixelSize: 6000,
         ] as CFDictionary)
     }
 
-    private static func lines(in image: CGImage) async throws -> [TextLine] {
-        try await Task.detached(priority: .userInitiated) {
-            let request = VNRecognizeTextRequest()
-            request.recognitionLevel = .accurate
-            // Correcting words also "corrects" prices and dish names.
-            request.usesLanguageCorrection = false
-            try VNImageRequestHandler(cgImage: image).perform([request])
-            let found = (request.results ?? []).compactMap { result -> (String, VNRecognizedTextObservation)? in
-                result.topCandidates(1).first.map { ($0.string, result) }
-            }
-            let size = CGSize(width: image.width, height: image.height)
-            return straightened(found.map { ($0.0, $0.1.topLeft, $0.1.topRight, $0.1.bottomLeft, $0.1.bottomRight) }, size: size)
-        }.value
+    // MARK: Ways of reading
+
+    /// Points are 0...1 from the bottom left.
+    private static func recognise(_ image: CGImage) throws -> [Piece] {
+        let request = VNRecognizeTextRequest()
+        request.recognitionLevel = .accurate
+        // Correcting words also "corrects" prices and dish names.
+        request.usesLanguageCorrection = false
+        try VNImageRequestHandler(cgImage: image).perform([request])
+        return (request.results ?? []).compactMap { result in
+            result.topCandidates(1).first.map { ($0.string, result.topLeft, result.topRight, result.bottomLeft, result.bottomRight) }
+        }
     }
+
+    /// Vision looks at a small copy of the picture, so on a long receipt it skips most lines: 6 of 35 items were
+    /// read in one test. Strips keep the text big.
+    private static func inStrips(_ image: CGImage) throws -> [Piece] {
+        let size = CGSize(width: image.width, height: image.height)
+        var found: [Piece] = []
+        for strip in strips(of: size) {
+            guard let part = image.cropping(to: strip.area) else { continue }
+            let bottom = (size.height - strip.area.maxY) / size.height, share = strip.area.height / size.height
+            func onPage(_ point: CGPoint) -> CGPoint { CGPoint(x: point.x, y: bottom + point.y * share) }
+            for piece in try recognise(part) {
+                let moved: Piece = (piece.text, onPage(piece.topLeft), onPage(piece.topRight), onPage(piece.bottomLeft), onPage(piece.bottomRight))
+                // Where strips overlap, each piece of text belongs to the one it's further inside.
+                if strip.owns.contains((1 - box(moved).midY) * size.height) { found.append(moved) }
+            }
+        }
+        return found
+    }
+
+    /// Strips a little taller than they step, so no line is only ever cut in half. Measured from the top;
+    /// `owns` has no gaps or overlaps.
+    static func strips(of size: CGSize) -> [(area: CGRect, owns: Range<CGFloat>)] {
+        let count = max(2, Int((size.height / max(size.width, 1)).rounded(.up)))
+        let step = size.height / CGFloat(count), overlap = step * 0.15
+        return (0..<count).map { index in
+            let top = CGFloat(index) * step, bottom = top + step
+            let area = CGRect(x: 0, y: top - overlap, width: size.width, height: step + overlap * 2)
+            return (area.integral.intersection(CGRect(origin: .zero, size: size)),
+                    (index == 0 ? -.infinity : top)..<(index == count - 1 ? .infinity : bottom))
+        }
+    }
+
+    /// One reading, with what only the other one found put in its gaps.
+    static func filled(_ pieces: [Piece], from other: [Piece]) -> [Piece] {
+        let taken = pieces.map(box)
+        return pieces + other.filter { piece in
+            let mine = box(piece)
+            return !taken.contains { box in
+                let shared = box.intersection(mine)
+                return !shared.isNull && shared.width * shared.height > 0.2 * min(box.width * box.height, mine.width * mine.height)
+            }
+        }
+    }
+
+    private static func box(_ piece: Piece) -> CGRect {
+        let xs = [piece.topLeft.x, piece.topRight.x, piece.bottomLeft.x, piece.bottomRight.x]
+        let ys = [piece.topLeft.y, piece.topRight.y, piece.bottomLeft.y, piece.bottomRight.y]
+        return CGRect(x: xs.min()!, y: ys.min()!, width: xs.max()! - xs.min()!, height: ys.max()! - ys.min()!)
+    }
+
+    /// Just the paper, seen from straight above, with shadows and grey print evened out. When no paper is
+    /// found, the whole picture is evened out.
+    private static func clean(_ image: CGImage) -> CGImage? {
+        var picture = CIImage(cgImage: image)
+        let request = VNDetectDocumentSegmentationRequest()
+        try? VNImageRequestHandler(cgImage: image).perform([request])
+        if let paper = request.results?.first, paper.confidence > 0.7 {
+            let extent = picture.extent
+            func corner(_ point: CGPoint) -> CGPoint { CGPoint(x: point.x * extent.width, y: point.y * extent.height) }
+            let flatten = CIFilter.perspectiveCorrection()
+            flatten.inputImage = picture
+            flatten.topLeft = corner(paper.topLeft)
+            flatten.topRight = corner(paper.topRight)
+            flatten.bottomLeft = corner(paper.bottomLeft)
+            flatten.bottomRight = corner(paper.bottomRight)
+            if let flat = flatten.outputImage, min(flat.extent.width, flat.extent.height) > 200 { picture = flat }
+        }
+        // Small print reads better a bit larger.
+        let scale = min(3, max(1, 1600 / picture.extent.width))
+        if scale > 1 { picture = picture.applyingFilter("CILanczosScaleTransform", parameters: [kCIInputScaleKey: scale]) }
+        let enhance = CIFilter.documentEnhancer()
+        enhance.inputImage = picture
+        enhance.amount = 1
+        let result = enhance.outputImage ?? picture
+        return CIContext().createCGImage(result, from: picture.extent.integral)
+    }
+
+    // MARK: Straightening
 
     /// Turns the text level when the photo was taken at an angle, so a name and its price end up side by side.
     /// Vision's points are 0...1 from the bottom left.
-    static func straightened(_ found: [(String, CGPoint, CGPoint, CGPoint, CGPoint)], size: CGSize) -> [TextLine] {
+    static func straightened(_ found: [Piece], size: CGSize) -> [TextLine] {
         let angle = slant(of: found.map { _, a, b, c, d in
             [a, b, c, d].map { CGPoint(x: $0.x * size.width, y: $0.y * size.height) }
         })

@@ -1,4 +1,5 @@
 import CoreGraphics
+import CoreImage
 import CoreText
 import Foundation
 import SplitKit
@@ -66,6 +67,59 @@ struct ReceiptScanTests {
         #expect(receipt.total == Money(minor: 2970), "worked out: 32 + 2.70 - 5")
     }
 
+    struct Layout: CustomTestStringConvertible, Sendable {
+        var name: String, rows: [String], expected: [String]
+        var testDescription: String { name }
+    }
+
+    /// Layouts from real tills. Each adds up to 1000.
+    private static let layouts: [Layout] = [
+        Layout(name: "the count under the name", rows: ["Kacchi Biryani", "2.000 PCS x 450.00|900.00", "Water", "1 pc @ 100.00|100.00"], expected: ["Kacchi Biryani 90000", "Water 10000"]),
+        Layout(name: "tax marks", rows: ["Kacchi|900.00 T1", "Water|100.00 VT"], expected: ["Kacchi 90000", "Water 10000"]),
+        Layout(name: "gaps and dots", rows: ["Kacchi....|900. 00", "Water|100.00."], expected: ["Kacchi 90000", "Water 10000"]),
+        Layout(name: "misread zeros", rows: ["Kacchi|900.0", "Water|1OO.OO"], expected: ["Kacchi 90000", "Water 10000"]),
+        Layout(name: "specks and look-alikes", rows: ["Kacchi", "2 х 450.0ł|900.00ł", "Water|100.00i"], expected: ["Kacchi 90000", "Water 10000"]),
+        Layout(name: "line numbers and codes", rows: ["1. Kacchi|2|450.00|900.00", "2) 10023 Water|1|100.00|100.00"], expected: ["Kacchi 90000", "Water 10000"]),
+        Layout(name: "more columns", rows: ["Kacchi|2|450.00|0.00|900.00", "Water|1|100.00|5%|100.00"], expected: ["Kacchi 90000", "Water 10000"]),
+        Layout(name: "a number in the name", rows: ["Coca Cola 250", "2 x 450.00|900.00", "Water|100.00"], expected: ["Coca Cola 250 90000", "Water 10000"]),
+    ]
+
+    @Test(arguments: layouts) func tillLayouts(layout: Layout) {
+        let receipt = parse(["Star Kabab"] + layout.rows + ["Subtotal|1000.00", "Total|1000.00"])
+        #expect(items(receipt) == layout.expected)
+        #expect(receipt.addsUp)
+    }
+
+    @Test func aSwissReceipt() {
+        let receipt = parse(["Berghotel", "Grosse Scheidegg", "Rech.Nr. 4572|30.07.2007/13:29:17", "Bar|Tisch 7/01",
+                             "2xLatte Macchiato à|4.50|CHF 9.00", "1xGloki|5.00|CHF 5.00", "IxSchweinschnitzel à|22.00|CHF 22.00",
+                             "1xChässpätzli|18.50|CHF 18.50", "Total :|CHF 54.50", "Incl. 7.6% MwSt|54.50 CHF:|3.85",
+                             "Entspricht in Euro|36.33 EUR", "Tel. :|033 853 67 16"])
+        #expect(items(receipt) == ["Latte Macchiato 900", "Gloki 500", "Schweinschnitzel 2200", "Chässpätzli 1850"])
+        #expect(receipt.total == Money(minor: 5450))
+        #expect(receipt.addsUp, "the tax is in the prices")
+    }
+
+    /// Lines it isn't sure about are added only when they're exactly what's missing.
+    @Test func thePrintedTotalSettlesDoubts() {
+        #expect(items(parse(["Bar", "Date Shake|200.00", "Beer|800.00", "Total|1000.00"])) == ["Date Shake 20000", "Beer 80000"])
+        #expect(items(parse(["Bar", "??|200.00", "Beer|800.00", "Total|1000.00"])) == ["Item 20000", "Beer 80000"])
+        #expect(items(parse(["Bar", "Wine|200", "Beer|500.00", "Tea|300.00", "Total|1000.00"])) == ["Wine 20000", "Beer 50000", "Tea 30000"])
+        let unsure = parse(["Bar", "Order|48.00", "Beer|800.00", "Total|1000.00"])
+        #expect(items(unsure) == ["Beer 80000"])
+        #expect(unsure.missing == Money(minor: 20_000))
+    }
+
+    @Test func theReadingThatAddsUpWins() {
+        let right = parse(["Bar", "Beer|5.00", "Total|5.00"])
+        let close = parse(["Bar", "Beer|5.00", "Tea|2.00", "Total|8.00"])
+        let far = parse(["Bar", "Beer|5.00", "Total|20.00"])
+        let unprinted = parse(["Bar", "Beer|5.00", "Tea|2.00", "Pie|3.00"])
+        #expect(right.isBetterRead(than: close) && close.isBetterRead(than: far) && far.isBetterRead(than: unprinted))
+        #expect(!unprinted.addsUp, "nothing to compare with")
+        #expect(!right.isBetterRead(than: right))
+    }
+
     @Test func saysWhenItemsAreMissing() {
         #expect(parse(["Bar", "Beer|5.00", "Subtotal|12.00", "Total|12.00"]).missing == Money(minor: 700))
         #expect(parse(["Just words", "and more"]).items.isEmpty)
@@ -123,12 +177,54 @@ struct ReceiptScanTests {
         return try #require(context.makeImage())
     }
 
+    /// Held at an angle the far side is smaller, so columns drift apart: every item used to end up on one line.
+    @Test func readsColumnsSeenFromTheSide() async throws {
+        let flat = CIImage(cgImage: try picture([
+            ("Berghotel", ""), ("Grosse Scheidegg", ""), ("Rech.Nr. 4572", "Tisch 7/01"), ("2xLatte Macchiato   4.50 CHF", "9.00"),
+            ("1xGloki             5.00 CHF", "5.00"), ("1xSchnitzel        22.00 CHF", "22.00"), ("1xRoesti           18.50 CHF", "18.50"),
+            ("Total :", "CHF 54.50"), ("Incl. 7.6% MwSt", "3.85"),
+        ], degrees: 0))
+        let width = flat.extent.width, height = flat.extent.height, t = width * 0.12
+        let seen = flat.applyingFilter("CIPerspectiveTransform", parameters: [
+            "inputTopLeft": CIVector(x: t, y: height - t * 0.4), "inputTopRight": CIVector(x: width - t * 0.7, y: height),
+            "inputBottomLeft": CIVector(x: 0, y: 0), "inputBottomRight": CIVector(x: width, y: t * 0.5),
+        ])
+        let table = CIImage(color: CIColor(red: 0.3, green: 0.25, blue: 0.2)).cropped(to: seen.extent.insetBy(dx: -80, dy: -80))
+        let photo = try #require(CIContext().createCGImage(seen.composited(over: table), from: table.extent))
+        let receipt = ReceiptParser(exponent: 2).parse(try await ReceiptReader.lines(in: photo, exponent: 2))
+        #expect(receipt.items.map(\.amount.minor) == [900, 500, 2200, 1850])
+        #expect(receipt.items.first?.title == "Latte Macchiato")
+        #expect(receipt.total == Money(minor: 5450))
+    }
+
+    /// Read whole, a page this tall loses most of its lines.
+    @Test func readsALongReceipt() async throws {
+        let names = ["Kacchi", "Rezala", "Roast", "Borhani", "Naan", "Korma", "Salad", "Water", "Firni", "Kabab", "Lassi", "Soup"]
+        let list = (0..<36).map { (name: "\(names[$0 % 12]) \(["small", "large", "special"][$0 / 12])", price: 60 + ($0 * 37) % 640) }
+        let sum = list.map(\.price).reduce(0, +)
+        let rows = [("STAR KABAB", "")] + list.flatMap { [($0.name, ""), ("  1 x \($0.price).00", "\($0.price).00")] } + [("Total", "\(sum).00")]
+        let receipt = ReceiptParser(exponent: 2).parse(try await ReceiptReader.lines(in: picture(rows, degrees: 0), exponent: 2))
+        #expect(receipt.items.map(\.amount.minor) == list.map { Int64($0.price * 100) })
+        #expect(receipt.addsUp)
+    }
+
+    @Test func stripsCoverThePageOnce() {
+        for height in [500.0, 1000, 2400, 6000] {
+            let strips = ReceiptReader.strips(of: CGSize(width: 1000, height: height))
+            for y in stride(from: 0.5, to: height, by: 7) {
+                let owners = strips.filter { $0.owns.contains(y) }
+                #expect(owners.count == 1)
+                #expect(owners[0].area.minY <= y && owners[0].area.maxY >= y)
+            }
+        }
+    }
+
     @Test(arguments: [0, 2, 4, -4, -7]) func readsAPhotoEvenAtAnAngle(degrees: Int) async throws {
         let image = try picture([
             ("GREEN GARDEN", ""), ("Table 12", ""), ("Margherita pizza", "14.50"), ("2 Lemonade", "7.00"), ("Mushroom risotto", "16.25"),
             ("Tiramisu", "6.80"), ("Subtotal", "44.55"), ("Tax", "3.56"), ("Service charge", "4.46"), ("TOTAL", "52.57"),
         ], degrees: CGFloat(degrees))
-        let receipt = ReceiptParser(exponent: 2).parse(try await ReceiptReader.lines(in: [image]))
+        let receipt = ReceiptParser(exponent: 2).parse(try await ReceiptReader.lines(in: image, exponent: 2))
         #expect(items(receipt) == ["Margherita pizza 1450", "Lemonade 700", "Mushroom risotto 1625", "Tiramisu 680"])
         #expect(receipt.merchant == "GREEN GARDEN")
         #expect(receipt.total == Money(minor: 5257))
@@ -158,7 +254,7 @@ struct ScanModelTests {
 
     /// Photos are stood in for by their text: "Bar;Beer|5.00;Total|5.00".
     private func model() -> ScanModel {
-        ScanModel(hangout: night, service: receipts) { data in
+        ScanModel(hangout: night, service: receipts) { data, _ in
             guard let text = String(data: data, encoding: .utf8), !text.isEmpty else { throw ServiceError.notAPhoto }
             let rows = text.components(separatedBy: ";")
             return (data, rows.enumerated().flatMap { index, row in
