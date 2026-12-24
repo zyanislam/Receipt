@@ -415,6 +415,11 @@ struct ScanModelTests {
         try editor.save()
         #expect(try owes(expense) == [1_238, 7_425, 1_237])
 
+        // The same editor can change its mind.
+        editor.items[0].amountText = "60"
+        try editor.save()
+        #expect(try owes(expense) == [1_100, 7_700, 1_100])
+
         // Two people had it after all, and the tip came later.
         let again = self.editor(expense)
         again.items[0].amountText = "60"

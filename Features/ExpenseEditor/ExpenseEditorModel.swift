@@ -40,7 +40,7 @@ final class ExpenseEditorModel {
             Item(title: $0.title, amountText: hangout.formatter.editingString(Money(minor: $0.amountMinor)), members: Set($0.memberIDs))
         }
         self.items = items
-        self.savedItems = items
+        self.hadItems = !items.isEmpty
         self.itemsDecide = expense?.itemsDecide ?? false
         self.receipt = expense.flatMap { expense in (hangout.receipts ?? []).first { $0.expenseID == expense.id } }
 
@@ -116,7 +116,7 @@ final class ExpenseEditorModel {
 
     /// What was on the receipt. Fixing it never changes the total.
     var items: [Item]
-    private let savedItems: [Item]
+    private let hadItems: Bool
     /// The scan this expense came from, if its photo and text are still kept.
     private let receipt: ReceiptRecord?
 
@@ -124,7 +124,7 @@ final class ExpenseEditorModel {
     let itemsDecide: Bool
 
     /// Only for scanned expenses, including older ones that have no list yet.
-    var showsItems: Bool { !savedItems.isEmpty || receipt != nil }
+    var showsItems: Bool { hadItems || receipt != nil }
     var receiptPhoto: Data? { receipt?.photo }
 
     @discardableResult
@@ -147,9 +147,10 @@ final class ExpenseEditorModel {
         filledItems.contains { price(of: $0) == nil } ? String(localized: "An item needs a price above zero.") : nil
     }
 
-    /// Nil when nothing was fixed, which leaves the saved list alone.
-    private var changedItems: [ItemDraft]? {
-        guard filledItems != savedItems else { return nil }
+    /// The list to save. `HangoutService` compares it with what's saved now and leaves that alone when it's the same.
+    /// Nil for expenses that never had a receipt.
+    private var itemDrafts: [ItemDraft]? {
+        guard showsItems else { return nil }
         return filledItems.compactMap { item in
             price(of: item).map {
                 ItemDraft(title: item.name.isEmpty ? String(localized: "Item") : item.name, amount: $0,
@@ -260,7 +261,7 @@ final class ExpenseEditorModel {
             participantIDs: participantIDs,
             memberRules: memberRules,
             calculator: usesCalculator ? calculatorInputs : nil,
-            items: changedItems,
+            items: itemDrafts,
             itemsDecide: expense == nil ? nil : itemsDecide
         )
     }
