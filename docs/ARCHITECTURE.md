@@ -103,7 +103,7 @@ A single entry point, `SplitEngine.calculate`, keeps view models trivial: map �
 
 **Balances with everyone:** `LedgerService` calculates every hangout and adds up what's between you and each person, per currency. Fine at personal scale (hundreds of hangouts).
 
-**Scanning:** `ReceiptReader` finds text several ways → `ReceiptParser` makes items → the reading whose items add up to the printed total wins → `ScanModel` lets you check it → it becomes an ordinary expense.
+**Scanning:** `ReceiptReader` finds text in each photo several ways → `ReceiptStitcher` makes one receipt of them → `ReceiptParser` makes items → if they don't add up, the on-device model tries (`ReceiptHelper`) → it also fixes spelling → `ReceiptChecker` keeps only what the receipt confirms and turns the rest into questions → you check it → it becomes an ordinary expense.
 
 ## 6. Persistence
 

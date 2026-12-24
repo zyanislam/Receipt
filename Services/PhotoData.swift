@@ -35,8 +35,11 @@ enum PhotoData {
     }
 
     /// A receipt small enough to keep hundreds of, and still readable.
-    static func receipt(from image: CGImage) -> Data? {
-        let scale = min(1, 1600 / CGFloat(max(image.width, image.height)))
+    static func receipt(from image: CGImage) -> Data? { shrunk(image, to: 1600) }
+
+    /// A JPEG whose longest side is at most this.
+    static func shrunk(_ image: CGImage, to longest: CGFloat) -> Data? {
+        let scale = min(1, longest / CGFloat(max(image.width, image.height)))
         let width = max(1, Int(CGFloat(image.width) * scale)), height = max(1, Int(CGFloat(image.height) * scale))
         guard let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
                                       space: CGColorSpace(name: CGColorSpace.sRGB)!,

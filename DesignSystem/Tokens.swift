@@ -31,6 +31,9 @@ enum Theme {
         /// An `AttentionCard` and what's on it: white on blue, 7:1, the same in dark mode.
         static let attention = dynamic(light: 0x2747D9, dark: 0x2747D9)
         static let onAttention = dynamic(light: 0xFFFFFF, dark: 0xFFFFFF)
+        /// The camera is dark in both modes, so the receipt is what you see.
+        static let cameraBackground = dynamic(light: 0x000000, dark: 0x000000)
+        static let onCamera = dynamic(light: 0xFFFFFF, dark: 0xFFFFFF)
         /// Dashed rules between lines.
         static let separator = dynamic(light: 0xBDBDBD, dark: 0x3D3D3D, highLight: 0x767676, highDark: 0x8A8A8A)
         /// Dotted leaders between a label and its amount.
@@ -125,6 +128,9 @@ enum Theme {
         static let thumbnail: CGFloat = 60
         static let receiptPhoto: CGFloat = 360
         static let priceField: CGFloat = 110
+        /// One line cut out of a receipt's photo.
+        static let lineStrip: CGFloat = 72
+        static let shutter: CGFloat = 74
         /// A hangout's picture.
         static let tile: CGFloat = 46
         static let selectionMark: CGFloat = 30

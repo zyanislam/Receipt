@@ -3,7 +3,7 @@ import Observation
 import SplitKit
 
 /// Receipts being scanned into a hangout: what was read, who had what, and what they add up to.
-/// Nothing is saved until every receipt has been looked at.
+/// All the photos of one go make one receipt. Nothing is saved until you've looked at it.
 @MainActor
 @Observable
 final class ScanModel {
@@ -13,82 +13,190 @@ final class ScanModel {
         var amountText: String
         /// Who had it. Empty = everyone.
         var members: Set<UUID> = []
+        /// What the app isn't sure about. Gone once you've looked.
+        var doubt: ReceiptDoubt?
+        /// The line on the photo.
+        var strip: Data?
+    }
+
+    /// One photo, and what could be read on it.
+    struct Page: Equatable, Sendable {
+        var photo: Data
+        var rows: [ReceiptRow]
     }
 
     struct Receipt: Identifiable, Equatable {
         var id = UUID()
-        /// Photos as JPEGs, in order. More than one for a long receipt.
-        var pages: [Data]
-        var lines: [TextLine]
+        var scans: [Page]
+        /// Every line, from all the photos together.
+        var text: String
         var title: String
         var totalText: String
         var items: [Item]
         var payerID: UUID
         /// What the receipt says its items add up to.
         var printedItems: Money?
+        /// A total or subtotal was printed, so there's something to compare with.
+        var hasPrintedSum = false
+        /// You said the difference is fine.
+        var acceptsGap = false
+        /// The photos look like more than one receipt: which belong together, by position.
+        var separate: [[Int]] = []
+        /// They still look like several, but you said it's one. Don't claim to be sure of the sums then.
+        var isOneAnyway = false
 
-        var text: String { ReceiptParser.rows(lines).joined(separator: "\n") }
+        /// Photos as JPEGs, in order.
+        var pages: [Data] { scans.map(\.photo) }
+    }
+
+    /// Something to ask, one at a time.
+    enum Question: Equatable, Identifiable {
+        case total
+        case item(UUID)
+        /// The items are this much short of what's printed, or over when it's negative.
+        case gap(Money)
+
+        var id: String {
+            switch self {
+            case .total: "total"
+            case .item(let id): id.uuidString
+            case .gap: "gap"
+            }
+        }
+    }
+
+    enum Progress: Equatable {
+        case reading(photo: Int, of: Int)
+        case checking
     }
 
     /// Also gets the currency's decimal digits.
-    typealias Reader = @Sendable (Data, Int) async throws -> (photo: Data, lines: [TextLine])
+    typealias Reader = @Sendable (Data, Int) async throws -> Page
 
     let hangout: Hangout
     let formatter: MoneyFormatter
     var receipts: [Receipt] = []
-    /// Photos still being read.
-    private(set) var reading = 0
+    private(set) var progress: Progress?
+    var isWorking: Bool { progress != nil }
 
     private let service: ReceiptService
     private let read: Reader
+    private let helper: ReceiptHelper
+    private var parser: ReceiptParser { ReceiptParser(exponent: formatter.exponent) }
 
-    init(hangout: Hangout, service: ReceiptService, read: @escaping Reader = ScanModel.readPhoto) {
+    init(hangout: Hangout, service: ReceiptService, helper: ReceiptHelper = .onDevice, read: @escaping Reader = ScanModel.readPhoto) {
         self.hangout = hangout
         self.service = service
+        self.helper = helper
         self.read = read
         formatter = hangout.formatter
     }
 
     var members: [Person] { hangout.orderedPeople }
 
+    /// Call when scanning starts.
+    func getReady() { helper.getReady() }
+
     // MARK: Adding
 
-    /// Each photo is a receipt of its own. `joinPrevious` says otherwise.
-    func add(_ photos: [Data]) async throws {
-        reading += photos.count
-        var unreadable = 0
-        for photo in photos {
-            do {
-                let page = try await read(photo, formatter.exponent)
-                receipts.append(receipt(pages: [page.photo], lines: page.lines))
-            } catch {
-                unreadable += 1
-            }
-            reading -= 1
+    /// Reads photos of one receipt: parts of a long one, or the same one again to read it better.
+    /// - Parameter id: a receipt these are more photos of. Nil starts a new one.
+    func add(_ photos: [Data], to id: UUID? = nil) async throws {
+        guard !isWorking, !photos.isEmpty else { return }
+        defer { progress = nil }
+        var pages: [Page] = []
+        for (index, photo) in photos.enumerated() {
+            progress = .reading(photo: index + 1, of: photos.count)
+            if let page = try? await read(photo, formatter.exponent) { pages.append(page) }
         }
-        if unreadable > 0 { throw ServiceError.notAPhoto }
+        if !pages.isEmpty {
+            progress = .checking
+            if let id, let old = receipts.first(where: { $0.id == id }) {
+                let new = await receipt(from: old.scans + pages, replacing: old)
+                if let index = receipts.firstIndex(where: { $0.id == id }) { receipts[index] = new }
+            } else {
+                receipts.append(await receipt(from: pages))
+            }
+        }
+        if pages.count < photos.count { throw ServiceError.notAPhoto }
     }
 
-    /// This photo is more of the receipt before it. Both are read again as one; who had what starts over.
-    func joinPrevious(_ id: UUID) {
-        guard let index = receipts.firstIndex(where: { $0.id == id }), index > 0 else { return }
-        let previous = receipts[index - 1], next = receipts[index]
-        let bottom = previous.lines.map(\.box.maxY).max() ?? 0
-        let moved = next.lines.map { TextLine(text: $0.text, box: $0.box.offsetBy(dx: 0, dy: bottom + 0.05)) }
-        var joined = receipt(pages: previous.pages + next.pages, lines: previous.lines + moved)
-        joined.payerID = previous.payerID
-        receipts.replaceSubrange((index - 1)...index, with: [joined])
+    /// The photos were of different receipts after all.
+    func separate(_ id: UUID) async {
+        guard !isWorking, let index = receipts.firstIndex(where: { $0.id == id }), receipts[index].separate.count > 1 else { return }
+        progress = .checking
+        defer { progress = nil }
+        let old = receipts[index]
+        var parts: [Receipt] = []
+        for group in old.separate {
+            var part = await receipt(from: group.map { old.scans[$0] })
+            part.payerID = old.payerID
+            parts.append(part)
+        }
+        if let index = receipts.firstIndex(where: { $0.id == id }) { receipts.replaceSubrange(index...index, with: parts) }
     }
 
-    private func receipt(pages: [Data], lines: [TextLine]) -> Receipt {
-        let scan = ReceiptParser(exponent: formatter.exponent).parse(lines)
+    /// It is one receipt, whatever it looks like.
+    func keepTogether(_ id: UUID) async {
+        guard !isWorking, let old = receipts.first(where: { $0.id == id }) else { return }
+        progress = .checking
+        defer { progress = nil }
+        let new = await receipt(from: old.scans, replacing: old, isSurelyOne: true)
+        if let index = receipts.firstIndex(where: { $0.id == id }) { receipts[index] = new }
+    }
+
+    /// One receipt from its photos. The best reading wins: the photos together, one of them alone, or the model's.
+    private func receipt(from pages: [Page], replacing old: Receipt? = nil, isSurelyOne: Bool = false) async -> Receipt {
+        let parser = parser
+        let joined = ReceiptStitcher.join(pages.map(\.rows), parser: parser)
+        var rows = joined.rows, scan = parser.parse(rows: rows.map(\.text))
+        let looksSeparate = joined.groups.count > 1 && !isSurelyOne
+        // One good photo beats a mix with poor ones, but only when they show the same receipt.
+        if !scan.addsUp && pages.count > 1 && joined.groups.count == 1 {
+            for page in pages {
+                let alone = parser.parse(rows: page.rows.map(\.text))
+                if alone.addsUp { (rows, scan) = (page.rows, alone) }
+            }
+        }
+        let text = joined.rows.map(\.text).joined(separator: "\n")
+        if !scan.addsUp, let reading = await helper.read(rows.map(\.text).joined(separator: "\n")),
+           let better = ReceiptChecker.verified(reading, rows: rows, parsed: scan, parser: parser) {
+            scan = better
+        }
+
+        // Where two photos overlap, a line can still come in twice. When it's exactly what's too much, it did.
+        if pages.count > 1, scan.missing.isNegative,
+           let twice = scan.items.indices.dropFirst().first(where: { index in
+               scan.items[index].amount == -scan.missing && scan.items[..<index].contains {
+                   $0.amount == scan.items[index].amount && ReceiptChecker.likeness($0.title, scan.items[index].title) >= 0.7
+               }
+           }) { scan.items.remove(at: twice) }
+
+        let shop = scan.merchant.map(Self.tidied) ?? ""
+        let read = scan.items.map { Self.tidied($0.title) }
+        // The shop's name goes first, so it's spelled right too.
+        let answers = await helper.spell([shop] + read)?.map { (text: Self.tidied($0.text), isSure: $0.isSure) }
+        let guesses = answers.map { Array($0.dropFirst()) }
+        let items = scan.items.enumerated().map { index, item -> Item in
+            let row = item.row.flatMap { rows.indices.contains($0) ? rows[$0] : nil }
+            var (name, doubt) = ReceiptChecker.name(read[index], guess: guesses?[index])
+            // Once the items add up, every price is right. Until then, the shakiest ones are worth a look.
+            if !scan.addsUp, let row, row.isDisputed || row.confidence < 0.5 { doubt = .price }
+            let amountText = formatter.editingString(item.amount)
+            let known = old?.items.first { $0.amountText == amountText && ReceiptChecker.likeness($0.title, name) >= 0.7 }
+            // A second photo doesn't undo what you've already said.
+            if let known, known.doubt == nil { (name, doubt) = (known.title, nil) }
+            return Item(title: name, amountText: amountText, members: known?.members ?? [], doubt: doubt, strip: row?.strip)
+        }
         return Receipt(
-            pages: pages, lines: lines,
-            title: scan.merchant.map(Self.tidied) ?? "",
-            totalText: scan.total.map(formatter.editingString) ?? "",
-            items: scan.items.map { Item(title: Self.tidied($0.title), amountText: formatter.editingString($0.amount)) },
-            payerID: (members.first(where: \.isMe) ?? members.first)?.id ?? UUID(),
-            printedItems: scan.items.isEmpty ? nil : scan.itemsTotal + scan.missing
+            id: old?.id ?? UUID(), scans: pages, text: text,
+            title: shop.isEmpty ? old?.title ?? "" : ReceiptChecker.name(shop, guess: answers?.first).name,
+            totalText: scan.hasPrintedSum || old == nil ? scan.total.map(formatter.editingString) ?? "" : old?.totalText ?? "",
+            items: items, payerID: old?.payerID ?? (members.first(where: \.isMe) ?? members.first)?.id ?? UUID(),
+            printedItems: scan.items.isEmpty ? nil : scan.itemsTotal + scan.missing,
+            hasPrintedSum: scan.hasPrintedSum,
+            separate: looksSeparate ? joined.groups : [],
+            isOneAnyway: joined.groups.count > 1 && isSurelyOne
         )
     }
 
@@ -98,8 +206,36 @@ final class ScanModel {
     }
 
     nonisolated static let readPhoto: Reader = { data, exponent in
-        guard let image = ReceiptReader.image(from: data), let photo = PhotoData.receipt(from: image) else { throw ServiceError.notAPhoto }
-        return (photo, try await ReceiptReader.lines(in: image, exponent: exponent))
+        guard let image = ReceiptReader.image(from: data) else { throw ServiceError.notAPhoto }
+        let page = try await ReceiptReader.page(in: image, exponent: exponent)
+        guard let photo = PhotoData.receipt(from: page.picture) else { throw ServiceError.notAPhoto }
+        return Page(photo: photo, rows: ReceiptParser.receiptRows(page.lines) { ReceiptReader.strip(of: page.picture, at: $0) })
+    }
+
+    // MARK: Asking
+
+    /// What the app isn't sure about, most important first. Empty means it's confident.
+    func questions(for receipt: Receipt) -> [Question] {
+        var questions: [Question] = total(of: receipt) == nil ? [.total] : []
+        questions += receipt.items.filter { $0.doubt != nil || price(of: $0) == nil }.map { .item($0.id) }
+        if let gap = gap(in: receipt), !receipt.acceptsGap { questions.append(.gap(gap)) }
+        return questions
+    }
+
+    /// Everything read well and the items add up to what's printed.
+    func isConfident(about receipt: Receipt) -> Bool {
+        receipt.separate.isEmpty && !receipt.isOneAnyway && questions(for: receipt).isEmpty && !receipt.items.isEmpty && receipt.hasPrintedSum && gap(in: receipt) == nil
+    }
+
+    /// How far the items are from what's printed. Nil when they match, or nothing was printed to compare with.
+    func gap(in receipt: Receipt) -> Money? {
+        guard let printed = receipt.printedItems else { return nil }
+        let gap = printed - amount(of: receipt.items)
+        return gap.isZero ? nil : gap
+    }
+
+    func price(of item: Item) -> Money? {
+        formatter.money(from: item.amountText).flatMap { $0.isPositive ? $0 : nil }
     }
 
     // MARK: Sums
@@ -114,17 +250,24 @@ final class ScanModel {
         return totals.contains(nil) ? nil : totals.compactMap { $0 }.sum()
     }
 
-    /// Something to look at before saving. It can still be saved: the total is what counts.
+    /// One line about what's left to check, for the list. It can still be saved: the total is what counts.
     func warning(for receipt: Receipt) -> String? {
-        if total(of: receipt) == nil { return String(localized: "Enter the total") }
-        if receipt.items.contains(where: { formatter.money(from: $0.amountText)?.isPositive != true }) {
-            return String(localized: "An item has no price")
+        let questions = questions(for: receipt)
+        switch questions.count {
+        case 0: return nil
+        case 1:
+            switch questions[0] {
+            case .total: return String(localized: "Enter the total")
+            case .item: return String(localized: "1 thing to check")
+            case .gap(let gap): return Self.gapText(gap, formatter)
+            }
+        default: return String(localized: "\(questions.count) things to check")
         }
-        guard let printed = receipt.printedItems else { return nil }
-        let gap = printed - amount(of: receipt.items)
-        if gap.isPositive { return String(localized: "\(formatter.string(gap)) of items couldn't be read") }
-        if gap.isNegative { return String(localized: "Items add up to \(formatter.string(-gap)) too much") }
-        return nil
+    }
+
+    static func gapText(_ gap: Money, _ formatter: MoneyFormatter) -> String {
+        gap.isPositive ? String(localized: "\(formatter.string(gap)) of items couldn't be read")
+                       : String(localized: "Items add up to \(formatter.string(-gap)) too much")
     }
 
     private func amount(of items: [Item]) -> Money {
@@ -153,7 +296,8 @@ final class ScanModel {
 
     // MARK: Saving
 
-    var canSave: Bool { reading == 0 && combinedTotal != nil && !receipts.isEmpty }
+    /// Not while it isn't clear how many receipts there are: one of them would be lost.
+    var canSave: Bool { !isWorking && receipts.allSatisfy(\.separate.isEmpty) && combinedTotal != nil && !receipts.isEmpty }
 
     /// Saved ones leave the list, so trying again after a problem adds nothing twice.
     func save() throws {

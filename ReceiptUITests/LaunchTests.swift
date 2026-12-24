@@ -120,13 +120,10 @@ final class LaunchTests: XCTestCase {
         }
         add.tap()
 
-        let card = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Enter the total'")).firstMatch
         let total = app.textFields["Total"]
-        XCTAssertTrue(card.waitForExistence(timeout: 60), "the photo was read")
-        tap(card, untilExists: total)
+        XCTAssertTrue(total.waitForExistence(timeout: 60), "the photo was read")
         total.tap()
         total.typeText("90")
-        app.navigationBars.buttons.firstMatch.tap()
         let save = app.buttons["addReceipts"]
         XCTAssertTrue(save.waitForExistence(timeout: 5))
         save.tap()

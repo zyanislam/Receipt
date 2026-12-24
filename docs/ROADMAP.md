@@ -129,6 +129,12 @@ Each milestone ends with something that works on a phone.
 ## M20 — Items without a photo
 - [x] Type in items and who had them; on a new expense the total fills itself in until you type your own
 
+## M21 — Smart scan
+- [x] A camera that shoots only when you press the button (`ReceiptCamera`)
+- [x] All photos of one go become one receipt; two different ones are asked about (`ReceiptStitcher`)
+- [x] Apple's on-device model fixes spelling and helps when things don't add up; nothing it says is used unless the receipt agrees (`ReceiptHelper`, `ReceiptChecker`)
+- [x] Says what it isn't sure about, and goes through it with you next to that line of the photo (`ScanQuestionsView`)
+
 ## Later
 - iCloud sync across your devices
 - Per-hangout currency conversion

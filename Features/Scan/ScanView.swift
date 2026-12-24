@@ -1,7 +1,8 @@
 import PhotosUI
 import SwiftUI
 
-/// Photograph one receipt or several, check what was read, and add them all as expenses.
+/// Photograph a receipt, check what was read, and add it as an expense. Several photos make one receipt;
+/// another receipt is added on purpose.
 struct ScanView: View {
     @State var model: ScanModel
 
@@ -9,55 +10,43 @@ struct ScanView: View {
     @State private var usingCamera = false
     @State private var choosing = false
     @State private var picked: [PhotosPickerItem] = []
+    /// The receipt the next photos belong to. Nil makes a new one.
+    @State private var target: UUID?
     @State private var confirmingDiscard = false
     @State private var error: Error?
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(spacing: Theme.Space.s + 4) {
-                    if model.receipts.isEmpty && model.reading == 0 {
-                        intro
-                    }
-                    ForEach(model.receipts) { receipt in
-                        NavigationLink(value: receipt.id) { card(receipt) }
-                            .buttonStyle(.plain)
-                            .contextMenu {
-                                if receipt.id != model.receipts.first?.id {
-                                    Button("Same receipt as the one above", systemImage: "arrow.up.to.line") { model.joinPrevious(receipt.id) }
-                                }
-                                Button("Remove", systemImage: "trash", role: .destructive) { model.receipts.removeAll { $0.id == receipt.id } }
-                            }
-                    }
-                    if model.reading > 0 {
-                        HStack(spacing: Theme.Space.s + 4) {
-                            ProgressView()
-                            Text(model.reading == 1 ? "Reading a receipt…" : "Reading \(model.reading) receipts…")
-                                .font(Theme.Font.callout)
-                                .foregroundStyle(Theme.Color.textSecondary)
-                        }
-                        .padding(Theme.Space.m)
-                    }
-                    if !model.receipts.isEmpty { more }
+            Group {
+                if let progress = model.progress {
+                    working(progress)
+                } else if model.receipts.count == 1 {
+                    review(0)
+                } else {
+                    list
                 }
-                .padding(Theme.Space.m)
-                .animation(.snappy, value: model.receipts.map(\.id))
             }
             .background(Theme.Color.surface)
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: UUID.self) { id in
-                if let index = model.receipts.firstIndex(where: { $0.id == id }) {
-                    ScanReviewView(model: model, receipt: $model.receipts[index])
-                }
+                if let index = model.receipts.firstIndex(where: { $0.id == id }) { review(index) }
             }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { if model.receipts.isEmpty { dismiss() } else { confirmingDiscard = true } }
                 }
+                if !model.receipts.isEmpty && !model.isWorking {
+                    ToolbarItem(placement: .primaryAction) {
+                        Menu("Another receipt", systemImage: "plus") {
+                            if ReceiptCamera.isAvailable { Button("Camera", systemImage: "camera") { addPhotos(to: nil, usingCamera: true) } }
+                            Button("Photos", systemImage: "photo.on.rectangle") { addPhotos(to: nil, usingCamera: false) }
+                        }
+                    }
+                }
             }
             .safeAreaInset(edge: .bottom) {
-                if !model.receipts.isEmpty {
+                if !model.receipts.isEmpty && !model.isWorking {
                     ReceiptActionBar(background: Theme.Color.surface) {
                         Button(saveLabel, action: save)
                             .buttonStyle(.receipt)
@@ -66,18 +55,18 @@ struct ScanView: View {
                     }
                 }
             }
-            .interactiveDismissDisabled(!model.receipts.isEmpty)
-            .confirmationDialog("Throw these receipts away?", isPresented: $confirmingDiscard, titleVisibility: .visible) {
+            .interactiveDismissDisabled(!model.receipts.isEmpty || model.isWorking)
+            .confirmationDialog(model.receipts.count == 1 ? "Throw this receipt away?" : "Throw these receipts away?",
+                                isPresented: $confirmingDiscard, titleVisibility: .visible) {
                 Button("Throw away", role: .destructive) { dismiss() }
             }
             .fullScreenCover(isPresented: $usingCamera) {
-                DocumentCamera { pages in
+                ReceiptCamera { photos in
                     usingCamera = false
-                    read(pages)
+                    read(photos)
                 }
-                .ignoresSafeArea()
             }
-            .photosPicker(isPresented: $choosing, selection: $picked, maxSelectionCount: 10, matching: .images)
+            .photosPicker(isPresented: $choosing, selection: $picked, maxSelectionCount: 10, selectionBehavior: .ordered, matching: .images)
             .onChange(of: picked) { _, items in
                 guard !items.isEmpty else { return }
                 picked = []
@@ -88,12 +77,55 @@ struct ScanView: View {
                 }
             }
             .errorAlert($error)
+            .task { model.getReady() }
+            // A locked screen would pause the reading.
+            .onChange(of: model.isWorking) { _, isWorking in UIApplication.shared.isIdleTimerDisabled = isWorking }
+            .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
         }
+    }
+
+    private func review(_ index: Int) -> some View {
+        ScanReviewView(model: model, receipt: $model.receipts[index]) { usingCamera in
+            addPhotos(to: model.receipts[index].id, usingCamera: usingCamera)
+        }
+    }
+
+    private var list: some View {
+        ScrollView {
+            VStack(spacing: Theme.Space.s + 4) {
+                if model.receipts.isEmpty { intro }
+                ForEach(model.receipts) { receipt in
+                    NavigationLink(value: receipt.id) { card(receipt) }
+                        .buttonStyle(.plain)
+                        .contextMenu {
+                            Button("Remove", systemImage: "trash", role: .destructive) { model.receipts.removeAll { $0.id == receipt.id } }
+                        }
+                }
+            }
+            .padding(Theme.Space.m)
+            .animation(.snappy, value: model.receipts.map(\.id))
+        }
+    }
+
+    private func working(_ progress: ScanModel.Progress) -> some View {
+        VStack(spacing: Theme.Space.m) {
+            ProgressView().controlSize(.large)
+            switch progress {
+            case .reading(let photo, let count):
+                Text(count == 1 ? "Reading the photo…" : "Reading photo \(photo) of \(count)…")
+            case .checking:
+                Text("Checking names and sums…")
+            }
+        }
+        .font(Theme.Font.body)
+        .foregroundStyle(Theme.Color.textSecondary)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .accessibilityElement(children: .combine)
     }
 
     private var title: String {
         switch model.receipts.count {
-        case 0: String(localized: "Scan receipts")
+        case 0: String(localized: "Scan a receipt")
         case 1: String(localized: "Check the receipt")
         default: String(localized: "Check \(model.receipts.count) receipts")
         }
@@ -107,36 +139,31 @@ struct ScanView: View {
                 .frame(width: Theme.Size.avatarHero, height: Theme.Size.avatarHero)
                 .background(Theme.Color.quiet, in: Circle())
                 .accessibilityHidden(true)
-            Text("Take a photo of each receipt. The app reads what was bought, and you say who had what.")
+            Text("Take as many photos of one receipt as you like. They become one list, and you say who had what.")
                 .font(Theme.Font.body)
                 .foregroundStyle(Theme.Color.textPrimary)
                 .multilineTextAlignment(.center)
-            sources(filled: true)
+            sources
             Text("Read on this iPhone. Photos are never sent anywhere.")
                 .receiptFooter()
         }
         .padding(.top, Theme.Space.xl)
     }
 
-    private var more: some View {
-        VStack(spacing: Theme.Space.s) {
-            sources(filled: false)
-            if model.receipts.count > 1 {
-                Text("One receipt in two photos? Hold the second one to join them.").receiptFooter()
+    private var sources: some View {
+        HStack(spacing: Theme.Space.s + 2) {
+            if ReceiptCamera.isAvailable {
+                Button("Camera", systemImage: "camera") { addPhotos(to: nil, usingCamera: true) }
+                    .buttonStyle(ReceiptButtonStyle(prominent: true))
             }
+            Button("Photos", systemImage: "photo.on.rectangle") { addPhotos(to: nil, usingCamera: false) }
+                .buttonStyle(ReceiptButtonStyle(prominent: !ReceiptCamera.isAvailable))
         }
-        .padding(.top, Theme.Space.s)
     }
 
-    private func sources(filled: Bool) -> some View {
-        HStack(spacing: Theme.Space.s + 2) {
-            if DocumentCamera.isAvailable {
-                Button("Camera", systemImage: "camera") { usingCamera = true }
-                    .buttonStyle(ReceiptButtonStyle(prominent: filled))
-            }
-            Button("Photos", systemImage: "photo.on.rectangle") { choosing = true }
-                .buttonStyle(ReceiptButtonStyle(prominent: filled && !DocumentCamera.isAvailable))
-        }
+    private func addPhotos(to id: UUID?, usingCamera camera: Bool) {
+        target = id
+        if camera { usingCamera = true } else { choosing = true }
     }
 
     private func card(_ receipt: ScanModel.Receipt) -> some View {
@@ -166,6 +193,7 @@ struct ScanView: View {
     }
 
     private var saveLabel: String {
+        if model.receipts.contains(where: { !$0.separate.isEmpty }) { return String(localized: "One receipt or more?") }
         guard let total = model.combinedTotal else { return String(localized: "Enter every total") }
         let amount = model.formatter.string(total)
         return model.receipts.count == 1 ? String(localized: "Add \(amount)") : String(localized: "Add \(model.receipts.count) receipts · \(amount)")
@@ -173,7 +201,7 @@ struct ScanView: View {
 
     private func read(_ photos: [Data]) {
         guard !photos.isEmpty else { return }
-        Task { do { try await model.add(photos) } catch { self.error = error } }
+        Task { do { try await model.add(photos, to: target) } catch { self.error = error } }
     }
 
     private func save() {

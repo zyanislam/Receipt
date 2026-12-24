@@ -78,7 +78,7 @@ struct ReceiptScanTests {
         Layout(name: "tax marks", rows: ["Kacchi|900.00 T1", "Water|100.00 VT"], expected: ["Kacchi 90000", "Water 10000"]),
         Layout(name: "gaps and dots", rows: ["Kacchi....|900. 00", "Water|100.00."], expected: ["Kacchi 90000", "Water 10000"]),
         Layout(name: "misread zeros", rows: ["Kacchi|900.0", "Water|1OO.OO"], expected: ["Kacchi 90000", "Water 10000"]),
-        Layout(name: "specks and look-alikes", rows: ["Kacchi", "2 х 450.0ł|900.00ł", "Water|100.00i"], expected: ["Kacchi 90000", "Water 10000"]),
+        Layout(name: "specks and look-alikes", rows: ["Kacchi", "2 х 450.0ł|900.0îŚ", "Water|100.00i"], expected: ["Kacchi 90000", "Water 10000"]),
         Layout(name: "line numbers and codes", rows: ["1. Kacchi|2|450.00|900.00", "2) 10023 Water|1|100.00|100.00"], expected: ["Kacchi 90000", "Water 10000"]),
         Layout(name: "more columns", rows: ["Kacchi|2|450.00|0.00|900.00", "Water|1|100.00|5%|100.00"], expected: ["Kacchi 90000", "Water 10000"]),
         Layout(name: "a number in the name", rows: ["Coca Cola 250", "2 x 450.00|900.00", "Water|100.00"], expected: ["Coca Cola 250 90000", "Water 10000"]),
@@ -131,11 +131,11 @@ struct ReceiptScanTests {
         let rows = ["CAFE", "Tea 1.00", "Green salad 2.00", "Pie 3.00", "Lamb shank 4.00", "Rice 5.00", "Subtotal 15.00", "Total 15.00"]
         let size = CGSize(width: 1000, height: 1000)
         let turn = CGAffineTransform(translationX: 500, y: 500).rotated(by: CGFloat(degrees) * .pi / 180).translatedBy(x: -500, y: -500)
-        func piece(_ text: String, minX: CGFloat, y: CGFloat) -> (String, CGPoint, CGPoint, CGPoint, CGPoint) {
+        func piece(_ text: String, minX: CGFloat, y: CGFloat) -> ReceiptReader.Piece {
             let width = CGFloat(text.count) * 18, centre = CGPoint(x: minX + width / 2, y: y).applying(turn)
             let box = CGRect(x: (centre.x - width / 2) / 1000, y: (centre.y - 15) / 1000, width: width / 1000, height: 0.03)
-            return (text, CGPoint(x: box.minX, y: box.maxY), CGPoint(x: box.maxX, y: box.maxY),
-                    CGPoint(x: box.minX, y: box.minY), CGPoint(x: box.maxX, y: box.minY))
+            return .init(text: text, topLeft: CGPoint(x: box.minX, y: box.maxY), topRight: CGPoint(x: box.maxX, y: box.maxY),
+                         bottomLeft: CGPoint(x: box.minX, y: box.minY), bottomRight: CGPoint(x: box.maxX, y: box.minY))
         }
         let found = rows.enumerated().flatMap { index, row in
             let y = 800 - CGFloat(index) * 60, words = row.split(separator: " ")
@@ -252,15 +252,14 @@ struct ScanModelTests {
         night = try hangouts.create(title: "Night", date: .now, people: [me, ana, rafi], currencyCode: "USD")
     }
 
-    /// Photos are stood in for by their text: "Bar;Beer|5.00;Total|5.00".
-    private func model() -> ScanModel {
-        ScanModel(hangout: night, service: receipts) { data, _ in
+    /// Photos are stood in for by their text: "Bar;Beer|5.00;Total|5.00". A "?" in front means it read badly.
+    private func model(helper: ReceiptHelper = .none) -> ScanModel {
+        ScanModel(hangout: night, service: receipts, helper: helper) { data, _ in
             guard let text = String(data: data, encoding: .utf8), !text.isEmpty else { throw ServiceError.notAPhoto }
-            let rows = text.components(separatedBy: ";")
-            return (data, rows.enumerated().flatMap { index, row in
-                row.components(separatedBy: "|").enumerated().map { column, piece in
-                    TextLine(text: piece, box: CGRect(x: Double(column) * 0.8, y: Double(index) * 0.1, width: 0.2, height: 0.05))
-                }
+            return .init(photo: data, rows: text.components(separatedBy: ";").map { row in
+                let isPoor = row.hasPrefix("?")
+                return ReceiptRow(text: (isPoor ? String(row.dropFirst()) : row).replacingOccurrences(of: "|", with: " "),
+                                  confidence: isPoor ? 0.3 : 1, strip: Data("strip".utf8))
             })
         }
     }
@@ -269,7 +268,8 @@ struct ScanModelTests {
 
     @Test func severalReceiptsBecomeExpensesWithHistory() async throws {
         let model = model()
-        try await model.add([photo("GREEN GARDEN;Steak|60.00;Salad|30.00;Tax|9.00;Total|99.00"), photo("Bar Nine;Beer|12.00;Total|12.00")])
+        try await model.add([photo("GREEN GARDEN;Steak|60.00;Salad|30.00;Tax|9.00;Total|99.00")])
+        try await model.add([photo("Bar Nine;Beer|12.00;Total|12.00")])
         #expect(model.receipts.map(\.title) == ["Green Garden", "Bar Nine"])
         #expect(model.combinedTotal == Money(minor: 11_100))
         model.receipts[0].items[0].members = [ana.id]
@@ -554,23 +554,11 @@ struct ScanModelTests {
         #expect(try third.container.mainContext.fetch(FetchDescriptor<Expense>()).first?.items?.isEmpty == true)
     }
 
-    @Test func aLongReceiptInTwoPhotos() async throws {
-        let model = model()
-        try await model.add([photo("Big Shop;Bread|3.00;Milk|2.00"), photo("Eggs|4.00;Subtotal|9.00;Total|9.00")])
-        #expect(model.warning(for: model.receipts[1]) != nil, "half a receipt doesn't add up")
-        model.joinPrevious(model.receipts[1].id)
-        #expect(model.receipts.count == 1)
-        #expect(model.receipts[0].items.map(\.title) == ["Bread", "Milk", "Eggs"])
-        #expect(model.receipts[0].pages.count == 2)
-        #expect(model.warning(for: model.receipts[0]) == nil)
-        #expect(model.combinedTotal == Money(minor: 900))
-    }
-
     @Test func badPhotosAndMissingTotals() async throws {
         let model = model()
         await #expect(throws: ServiceError.notAPhoto) { try await model.add([Data(), photo("Somewhere;no prices here")]) }
         #expect(model.receipts.count == 1, "the readable one is kept")
-        #expect(model.reading == 0)
+        #expect(!model.isWorking)
         #expect(!model.canSave)
         #expect(throws: ServiceError.invalidAmount) { try model.save() }
         model.receipts[0].totalText = "30"
