@@ -66,8 +66,14 @@ Receipt treats those exceptions as normal, shows its working for every number, a
 <td valign="top"><b>One page per night out</b><br>What was bought, who owes what, and anything waiting for you.</td>
 </tr>
 <tr>
-<td width="33%" align="center"><img src="docs/screenshots/scan.png" alt="Two scanned receipts, Green Garden and Corner Cafe, with their totals and a button to add both" width="250"></td>
-<td colspan="2" valign="middle"><b>Scan the receipts</b><br>Photograph one, or the whole evening's. The app reads what was bought, and you tap who had what; tax and tip follow what each person ordered.<br><br>It's all read on the iPhone, and nothing is added until you've checked it. If the items don't add up to what's printed, it says so.<br><br>Every photo and its text is kept with the hangout, so you can search for "pizza" a year from now.</td>
+<td width="33%" align="center"><img src="docs/screenshots/scan-review.png" alt="A scanned receipt from Green Garden: read clearly, everything adds up, with its items and who had what" width="250"></td>
+<td width="33%" align="center"><img src="docs/screenshots/scan-question.png" alt="The app asking what a worn line says, next to that line cut out of the photo" width="250"></td>
+<td width="33%" align="center"><img src="docs/screenshots/scan-list.png" alt="Two scanned receipts, Green Garden and Corner Cafe, with their totals and a button to add both" width="250"></td>
+</tr>
+<tr>
+<td valign="top"><b>Scan the receipt</b><br>Take one photo, or several of a long one: they become one receipt. Then tap who had what; tax and tip follow what each person ordered.</td>
+<td valign="top"><b>It asks when it can't tell</b><br>A line it couldn't read is shown next to the photo for you to fix. If the items don't add up to what's printed, it says so.</td>
+<td valign="top"><b>The whole evening's</b><br>Add as many receipts as you have. All of it is read on the iPhone, and each photo is kept, so you can search for "pizza" a year from now.</td>
 </tr>
 </table>
 
