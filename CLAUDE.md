@@ -30,7 +30,7 @@ iOS app (SwiftUI + SwiftData) for splitting hangout costs. Read `docs/` before c
 - Engine tests: `swift test --package-path Packages/SplitKit`
 - App logic tests on macOS (models, mapper, services; no simulator): `scripts/test-core-on-mac.sh`
 - Email service: `cd server && npm run check && npm test`; the user puts it online with `server/setup.sh`
-- Install on the connected iPhone: `scripts/install-on-iphone.sh` (signing team is set in `project.yml`; the build number is the git commit count)
+- Install on the connected iPhone: `scripts/install-on-iphone.sh` (a stripped release build; signing team is set in `project.yml`; the build number is the git commit count)
 - Version: raise `MARKETING_VERSION` in `project.yml` with each roadmap milestone (M9 = 0.9.0)
 - Redraw the mark (app icons, launch mark, nav-bar vector) into the asset catalog: `swiftc -O scripts/render-mark.swift -o /tmp/render-mark && /tmp/render-mark`. Don't hand-edit those images.
 - App tests: `scripts/test-core-on-mac.sh`, then a real iPhone on the latest iOS (27 now), after asking. **Don't test on iOS 18** (decided 24 December 2026); it's still the minimum version, so don't use newer API without a check.

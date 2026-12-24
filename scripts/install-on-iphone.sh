@@ -21,10 +21,13 @@ xcodegen generate >/dev/null
 # Every commit gets a higher build number, shown in Settings > About.
 NUMBER="$(git rev-list --count HEAD)"
 echo "Building $NUMBER for $DEVICE…"
-xcodebuild build -scheme Receipt -configuration Debug -destination "id=$DEVICE" \
-  -allowProvisioningUpdates -derivedDataPath "$BUILD" CURRENT_PROJECT_VERSION="$NUMBER" -quiet
+# Release: smaller and faster. DEPLOYMENT_POSTPROCESSING strips the debugging names, which "build" leaves in;
+# they stay next to the app in $BUILD (Receipt.app.dSYM), to make sense of a crash report.
+xcodebuild build -scheme Receipt -configuration Release -destination "id=$DEVICE" \
+  -allowProvisioningUpdates -derivedDataPath "$BUILD" CURRENT_PROJECT_VERSION="$NUMBER" \
+  DEPLOYMENT_POSTPROCESSING=YES -quiet
 
-APP="$BUILD/Build/Products/Debug-iphoneos/Receipt.app"
+APP="$BUILD/Build/Products/Release-iphoneos/Receipt.app"
 echo "Installing…"
 xcrun devicectl device install app --device "$DEVICE" "$APP" >/dev/null
 ID="$(awk '/APP_BUNDLE_ID:/ { print $2; exit }' project.yml)"
