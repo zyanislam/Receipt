@@ -150,6 +150,10 @@ Each milestone ends with something that works on a phone.
 ## M24 — Spending on paper
 - [x] Spending looks like the home page: the total and its bars on the black slip, cards on grey, friends as capsules. Tap a friend or a hangout to open it
 
+## M25 — Swipe to settle
+- [x] Swipe a friend to the left in a hangout, or hold their row, to mark everything they owe there as paid, with Undo
+- [x] PAID is stamped on their row, and bits of receipt fall when the last one pays. With Reduce Motion the stamp only appears and nothing falls
+
 ## Later
 - iCloud sync across your devices
 - Settling up in another currency

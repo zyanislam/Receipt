@@ -229,3 +229,52 @@ struct TrackingTests {
         #expect(HangoutKind(title: "Barbara's") == .other)
     }
 }
+
+@MainActor
+@Suite("Settling someone's tab")
+struct SettleTabTests {
+    let container: ModelContainer
+    let hangouts: HangoutService
+    let me: Person, ana: Person, rafi: Person
+    let night: Hangout
+
+    init() throws {
+        container = try AppEnvironment.makeModelContainer(inMemory: true)
+        let people = PeopleService(context: container.mainContext)
+        hangouts = HangoutService(context: container.mainContext)
+        me = try people.ensureMe()
+        ana = try people.add(name: "Ana")
+        rafi = try people.add(name: "Rafi")
+        night = try hangouts.create(title: "Night", date: .now, people: [me, ana, rafi], currencyCode: "USD")
+        let all = Set(night.memberIDs)
+        try hangouts.save(ExpenseDraft(id: UUID(), title: "Dinner", total: Money(minor: 9_000), payerID: me.id, participantIDs: all), in: night)
+        try hangouts.save(ExpenseDraft(id: UUID(), title: "Cab", total: Money(minor: 6_000), payerID: ana.id, participantIDs: all), in: night)
+    }
+
+    private func result() throws -> HangoutResult { try hangouts.calculate(night).get() }
+
+    /// Rafi owes two people: one swipe settles both, and one Undo takes both back.
+    @Test(arguments: [SettleUpStyle.simplified, .direct]) func oneSwipeSettlesEverythingTheyOwe(style: SettleUpStyle) throws {
+        try hangouts.setSettleUpStyle(style, of: night)
+        let before = try result()
+        #expect(before.transfers.filter { $0.from.rawValue == rafi.id }.count == 2)
+        let payments = try hangouts.settle(rafi.id, in: night)
+        #expect(payments.map(\.amountMinor).reduce(0, +) == 5_000 && payments.allSatisfy { $0.fromID == rafi.id && $0.kind == .settlement })
+        #expect(try result().isSettled(MemberID(rafi.id)))
+        #expect(try !result().transfers.contains { $0.from.rawValue == rafi.id })
+        // Again does nothing.
+        #expect(try hangouts.settle(rafi.id, in: night).isEmpty)
+        // One of them was already unticked on the Settle up page.
+        let ids = payments.map(\.id)
+        try hangouts.undo(payments[0])
+        try hangouts.undo(ids, in: night)
+        try hangouts.undo(ids, in: night)
+        #expect(try result() == before && (night.payments ?? []).isEmpty)
+    }
+
+    @Test func earlierPartPaymentsCountAndCreditorsHaveNothingToSettle() throws {
+        try hangouts.record(PaymentDraft(from: rafi.id, to: me.id, amount: Money(minor: 1_500)), in: night)
+        #expect(try hangouts.settle(rafi.id, in: night).map(\.amountMinor).reduce(0, +) == 3_500)
+        #expect(try hangouts.settle(me.id, in: night).isEmpty)
+    }
+}

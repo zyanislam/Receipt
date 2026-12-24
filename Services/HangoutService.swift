@@ -337,6 +337,14 @@ final class HangoutService {
                    in: hangout)
     }
 
+    /// Someone paid everything they still owe here, whoever it goes to. IOUs are between two friends and stay.
+    /// - Returns: what was recorded, to undo it. Empty when they owe nothing.
+    @discardableResult
+    func settle(_ person: UUID, in hangout: Hangout) throws -> [Payment] {
+        guard case .success(let result) = calculate(hangout) else { throw ServiceError.invalidPayment }
+        return try result.transfers.filter { $0.from.rawValue == person }.map { try checkOff($0, in: hangout) }
+    }
+
     /// Records a payment, full or partial. More than is owed is allowed: it shows as owed back.
     @discardableResult
     func record(_ draft: PaymentDraft, in hangout: Hangout) throws -> Payment {
@@ -373,6 +381,11 @@ final class HangoutService {
         let hangout = payment.hangout
         context.delete(payment)
         if let hangout { try touch(hangout) } else { try context.save() }
+    }
+
+    /// By id: one of them may have been undone already, somewhere else.
+    func undo(_ ids: [UUID], in hangout: Hangout) throws {
+        for payment in (hangout.payments ?? []) where ids.contains(payment.id) { try undo(payment) }
     }
 
     // MARK: Helpers

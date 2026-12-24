@@ -10,6 +10,9 @@ struct SettleView: View {
     @State private var paying: PaymentTarget?
     @State private var showingImage = false
     @State private var justPaid: JustPaid?
+    /// The payment being stamped.
+    @State private var stamped: UUID?
+    @State private var timesAllSquare = 0
     @State private var sending: Set<String> = []
     @State private var needsEmail: EmailTarget?
     @State private var emailText = ""
@@ -113,6 +116,7 @@ struct SettleView: View {
                             TransferLabel(from: payment.fromID, to: payment.toID,
                                           amount: Money(minor: payment.amountMinor), hangout: hangout,
                                           formatter: formatter, payment: payment)
+                                .paidStamp(stamped == payment.id)
                         }
                         .receiptRow()
                         .accessibilityHint("Marks this as not paid")
@@ -146,6 +150,7 @@ struct SettleView: View {
                 }
             }
         }
+        .paperFall(timesAllSquare)
         .animation(.snappy, value: payments.count)
         .animation(.snappy, value: services.mail.requests)
         .refreshable { await services.mail.refresh() }
@@ -267,6 +272,10 @@ struct SettleView: View {
             }
         }
         .receiptRow()
+        .swipeActions {
+            Button("Mark paid", systemImage: "checkmark") { markPaid(transfer, kind: kind, formatter: formatter) }
+                .tint(Theme.Color.swipeAction)
+        }
     }
 
     private func asked(_ request: PaymentRequest) -> String {
@@ -334,6 +343,12 @@ struct SettleView: View {
             let message = TransferLabel.spoken(from: transfer.from.rawValue, to: transfer.to.rawValue, amount: transfer.amount,
                                                hangout: hangout, formatter: formatter, done: true)
             justPaid = JustPaid(payment: payment, message: message)
+            stamped = payment.id
+            if (try? services.hangouts.calculate(hangout).get())?.transfers.isEmpty == true { timesAllSquare += 1 }
+            Task {
+                try? await Task.sleep(for: .seconds(1.6))
+                if stamped == payment.id { stamped = nil }
+            }
             AccessibilityNotification.Announcement(message).post()
         } catch {
             self.error = error

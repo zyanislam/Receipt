@@ -12,6 +12,22 @@ struct HangoutDetailView: View {
     @State private var showingImage = false
     @State private var scanning = false
     @State private var error: Error?
+    /// The last tab settled here, for the Undo bar.
+    @State private var justSettled: JustSettled?
+    /// Rows being stamped.
+    @State private var stamped: Set<UUID> = []
+    @State private var timesAllSquare = 0
+
+    struct JustSettled {
+        var payments: [UUID]
+        var message: String
+    }
+
+    /// To notice when someone's debt is gone, however it was paid: a swipe, Settle up or an emailed answer.
+    private struct Standing: Equatable {
+        var owing: Set<UUID>
+        var payments: Int
+    }
 
     enum ExpenseSheet: Identifiable {
         case new
@@ -133,20 +149,42 @@ struct HangoutDetailView: View {
             }
         }
         .safeAreaInset(edge: .bottom) {
-            ReceiptActionBar {
-                Button(hasExpenses ? "Expense" : "Add expense", systemImage: "plus") { expenseSheet = .new }
-                    .accessibilityLabel("Add expense")
-                    .buttonStyle(hasExpenses ? .receiptOutline : .receipt)
-                if hasExpenses {
-                    NavigationLink {
-                        SettleView(hangout: hangout)
-                    } label: {
-                        Text(result?.isSettled == true ? String(localized: "All square ✓") : String(localized: "Settle up"))
+            VStack(spacing: 0) {
+                if let justSettled {
+                    UndoBar(message: justSettled.message) { undo(justSettled) }
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+                ReceiptActionBar {
+                    Button(hasExpenses ? "Expense" : "Add expense", systemImage: "plus") { expenseSheet = .new }
+                        .accessibilityLabel("Add expense")
+                        .buttonStyle(hasExpenses ? .receiptOutline : .receipt)
+                    if hasExpenses {
+                        NavigationLink {
+                            SettleView(hangout: hangout)
+                        } label: {
+                            Text(result?.isSettled == true ? String(localized: "All square ✓") : String(localized: "Settle up"))
+                        }
+                        .buttonStyle(.receipt)
                     }
-                    .buttonStyle(.receipt)
                 }
             }
         }
+        .paperFall(timesAllSquare)
+        .onChange(of: Standing(owing: Set((result?.transfers ?? []).map(\.from.rawValue)), payments: hangout.payments?.count ?? 0)) { old, new in
+            // Not when a bill changed, or was deleted.
+            guard result != nil, new.payments > old.payments else { return }
+            stamp(old.owing.subtracting(new.owing))
+            if new.owing.isEmpty && !old.owing.isEmpty { timesAllSquare += 1 }
+        }
+        .animation(.snappy, value: justSettled?.message)
+        .task(id: justSettled?.payments) {
+            guard justSettled != nil else { return }
+            // Closes a request for what was just marked paid.
+            await services.mail.refresh()
+            try? await Task.sleep(for: .seconds(6))
+            if !Task.isCancelled { justSettled = nil }
+        }
+        .sensoryFeedback(.success, trigger: stamped) { old, new in new.count > old.count }
         .sensoryFeedback(.impact, trigger: hangout.totalMinor)
         .animation(.snappy, value: hangout.totalMinor)
         .animation(.snappy, value: services.mail.requests)
@@ -173,6 +211,32 @@ struct HangoutDetailView: View {
         .errorAlert($error)
     }
 
+    private func settle(_ person: Person, _ amount: Money) {
+        do {
+            let payments = try services.hangouts.settle(person.id, in: hangout)
+            guard !payments.isEmpty else { return }
+            let message = person.isMe ? String(localized: "You paid \(hangout.formatter.string(amount))")
+                                      : String(localized: "\(person.displayName) paid \(hangout.formatter.string(amount))")
+            justSettled = JustSettled(payments: payments.map(\.id), message: message)
+            AccessibilityNotification.Announcement(message).post()
+        } catch { self.error = error }
+    }
+
+    private func undo(_ settled: JustSettled) {
+        justSettled = nil
+        stamped = []
+        do { try services.hangouts.undo(settled.payments, in: hangout) } catch { self.error = error }
+    }
+
+    private func stamp(_ people: Set<UUID>) {
+        guard !people.isEmpty else { return }
+        stamped.formUnion(people)
+        Task {
+            try? await Task.sleep(for: .seconds(1.6))
+            stamped.subtract(people)
+        }
+    }
+
     private func personRow(_ person: Person, result: HangoutResult?, formatter: MoneyFormatter) -> some View {
         let member = MemberID(person.id)
         let owes = result?.responsibility[member] ?? .zero
@@ -186,6 +250,8 @@ struct HangoutDetailView: View {
                       paid.isPositive ? String(localized: "Paid \(formatter.string(paid))") : nil,
                       settled ? String(localized: "Square") : nil]
             .compactMap { $0 }.joined(separator: " · ")
+
+        let toPay = (result?.transfers ?? []).filter { $0.from == member }.map(\.amount).sum()
 
         return NavigationLink {
             BreakdownView(hangout: hangout, person: person)
@@ -209,9 +275,20 @@ struct HangoutDetailView: View {
                  detail.isEmpty ? nil : detail]
                     .compactMap { $0 }.joined(separator: ", ")
             )
+            .paidStamp(stamped.contains(person.id))
         }
         .receiptRow(rule: false)
+        // Both only repeat what Settle up does.
+        .contextMenu {
+            if toPay.isPositive {
+                Button("Settle \(formatter.string(toPay))", systemImage: "checkmark") { settle(person, toPay) }
+            }
+        }
         .swipeActions {
+            if toPay.isPositive {
+                Button("Settle \(formatter.string(toPay))", systemImage: "checkmark") { settle(person, toPay) }
+                    .tint(Theme.Color.swipeAction)
+            }
             if services.hangouts.canRemove(person, from: hangout) {
                 Button("Remove", systemImage: "person.badge.minus", role: .destructive) {
                     do { try services.hangouts.removeMember(person, from: hangout) } catch { self.error = error }
@@ -228,7 +305,7 @@ struct ExpenseRow: View {
 
     var body: some View {
         LeaderRow {
-            Text("\(Text(expense.title)) \(Text("(\([payer, expense.bill?.text].compactMap { $0 }.joined(separator: " · ")))").foregroundStyle(Theme.Color.textSecondary))")
+            Text("\(Text(expense.title)) \(Text("(\([payer, expense.bill?.text].compactMap { $0 }.joined(separator: " · ").replacing(" ", with: "\u{00A0}")))").foregroundStyle(Theme.Color.textSecondary))")
                 .font(Theme.Font.body)
                 .foregroundStyle(Theme.Color.textPrimary)
                 .lineLimit(2)
