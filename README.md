@@ -34,6 +34,13 @@ Receipt treats those exceptions as normal, shows its working for every number, a
 
 ## Features
 
+<div align="center">
+<img src="docs/screenshots/designs.png" alt="Friday dinner as six story-sized receipts: a cosy bistro bill, a ticket, a crumpled red slip, a diner check, an arcade game over screen and a newspaper front page">
+
+**Ten receipts to pick from.** Send the full one to your friends, or post a story with your own photo behind it.<br>
+A story leaves out who came and who owes whom.
+</div>
+
 <table>
 <tr>
 <td width="33%" align="center"><img src="docs/screenshots/expense.png" alt="Editing a $180 dinner split between five people, with a cocktail added for Maya and a fixed $20 for Sam" width="250"></td>
@@ -46,12 +53,12 @@ Receipt treats those exceptions as normal, shows its working for every number, a
 <td valign="top"><b>Settle up in fewer payments</b><br>Debts are netted. Check people off, record part payments, and undo mistakes.</td>
 </tr>
 <tr>
-<td width="33%" align="center"><img src="docs/screenshots/image.png" alt="A torn-paper receipt image listing items, shares and who pays whom" width="250"></td>
+<td width="33%" align="center"><img src="docs/screenshots/share.png" alt="Picking a design for the shared receipt, with Bistro chosen: items, shares, who pays whom and a small smiling receipt" width="250"></td>
 <td width="33%" align="center"><img src="docs/screenshots/people.png" alt="Friends as round profile circles, ringed in blue if they owe you and orange if you owe them" width="250"></td>
 <td width="33%" align="center"><img src="docs/screenshots/home-dark.png" alt="The home page in dark mode" width="250"></td>
 </tr>
 <tr>
-<td valign="top"><b>Send a real receipt</b><br>Share the night as an image or as text, in any app.</td>
+<td valign="top"><b>Send a real receipt</b><br>Pick a design, then save it or share it in any app. Or send it as text.</td>
 <td valign="top"><b>It remembers</b><br>Balances follow people across hangouts. A ring round each friend shows who owes whom.</td>
 <td valign="top"><b>Made with care</b><br>Dark mode, VoiceOver in plain words, large text and high contrast.</td>
 </tr>
@@ -75,9 +82,19 @@ Receipt treats those exceptions as normal, shows its working for every number, a
 <td valign="top"><b>It asks when it can't tell</b><br>A line it couldn't read is shown next to the photo for you to fix. If the items don't add up to what's printed, it says so.</td>
 <td valign="top"><b>The whole evening's</b><br>Add as many receipts as you have. All of it is read on the iPhone, and each photo is kept, so you can search for "pizza" a year from now.</td>
 </tr>
+<tr>
+<td width="33%" align="center"><img src="docs/screenshots/paid.png" alt="A hangout with PAID stamped across Leo's row" width="250"></td>
+<td width="33%" align="center"><img src="docs/screenshots/spending.png" alt="Spending: December's total and a bar for each month on a torn black slip, then what it went on and who with" width="250"></td>
+<td width="33%" align="center"><img src="docs/screenshots/story.png" alt="A story-sized receipt that looks like a boarding pass from home to Friday dinner" width="250"></td>
+</tr>
+<tr>
+<td valign="top"><b>Swipe to settle</b><br>Swipe a friend's row and their tab is stamped PAID. When the last one pays, bits of receipt fall down the page.</td>
+<td valign="top"><b>See where it goes</b><br>Your own share by month or year: what it was for, and who you were with.</td>
+<td valign="top"><b>Made for stories</b><br>Full screen, with your photo behind it if you like. Hide the amounts and the total is "Priceless".</td>
+</tr>
 </table>
 
-**Also in there:** every scanned item and its price kept with the expense · a Home Screen widget · a spending summary by month or year · payment links for WhatsApp or any other app · several payers on one bill · bills in another currency, at your own rate · Face ID lock · automatic backups to iCloud Drive · profile photos · tax and tip calculator · saved groups · rounding to whole amounts · search · pop-ups and an activity list · JSON backup and restore · CSV export · a sample hangout to play with (Settings → Try it out).
+**Also in there:** every scanned item and its price kept with the expense · a Home Screen widget · payment links for WhatsApp or any other app · several payers on one bill · bills in another currency, at your own rate · Face ID lock · automatic backups to iCloud Drive · profile photos · tax and tip calculator · saved groups · rounding to whole amounts · search · pop-ups and an activity list · JSON backup and restore · CSV export · a sample hangout to play with (Settings → Try it out).
 
 ### Optional: payments both sides agree on
 
