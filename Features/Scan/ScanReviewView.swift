@@ -82,10 +82,10 @@ struct ScanReviewView: View {
                 Button("Check them one by one") { asking = true }
                     .accessibilityIdentifier("checkDoubts")
             } else if model.isConfident(about: receipt) {
-                Label("Read clearly. Everything adds up.", systemImage: "checkmark.seal.fill")
+                Label("Everything adds up", systemImage: "checkmark.seal.fill")
                     .font(Theme.Font.headline)
             } else {
-                Label(receipt.items.isEmpty ? "No items could be read" : receipt.isOneAnyway ? "Compare the items with the photos" : receipt.hasPrintedSum ? "Nothing left to check" : "No printed total to compare with",
+                Label(receipt.items.isEmpty ? "No items could be read" : receipt.isOneAnyway ? "Compare the items with the photos" : receipt.hasPrintedSum && !receipt.namesChecked ? "It adds up, but check the names" : receipt.hasPrintedSum ? "Nothing left to check" : "No printed total to compare with",
                       systemImage: "doc.text.magnifyingglass")
                     .font(Theme.Font.headline)
             }
@@ -94,7 +94,7 @@ struct ScanReviewView: View {
                 Button("Photos", systemImage: "photo.on.rectangle") { addPhotos(false) }
             }
         } footer: {
-            Text(questions.isEmpty ? "Another photo is only needed if a part is missing."
+            Text(questions.isEmpty ? "Worn print can still fool me, so glance over the names."
                                    : "You can also save it as it is, or add a sharper photo and I'll put them together.")
         }
     }

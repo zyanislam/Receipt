@@ -66,7 +66,7 @@ Receipt treats those exceptions as normal, shows its working for every number, a
 <td valign="top"><b>One page per night out</b><br>What was bought, who owes what, and anything waiting for you.</td>
 </tr>
 <tr>
-<td width="33%" align="center"><img src="docs/screenshots/scan-review.png" alt="A scanned receipt from Green Garden: read clearly, everything adds up, with its items and who had what" width="250"></td>
+<td width="33%" align="center"><img src="docs/screenshots/scan-review.png" alt="A scanned receipt from Green Garden: everything adds up, with its items and who had what" width="250"></td>
 <td width="33%" align="center"><img src="docs/screenshots/scan-question.png" alt="The app asking what a worn line says, next to that line cut out of the photo" width="250"></td>
 <td width="33%" align="center"><img src="docs/screenshots/scan-list.png" alt="Two scanned receipts, Green Garden and Corner Cafe, with their totals and a button to add both" width="250"></td>
 </tr>

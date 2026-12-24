@@ -16,8 +16,14 @@ enum ReceiptChecker {
 
     /// 1 for the same text, 0 for nothing in common.
     static func likeness(_ a: String, _ b: String) -> Double {
+        let longest = max(a.lowercased().count, b.lowercased().count)
+        return longest == 0 ? 1 : 1 - Double(edits(a, b)) / Double(longest)
+    }
+
+    /// How many letters differ, whatever their case.
+    static func edits(_ a: String, _ b: String) -> Int {
         let a = Array(a.lowercased()), b = Array(b.lowercased())
-        guard !a.isEmpty || !b.isEmpty else { return 1 }
+        guard !a.isEmpty, !b.isEmpty else { return max(a.count, b.count) }
         var row = Array(0...b.count)
         for i in 1..<(a.count + 1) {
             var diagonal = row[0]
@@ -28,7 +34,7 @@ enum ReceiptChecker {
                 row[j] = cost
             }
         }
-        return 1 - Double(row[b.count]) / Double(max(a.count, b.count))
+        return row[b.count]
     }
 
     /// Not how a name is written: "Glok1", "Ch8ospàt211", "฿ickt", "IxSchnitzel". Sizes like "250ml" are fine.
@@ -46,17 +52,24 @@ enum ReceiptChecker {
     static func name(_ read: String, guess: (text: String, isSure: Bool)?) -> (name: String, doubt: ReceiptDoubt?) {
         // "Item" stands for a price without a readable name.
         let isOdd = looksMisread(read) || read == String(localized: "Item")
-        guard let guess, !guess.text.isEmpty, guess.text != read else {
-            return (read, isOdd ? .name(suggestion: nil) : nil)
-        }
-        let close = likeness(read, guess.text), isFine = !looksMisread(guess.text)
+        guard let guess, !guess.text.isEmpty else { return (read, isOdd ? .name(suggestion: nil) : nil) }
+        // "liramisu" looks like a word, but not one the model knows. A right name it doesn't know is asked about too:
+        // better one question too many than claiming to be sure.
+        if guess.text == read { return (read, isOdd || !guess.isSure ? .name(suggestion: nil) : nil) }
+        let edits = edits(read, guess.text), close = likeness(read, guess.text), isFine = !looksMisread(guess.text)
         if isOdd {
             // A bad line: a near guess is almost surely right, a far one is worth asking about.
-            if guess.isSure && isFine && close >= 0.7 { return (guess.text, nil) }
+            if guess.isSure && isFine && edits <= 2 && close >= 0.7 { return (guess.text, nil) }
             return (read, .name(suggestion: guess.isSure && isFine ? guess.text : nil))
         }
-        // It read well, so only a small slip is corrected, never another word.
-        return (guess.isSure && isFine && close >= 0.8 ? guess.text : read, nil)
+        guard guess.isSure else { return (read, .name(suggestion: nil)) }
+        // The model likes capitals and drops accents. The receipt knows better.
+        if read.compare(guess.text, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame { return (read, nil) }
+        // One wrong letter is corrected. With more it's another word: "Gred salmor" became "Red salmon", but it was grilled.
+        if isFine && edits == 1 && close >= 0.8 { return (guess.text, nil) }
+        // It only left something out, such as "250ml".
+        if read.localizedCaseInsensitiveContains(guess.text) { return (read, nil) }
+        return (read, .name(suggestion: isFine && close >= 0.5 ? guess.text : nil))
     }
 
     // MARK: Items
