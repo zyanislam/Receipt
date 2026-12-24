@@ -26,13 +26,23 @@ enum SplitInputMapper {
     }
 
     static func expenseInput(_ expense: Expense) -> ExpenseInput {
-        ExpenseInput(
+        let rules = orderedRules(expense.rules ?? [], in: expense.hangout).compactMap(rule)
+        return ExpenseInput(
             id: ExpenseID(expense.id),
             total: Money(minor: expense.totalMinor),
             payer: MemberID(expense.payerID),
             coPayers: Dictionary(uniqueKeysWithValues: expense.coPayers.map { (MemberID($0), Money(minor: $1)) }),
             participants: Set(expense.participantIDs.map(MemberID.init)),
-            rules: orderedRules(expense.rules ?? [], in: expense.hangout).compactMap(rule)
+            rules: rules + (expense.itemsDecide ? itemRules(expense.itemDrafts, total: Money(minor: expense.totalMinor), besides: rules,
+                                                            participants: expense.participantIDs) : [])
+        )
+    }
+
+    /// What each person had, as extras. Never stored: it's an answer, and answers go stale.
+    static func itemRules(_ items: [ItemDraft], total: Money, besides rules: [Rule], participants: [UUID]) -> [Rule] {
+        ReceiptSplit.rules(
+            items: items.map { ReceiptItem(title: $0.title, amount: $0.amount, members: $0.memberIDs.map(MemberID.init)) },
+            total: total, besides: rules, participants: Set(participants.map(MemberID.init))
         )
     }
 

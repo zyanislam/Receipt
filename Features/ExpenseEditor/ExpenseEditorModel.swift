@@ -37,10 +37,11 @@ final class ExpenseEditorModel {
         self.draftID = expense?.id ?? UUID()
         self.memberRules = service.memberRules(in: expense)
         let items = (expense?.orderedItems ?? []).map {
-            Item(title: $0.title, amountText: hangout.formatter.editingString(Money(minor: $0.amountMinor)))
+            Item(title: $0.title, amountText: hangout.formatter.editingString(Money(minor: $0.amountMinor)), members: Set($0.memberIDs))
         }
         self.items = items
-        self.savedItems = items
+        self.hadItems = !items.isEmpty
+        self.itemsDecide = expense?.itemsDecide ?? false
         self.receipt = expense.flatMap { expense in (hangout.receipts ?? []).first { $0.expenseID == expense.id } }
 
         let members = hangout.orderedPeople
@@ -105,20 +106,25 @@ final class ExpenseEditorModel {
         var id = UUID()
         var title: String
         var amountText: String
+        /// Who had it. Empty = everyone.
+        var members: Set<UUID> = []
 
         fileprivate var name: String { title.trimmingCharacters(in: .whitespacesAndNewlines) }
         /// Added but never filled in.
         fileprivate var isBlank: Bool { name.isEmpty && amountText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
     }
 
-    /// What was on the receipt. Fixing it never changes the total or who owes what.
+    /// What was on the receipt. Fixing it never changes the total.
     var items: [Item]
-    private let savedItems: [Item]
+    private let hadItems: Bool
     /// The scan this expense came from, if its photo and text are still kept.
     private let receipt: ReceiptRecord?
 
+    /// Fixing an item, or who had it, changes what people owe. Off for expenses scanned before items were linked.
+    let itemsDecide: Bool
+
     /// Only for scanned expenses, including older ones that have no list yet.
-    var showsItems: Bool { !savedItems.isEmpty || receipt != nil }
+    var showsItems: Bool { hadItems || receipt != nil }
     var receiptPhoto: Data? { receipt?.photo }
 
     @discardableResult
@@ -141,11 +147,29 @@ final class ExpenseEditorModel {
         filledItems.contains { price(of: $0) == nil } ? String(localized: "An item needs a price above zero.") : nil
     }
 
-    /// Nil when nothing was fixed, which leaves the saved list alone.
-    private var changedItems: [ItemDraft]? {
-        guard filledItems != savedItems else { return nil }
+    /// The list to save. `HangoutService` compares it with what's saved now and leaves that alone when it's the same.
+    /// Nil for expenses that never had a receipt.
+    private var itemDrafts: [ItemDraft]? {
+        guard showsItems else { return nil }
         return filledItems.compactMap { item in
-            price(of: item).map { ItemDraft(title: item.name.isEmpty ? String(localized: "Item") : item.name, amount: $0) }
+            price(of: item).map {
+                ItemDraft(title: item.name.isEmpty ? String(localized: "Item") : item.name, amount: $0,
+                          memberIDs: members.map(\.id).filter(item.members.contains))
+            }
+        }
+    }
+
+    /// "Maya, Leo". Nil for everyone.
+    func who(had item: Item) -> String? {
+        let names = members.filter { item.members.contains($0.id) }.map(\.displayName)
+        return names.isEmpty ? nil : names.joined(separator: ", ")
+    }
+
+    /// What someone had, with its part of the tax and tip.
+    func receiptItems(of person: UUID) -> [MemberRules.Extra] {
+        guard itemsDecide, let draft else { return [] }
+        return service.itemRules(draft, in: hangout).compactMap { rule in
+            if case .extra(let member, let title, let amount) = rule, member.rawValue == person { .init(title: title, amount: amount) } else { nil }
         }
     }
 
@@ -219,7 +243,9 @@ final class ExpenseEditorModel {
     }
 
     func ruleSummary(for person: UUID) -> String? {
-        RuleText(hangout: hangout).summary(rules(for: person), scope: .expense)
+        var all = rules(for: person)
+        all.extras = receiptItems(of: person) + all.extras
+        return RuleText(hangout: hangout).summary(all, scope: .expense)
     }
 
     // MARK: Preview
@@ -235,7 +261,8 @@ final class ExpenseEditorModel {
             participantIDs: participantIDs,
             memberRules: memberRules,
             calculator: usesCalculator ? calculatorInputs : nil,
-            items: changedItems
+            items: itemDrafts,
+            itemsDecide: expense == nil ? nil : itemsDecide
         )
     }
 

@@ -72,19 +72,7 @@ struct ScanReviewView: View {
         if isOpen {
             VStack(alignment: .leading, spacing: Theme.Space.s) {
                 ItemFields(title: item.title, amountText: item.amountText, formatter: model.formatter)
-                ChipRow {
-                    Button("Everyone") { item.wrappedValue.members = [] }
-                        .buttonStyle(.receiptChip(isOn: item.wrappedValue.members.isEmpty))
-                    ForEach(model.members) { person in
-                        let isOn = item.wrappedValue.members.contains(person.id)
-                        Button(person.displayName) {
-                            if isOn { item.wrappedValue.members.remove(person.id) } else { item.wrappedValue.members.insert(person.id) }
-                        }
-                        .buttonStyle(.receiptChip(isOn: isOn))
-                        .accessibilityAddTraits(isOn ? .isSelected : [])
-                    }
-                }
-                .sensoryFeedback(.selection, trigger: item.wrappedValue.members)
+                WhoHadIt(selection: item.members, members: model.members)
                 HStack {
                     Button("Remove", systemImage: "trash") {
                         let id = item.wrappedValue.id

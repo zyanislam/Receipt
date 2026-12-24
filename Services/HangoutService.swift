@@ -2,12 +2,6 @@ import Foundation
 import SplitKit
 import SwiftData
 
-/// One line of a receipt: what it was, and its printed price.
-struct ItemDraft: Equatable {
-    var title: String
-    var amount: Money
-}
-
 /// An expense as the editor holds it, before saving.
 struct ExpenseDraft {
     var id: UUID
@@ -22,8 +16,10 @@ struct ExpenseDraft {
     var memberRules: [UUID: MemberRules] = [:]
     /// Calculator inputs, when the total came from subtotal + tax + tip.
     var calculator: BillCalculator.Inputs?
-    /// What was on the receipt, to show later. Nil leaves the saved list alone. Never part of the maths.
+    /// What was on the receipt. Nil leaves the saved list alone.
     var items: [ItemDraft]?
+    /// Whether who had what decides the shares. Nil keeps what's saved; off for a new expense.
+    var itemsDecide: Bool?
 }
 
 /// A payment as the payment sheet holds it.
@@ -169,6 +165,7 @@ final class HangoutService {
         for expense in hangout.expenses ?? [] {
             if expense.payerID == id || expense.coPayerIDs.contains(id) || expense.participantIDs.contains(id) { return false }
             if (expense.rules ?? []).contains(where: { $0.memberID == id || $0.covererID == id }) { return false }
+            if (expense.items ?? []).contains(where: { $0.memberIDs.contains(id) }) { return false }
         }
         if (hangout.rules ?? []).contains(where: { $0.memberID == id || $0.covererID == id }) { return false }
         if (hangout.payments ?? []).contains(where: { $0.fromID == id || $0.toID == id }) { return false }
@@ -228,10 +225,11 @@ final class HangoutService {
             record.expense = expense
             context.insert(record)
         }
-        if let items = draft.items {
+        if let decide = draft.itemsDecide { expense.itemsDecide = decide }
+        if let items = draft.items, items != expense.itemDrafts {
             for item in expense.items ?? [] { context.delete(item) }
             for (index, item) in items.enumerated() {
-                let saved = ExpenseItem(title: item.title, amountMinor: item.amount.minor, sortIndex: index)
+                let saved = ExpenseItem(title: item.title, amountMinor: item.amount.minor, sortIndex: index, memberIDs: item.memberIDs)
                 saved.expense = expense
                 context.insert(saved)
             }
@@ -361,6 +359,14 @@ final class HangoutService {
 
     // MARK: Helpers
 
+    /// The part of someone's share that comes from the receipt's items, as extras.
+    func itemRules(_ draft: ExpenseDraft, in hangout: Hangout) -> [Rule] {
+        let saved = (hangout.expenses ?? []).first { $0.id == draft.id }
+        guard draft.itemsDecide ?? saved?.itemsDecide ?? false else { return [] }
+        return SplitInputMapper.itemRules(draft.items ?? saved?.itemDrafts ?? [], total: draft.total, besides: expenseRules(draft),
+                                          participants: storedParticipants(draft.participantIDs, in: hangout))
+    }
+
     private func expenseInput(_ draft: ExpenseDraft, in hangout: Hangout) -> ExpenseInput {
         ExpenseInput(
             id: ExpenseID(draft.id),
@@ -368,7 +374,7 @@ final class HangoutService {
             payer: MemberID(draft.payerID),
             coPayers: Dictionary(uniqueKeysWithValues: draft.coPayers.map { (MemberID($0), $1) }),
             participants: Set(storedParticipants(draft.participantIDs, in: hangout).map(MemberID.init)),
-            rules: expenseRules(draft)
+            rules: expenseRules(draft) + itemRules(draft, in: hangout)
         )
     }
 

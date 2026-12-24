@@ -140,22 +140,15 @@ final class ScanModel {
     func draft(for receipt: Receipt) -> ExpenseDraft? {
         guard let total = total(of: receipt) else { return nil }
         let order = members.map(\.id)
-        let items = receipt.items.map { item in
-            ReceiptItem(title: item.title, amount: formatter.money(from: item.amountText) ?? .zero,
-                        members: order.filter(item.members.contains).map(MemberID.init))
-        }
-        var rules: [UUID: MemberRules] = [:]
-        for extra in ReceiptSplit.extras(items: items, total: total) {
-            let title = extra.among > 1 ? "\(extra.title) ÷\(extra.among)" : extra.title
-            rules[extra.member.rawValue, default: MemberRules()].extras.append(.init(title: title, amount: extra.amount))
+        let items = receipt.items.compactMap { item -> ItemDraft? in
+            guard let amount = formatter.money(from: item.amountText), amount.isPositive else { return nil }
+            let name = item.title.trimmingCharacters(in: .whitespacesAndNewlines)
+            return ItemDraft(title: name.isEmpty ? String(localized: "Item") : name, amount: amount,
+                             memberIDs: order.filter(item.members.contains))
         }
         let title = receipt.title.trimmingCharacters(in: .whitespacesAndNewlines)
         return ExpenseDraft(id: receipt.id, title: title.isEmpty ? String(localized: "Receipt") : title, total: total,
-                            payerID: receipt.payerID, participantIDs: Set(order), memberRules: rules,
-                            items: items.filter(\.amount.isPositive).map { item in
-                                let name = item.title.trimmingCharacters(in: .whitespacesAndNewlines)
-                                return ItemDraft(title: name.isEmpty ? String(localized: "Item") : name, amount: item.amount)
-                            })
+                            payerID: receipt.payerID, participantIDs: Set(order), items: items, itemsDecide: true)
     }
 
     // MARK: Saving

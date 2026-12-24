@@ -1,7 +1,7 @@
 import Foundation
 import SwiftData
 
-extension SchemaV6 {
+extension SchemaV7 {
     /// A saved set of people ("Uni gang") for adding them to a hangout in one tap.
     @Model
     final class FriendGroup {
@@ -31,7 +31,7 @@ extension SchemaV6 {
     }
 }
 
-extension SchemaV6.FriendGroup {
+extension SchemaV7.FriendGroup {
     /// Members in order, leaving out archived people.
     var people: [Person] {
         (memberships ?? [])

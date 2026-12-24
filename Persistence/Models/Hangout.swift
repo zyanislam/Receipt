@@ -1,7 +1,7 @@
 import Foundation
 import SwiftData
 
-extension SchemaV6 {
+extension SchemaV7 {
     /// One outing. Stores facts only: shares, balances and transfers are computed by SplitKit.
     @Model
     final class Hangout {
@@ -62,7 +62,7 @@ extension SchemaV6 {
     }
 }
 
-extension SchemaV6.Hangout {
+extension SchemaV7.Hangout {
     var orderedPeople: [Person] { orderedMemberships.compactMap(\.person) }
     var memberIDs: [UUID] { orderedPeople.map(\.id) }
 
