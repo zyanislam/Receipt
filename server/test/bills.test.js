@@ -147,8 +147,10 @@ test("only people on the bill can answer, and only with its items", async () => 
 
 test("the app's list has no names, items or prices, and names can't inject HTML", async () => {
   const { link } = await send({ title: "<b>Garden</b>", people: [alex, { ...ana, name: "<script>x</script>" }], lines: [line(steak.id, "<img src=x>", "$24.00")] });
-  const text = JSON.stringify(await bills());
-  for (const secret of ["Alex", "script", "img", "Garden", "24"]) assert.ok(!text.includes(secret), secret);
+  const list = await bills();
+  assert.deepEqual(Object.keys(list[0]).sort(), ["answers", "id", "lines", "people"]);
+  // The whole price: the ids are random, and now and then have a "24" of their own.
+  for (const secret of ["Alex", "script", "img", "Garden", "24.00"]) assert.ok(!JSON.stringify(list).includes(secret), secret);
   for (const query of ["", `?who=${ana.id}`]) assert.doesNotMatch(await get(link, query), /<script>|<img|<b>/);
   await pick(link, ana, steak);
   assert.doesNotMatch(await get(link, `?who=${ana.id}`), /<script>|<img|<b>/);
