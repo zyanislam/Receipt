@@ -167,7 +167,7 @@ Each milestone ends with something that works on a phone.
 - [x] Nothing changes until you've looked at it: tick your own, fix what's wrong, see what everyone's part comes to, then use it (`BillPicks`, `PicksModel`, `PicksPage`)
 - [x] An answer changes only that person's part. Sending a fixed bill again keeps the link and the other answers
 - [x] What was online is deleted once the picks are used, or after 30 days
-- [ ] Update the online service (`npx wrangler deploy`)
+- [x] The online service has it (26 December 2026). Requests and links made by the version before keep working
 
 ## Later
 - iCloud sync across your devices
