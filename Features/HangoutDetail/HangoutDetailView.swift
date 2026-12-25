@@ -14,8 +14,8 @@ struct HangoutDetailView: View {
     @State private var error: Error?
     /// The last tab settled here, for the Undo bar.
     @State private var justSettled: JustSettled?
-    /// Rows being stamped.
-    @State private var stamped: Set<UUID> = []
+    /// People who just paid.
+    @State private var ticked: Set<UUID> = []
     @State private var timesAllSquare = 0
 
     struct JustSettled {
@@ -177,7 +177,7 @@ struct HangoutDetailView: View {
         .onChange(of: Standing(owing: Set((result?.transfers ?? []).map(\.from.rawValue)), payments: hangout.payments?.count ?? 0)) { old, new in
             // Not when a bill changed, or was deleted.
             guard result != nil, new.payments > old.payments else { return }
-            stamp(old.owing.subtracting(new.owing))
+            tick(old.owing.subtracting(new.owing))
             if new.owing.isEmpty && !old.owing.isEmpty { timesAllSquare += 1 }
         }
         .animation(.snappy, value: justSettled?.message)
@@ -188,7 +188,7 @@ struct HangoutDetailView: View {
             try? await Task.sleep(for: .seconds(6))
             if !Task.isCancelled { justSettled = nil }
         }
-        .sensoryFeedback(.success, trigger: stamped) { old, new in new.count > old.count }
+        .sensoryFeedback(.success, trigger: ticked) { old, new in new.count > old.count }
         .sensoryFeedback(.impact, trigger: hangout.totalMinor)
         .animation(.snappy, value: hangout.totalMinor)
         .animation(.snappy, value: services.mail.requests)
@@ -233,16 +233,16 @@ struct HangoutDetailView: View {
 
     private func undo(_ settled: JustSettled) {
         justSettled = nil
-        stamped = []
+        ticked = []
         do { try services.hangouts.undo(settled.payments, in: hangout) } catch { self.error = error }
     }
 
-    private func stamp(_ people: Set<UUID>) {
+    private func tick(_ people: Set<UUID>) {
         guard !people.isEmpty else { return }
-        stamped.formUnion(people)
+        ticked.formUnion(people)
         Task {
             try? await Task.sleep(for: .seconds(1.6))
-            stamped.subtract(people)
+            ticked.subtract(people)
         }
     }
 
@@ -284,7 +284,7 @@ struct HangoutDetailView: View {
                  detail.isEmpty ? nil : detail]
                     .compactMap { $0 }.joined(separator: ", ")
             )
-            .paidStamp(stamped.contains(person.id))
+            .paidTick(ticked.contains(person.id))
         }
         .receiptRow(rule: false)
         // Both only repeat what Settle up does.

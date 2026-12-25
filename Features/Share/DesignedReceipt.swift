@@ -324,8 +324,8 @@ struct DesignedReceipt: View {
         }
         .padding(Theme.Space.l)
         .background(look.paper)
-        .overlay { Rectangle().strokeBorder(look.ink, lineWidth: Theme.Stroke.stamp) }
-        .overlay { Rectangle().strokeBorder(look.accent, lineWidth: Theme.Stroke.stamp).padding(Theme.Stroke.stamp * 2) }
+        .overlay { Rectangle().strokeBorder(look.ink, lineWidth: Theme.Stroke.heavy) }
+        .overlay { Rectangle().strokeBorder(look.accent, lineWidth: Theme.Stroke.heavy).padding(Theme.Stroke.heavy * 2) }
     }
 
     // MARK: Gazette

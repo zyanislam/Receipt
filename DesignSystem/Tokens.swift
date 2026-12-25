@@ -136,6 +136,9 @@ enum Theme {
         /// A hangout's picture.
         static let tile: CGFloat = 46
         static let selectionMark: CGFloat = 30
+        /// The tick over a row that was just paid, and the one when everybody is square.
+        static let paidTick: CGFloat = 40
+        static let paidTickLarge: CGFloat = 72
         static let button: CGFloat = 54
         /// A small choice chip; its tap area is still `tapTarget`.
         static let chip: CGFloat = 34
@@ -182,7 +185,7 @@ enum Theme {
         static let dash: [CGFloat] = [4, 3]
         static let dot: [CGFloat] = [1, 3]
         static let button: CGFloat = 1.5
-        static let stamp: CGFloat = 3
+        static let heavy: CGFloat = 3
         /// The ring round a profile circle: who owes whom.
         static let ring: CGFloat = 3
         /// Around each dot in an `AvatarStack`.
