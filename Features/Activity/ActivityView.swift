@@ -13,12 +13,13 @@ struct ActivityView: View {
         let updates = services.mail.updates
         NavigationStack {
             List {
-                if toConfirm.isEmpty && updates.isEmpty {
+                if toConfirm.isEmpty && updates.isEmpty && services.mail.picks().isEmpty {
                     ContentUnavailableView("Nothing new", systemImage: "bell",
-                                           description: Text("When friends answer your emails, it shows up here."))
+                                           description: Text("When friends answer, it shows up here."))
                         .receiptRow(rule: false)
                 }
                 ConfirmSection(error: $error)
+                PicksSection()
                 if !updates.isEmpty {
                     Section {
                         ForEach(updates, id: \.activity.id) { update in

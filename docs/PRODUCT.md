@@ -104,6 +104,8 @@ Pay by bank transfer.
 
 Later: a designed image card (from the design you provide).
 
+**Friends pick their items** (needs the online service): *Let friends pick* on a saved bill makes one link for everyone who shares it. They tap their name and tick what they had. The hangout shows how many have picked, Settle up says its amounts may still change, and the bill itself changes only when you've checked the picks and tap *Use these*. What nobody ticks stays shared by everyone.
+
 ## 9. Settings
 
 App-wide defaults for new hangouts (each hangout can change its own in Hangout settings):

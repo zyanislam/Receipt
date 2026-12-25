@@ -13,7 +13,7 @@ struct ClaimRow: View {
     @Environment(AppServices.self) private var services
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var working = false
-    @State private var link: PaymentLink?
+    @State private var link: FriendLink?
 
     var body: some View {
         let receiver = hangout.person(request.receiverID)
@@ -29,7 +29,7 @@ struct ClaimRow: View {
             }
         }
         .disabled(working)
-        .paymentLinkSheet($link)
+        .friendLinkSheet($link)
     }
 
     private var actions: AnyLayout {

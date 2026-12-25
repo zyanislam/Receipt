@@ -1,7 +1,8 @@
 import { message, requestPage } from "./html.ts";
+import { billPage } from "./bill.ts";
 import { LINK_LENGTH, same, signature } from "./links.ts";
 import type { Env, Role } from "./types.ts";
-import { Invalid, isUUID, parseEmail, parseRequest } from "./validate.ts";
+import { Invalid, isUUID, parseBill, parseEmail, parseRequest } from "./validate.ts";
 
 export { Book } from "./book.ts";
 
@@ -14,10 +15,11 @@ export default {
     try {
       if (url.pathname.startsWith("/v1/")) return await api(request, env, url);
       if (url.pathname.startsWith("/p/")) return await link(request, env, url);
+      if (url.pathname.startsWith("/b/")) return await billLink(request, env, url);
     } catch (error) {
       if (error instanceof Invalid) return json({ error: "invalid", field: error.message }, 400);
       console.error("Request failed:", error instanceof Error ? error.message : "unknown");
-      return url.pathname.startsWith("/p/")
+      return /^\/[pb]\//.test(url.pathname)
         ? message("Something went wrong", "Nothing was changed. Try again in a minute.", 500)
         : json({ error: "server" }, 500);
     }
@@ -36,13 +38,24 @@ async function api(request: Request, env: Env, url: URL): Promise<Response> {
 
   const [, , resource, rawID, action] = url.pathname.split("/");
   const route = `${request.method} ${resource}`;
-  if (route === "GET requests" && !rawID) return json({ requests: await book(env).list() });
+  if (route === "GET requests" && !rawID) return json({ requests: await book(env).list(), bills: await book(env).listBills() });
   if (route === "DELETE requests" && !rawID) {
     await book(env).deleteEverything();
     return json({ ok: true });
   }
-  if (resource !== "requests" || !isUUID(rawID)) return json({ error: "notFound" }, 404);
+  if ((resource !== "requests" && resource !== "bills") || !isUUID(rawID)) return json({ error: "notFound" }, 404);
   const id = rawID.toLowerCase();
+
+  if (resource === "bills") {
+    if (request.method === "PUT" && !action) {
+      return json({ link: await book(env).putBill(id, parseBill(await request.json().catch(() => null)), url.origin) });
+    }
+    if (request.method === "POST" && action === "close") {
+      await book(env).closeBill(id);
+      return json({ ok: true });
+    }
+    return json({ error: "notFound" }, 404);
+  }
 
   const answer = (result: "ok" | "stopped" | "mailFailed") =>
     result === "ok" ? json({ ok: true }) : json({ error: result }, result === "stopped" ? 409 : 502);
@@ -67,10 +80,32 @@ async function api(request: Request, env: Env, url: URL): Promise<Response> {
   return json({ error: "notFound" }, 404);
 }
 
+const gone = () => message("This link doesn't work", "It may be old. Ask whoever sent it for a new one.", 404);
+
+/** For friends: the one link everybody on a bill gets. */
+async function billLink(request: Request, env: Env, url: URL): Promise<Response> {
+  const [, , id, given] = url.pathname.split("/");
+  if (!isUUID(id) || !given || !env.APP_KEY) return gone();
+  if (!(await same(given, (await signature(env.APP_KEY, id, "bill")).slice(0, LINK_LENGTH)))) return gone();
+
+  if (request.method === "POST") {
+    const form = await request.formData();
+    const who = form.get("who");
+    if (isUUID(who)) await book(env).answerBill(id, who, form.getAll("line").filter((l) => typeof l === "string"));
+    // Back to the page, so reloading doesn't post again.
+    const back = isUUID(who) ? `${url.pathname}?who=${who}` : url.pathname;
+    return new Response(null, { status: 303, headers: { location: back, "cache-control": "no-store" } });
+  }
+  if (request.method !== "GET" && request.method !== "HEAD") return new Response(null, { status: 405 });
+  const bill = await book(env).getBill(id);
+  if (!bill) return gone();
+  if (bill === "closed") return message("All done", "Everyone's part of this bill has been worked out. Nothing left to pick.");
+  return billPage(bill, url.pathname, url.searchParams.get("who"), url.searchParams.has("change"));
+}
+
 /** For friends: the signed link they were sent. */
 async function link(request: Request, env: Env, url: URL): Promise<Response> {
   const [, , id, role, given] = url.pathname.split("/");
-  const gone = () => message("This link doesn't work", "It may be old. Ask whoever sent it for a new one.", 404);
   if (!isUUID(id) || (role !== "payer" && role !== "receiver") || !given) return gone();
   if (!env.APP_KEY) return gone();
   const full = await signature(env.APP_KEY, id, role as Role);

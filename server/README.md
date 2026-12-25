@@ -1,6 +1,6 @@
 # Receipt's email service
 
-Tells friends what they owe, by email or a link you send yourself, and lets both sides confirm. It runs on your own Cloudflare account and
+Tells friends what they owe, by email or a link you send yourself, and lets both sides confirm. Also shows a bill to the whole group, so everyone can tick what they had. It runs on your own Cloudflare account and
 sends through your own Gmail, or a Resend or Brevo account. The app works without it.
 
 ## Set up (once)
@@ -41,14 +41,27 @@ the amount changed.
 - Friends can stop emails from their page; the app then can't email that address.
 - Finished requests are deleted after 30 days, anything else 90 days after its last change. The stop list stays.
 
+### Bills friends pick from
+One signed link for everyone on the bill (`/b/…`): tap your name, tick your items. No script, no cookies.
+
+- Opening it changes nothing, and its title doesn't name the bill, so a chat app's preview gives nothing away.
+- Each person's answer is stored apart and replaces only their own earlier one, so two people at once both count.
+- Whoever has the link sees the items and names, and can tick for someone else. That's why the app shows you the answers
+  before it uses them.
+- `PUT` again brings the page up to date under the same link. Items that read the same keep their ticks.
+- `close` deletes the items, names and answers straight away. Only the id stays for 30 days, to say it's done. A bill
+  nobody touches is deleted after 30 days too.
+
 ## API, for the app (`Authorization: Bearer APP_KEY`)
 | | |
 |---|---|
-| `GET /v1/requests` | Unfinished requests: ids, amounts and states, no names |
+| `GET /v1/requests` | Unfinished requests: ids, amounts and states, no names. And open bills: ids and who ticked which |
 | `PUT /v1/requests/:id` | Ask. The same id twice sends one email; with `byLink`, none |
 | `POST /v1/requests/:id/link` | The page of whoever acts next. 410 when nothing is left to do |
 | `POST /v1/requests/:id/…` | `claim`, `confirm`, `reject`, `remind`, `recorded`, `close` |
-| `DELETE /v1/requests` | Delete everything |
+| `PUT /v1/bills/:id` | Put a bill's page online or bring it up to date. Answers with its link |
+| `POST /v1/bills/:id/close` | The answers were used, or aren't wanted |
+| `DELETE /v1/requests` | Delete everything, bills too |
 
 ## Develop
 `npm run check` (types) and `npm test` (runs the real service with stand-in email providers; sends nothing).

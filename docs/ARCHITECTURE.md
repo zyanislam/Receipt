@@ -39,7 +39,7 @@ Rules:
 ```
 App/                 ReceiptApp (@main), AppServices (one of each service), RootView (the tabs), Router, Notifier, LockWindow
 Features/            one folder per screen: Hangouts (home), HangoutDetail, ExpenseEditor, Rules, Breakdown, Settle,
-                     Scan, Spending, People, Share, Activity, Settings
+                     Scan, Picks, Spending, People, Share, Activity, Settings
 Services/            HangoutService, PeopleService, LedgerService (balances with everyone), SpendingService,
                      ReceiptReader + ReceiptParser (photo → text → items), MailService, BackupService, AppLock,
                      WidgetService, Export/ImportService, MoneyFormatter…
@@ -48,7 +48,7 @@ DesignSystem/        Tokens.swift (colours, type, spacing) and Components/
 Packages/SplitKit/   the split engine: RuleBook (checks rules) → ExpenseSplitter (one bill) → HangoutCalculator
                      (the night) → Settlement (who pays whom); ReceiptSplit for scanned items
 Widget/              the Home Screen widget
-server/              the email and link service (Cloudflare Worker)
+server/              the email and link service, and the page where friends pick (Cloudflare Worker)
 ReceiptTests/        services, screen logic, storage and upgrades; ReceiptUITests/ taps through the app
 ```
 
@@ -129,6 +129,11 @@ A single entry point, `SplitEngine.calculate`, keeps view models trivial: map �
 Optional, in `server/` (Cloudflare Worker with one SQLite Durable Object; see its README). The phone stays
 the source of truth: `MailService` sends one payment at a time, reads back states, and turns a confirmed
 request into a `Payment` with the same id. The connection key is in the Keychain.
+
+It also has a page per bill where friends tick what they had. The bill's id is the expense's id, and each item's id is
+made from what's printed (`BillPicks.ids`), because saving a bill makes new `ExpenseItem`s. So the app needs no list of
+what it sent, and answers survive a fix to another item. What comes back is only a suggestion (`BillPicks.who`: your word,
+then the person's answer, then what the bill said) until `PicksModel.use()` saves it like any other edit.
 
 ## 10. Later-phase architecture notes
 
