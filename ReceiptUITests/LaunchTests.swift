@@ -45,6 +45,33 @@ final class LaunchTests: XCTestCase {
         XCTAssertTrue(square.waitForExistence(timeout: 5))
     }
 
+    /// Two bills in a row, as fast as it goes. The second used to open with the first one's contents and replace it.
+    @MainActor
+    func testNextBillStartsEmpty() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-ui-testing"]
+        app.launch()
+        app.buttons["Start a hangout"].tap()
+        let addField = app.textFields["Add someone new"]
+        addField.tap()
+        // Typed, but never added with the small button: Ana still comes along.
+        addField.typeText("Ana")
+        app.buttons["create"].tap()
+        let amount = app.textFields["Amount"], title = app.textFields["What was it?"]
+        for (value, name) in [("10", "First"), ("20", "Second")] {
+            tap(app.buttons["Add expense"].firstMatch, untilExists: amount)
+            XCTAssertNotEqual(amount.value as? String, "10", "a new bill starts empty")
+            amount.tap()
+            amount.typeText(value)
+            title.tap()
+            title.typeText(name)
+            app.buttons["save"].tap()
+        }
+        for name in ["First", "Second"] {
+            XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch.waitForExistence(timeout: 5))
+        }
+    }
+
     /// Add a friend with a photo from the library, and see them on People.
     @MainActor
     func testAddFriendWithPhoto() {

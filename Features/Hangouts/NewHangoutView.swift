@@ -40,7 +40,7 @@ struct NewHangoutView: View {
                             .focused($addingPerson)
                             .submitLabel(.done)
                             .onSubmit(addPerson)
-                        if !newName.trimmingCharacters(in: .whitespaces).isEmpty {
+                        if hasTypedName {
                             Button("Add", action: addPerson)
                         }
                     }
@@ -59,11 +59,11 @@ struct NewHangoutView: View {
             .scrollDismissesKeyboard(.interactively)
             .safeAreaInset(edge: .bottom) {
                 ReceiptActionBar(background: Theme.Color.surface) {
-                    Button(selected.count < 2
+                    Button(count < 2
                            ? String(localized: "Pick at least one friend")
-                           : String(localized: "Create for \(selected.count) people"), action: create)
+                           : String(localized: "Create for \(count) people"), action: create)
                         .buttonStyle(.receipt)
-                        .disabled(selected.count < 2)
+                        .disabled(count < 2)
                         .accessibilityIdentifier("create")
                 }
             }
@@ -85,7 +85,7 @@ struct NewHangoutView: View {
     }
 
     private func addPerson() {
-        guard !newName.trimmingCharacters(in: .whitespaces).isEmpty else { return }
+        guard hasTypedName else { return }
         do {
             let person = try services.people.add(name: newName)
             selected.insert(person.id)
@@ -96,9 +96,15 @@ struct NewHangoutView: View {
         }
     }
 
+    /// A name that's typed but not added yet counts too: nobody should be left out for one missed tap.
+    private var hasTypedName: Bool { !newName.trimmingCharacters(in: .whitespaces).isEmpty }
+    private var count: Int { selected.count + (hasTypedName ? 1 : 0) }
+
     private func create() {
         do {
-            let chosen = sortedPeople.filter { selected.contains($0.id) }
+            // The list of people only catches up later, so the new one is added here.
+            let typed = hasTypedName ? try services.people.add(name: newName) : nil
+            let chosen = sortedPeople.filter { selected.contains($0.id) && $0.id != typed?.id } + [typed].compactMap { $0 }
             let hangout = try services.hangouts.create(title: title, date: date, people: chosen)
             dismiss()
             onCreate(hangout)

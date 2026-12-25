@@ -153,6 +153,7 @@ Each milestone ends with something that works on a phone.
 ## M25 — Swipe to settle
 - [x] Swipe a friend to the left in a hangout, or hold their row, to mark everything they owe there as paid, with Undo
 - [x] PAID is stamped on their row, and bits of receipt fall when the last one pays. With Reduce Motion the stamp only appears and nothing falls
+- [x] A bill started while the last one is still closing no longer replaces it; a friend's name that's typed but not added still comes along (0.25.1)
 
 ## Later
 - iCloud sync across your devices

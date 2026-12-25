@@ -43,7 +43,9 @@ final class SampleData {
         let hangout = try hangouts.create(title: String(localized: "Sample dinner"), date: .now, people: [me] + friends)
         hangout.id = Self.hangoutID
         let unit = (0..<hangout.formatter.exponent).reduce(Int64(1)) { value, _ in value * 10 }
-        func money(_ major: Int64) -> Money { Money(minor: major * unit) }
+        // A dinner for four is 4,000 taka, but not 4,000 dollars.
+        let isStrong = ["USD", "EUR", "GBP", "CHF", "CAD", "AUD", "NZD", "SGD"].contains(hangout.currencyCode)
+        func money(_ major: Int64) -> Money { Money(minor: major * unit / (isStrong ? 25 : 1)) }
         let everyone = Set(hangout.memberIDs)
         try hangouts.save(ExpenseDraft(id: UUID(), title: String(localized: "Dinner"), total: money(4_000), payerID: me.id,
                                        participantIDs: everyone,

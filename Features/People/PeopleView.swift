@@ -8,18 +8,21 @@ struct PeopleView: View {
     /// Recalculate balances when any hangout changes.
     @Query private var hangouts: [Hangout]
 
-    @State private var addingPerson = false
+    /// A new one each time, so adding two friends in a row starts empty.
+    @State private var addingPerson: Fresh?
     @State private var showsArchived = false
     @State private var editingGroup: GroupTarget?
     @State private var error: Error?
 
+    struct Fresh: Identifiable { let id = UUID() }
+
     enum GroupTarget: Identifiable {
-        case new
+        case new(UUID)
         case edit(FriendGroup)
 
         var id: String {
             switch self {
-            case .new: "new"
+            case .new(let id): id.uuidString
             case .edit(let group): group.id.uuidString
             }
         }
@@ -35,7 +38,7 @@ struct PeopleView: View {
                         ContentUnavailableView {
                             Label("No friends yet", systemImage: "person.2")
                         } actions: {
-                            Button("Add a friend", systemImage: "plus") { addingPerson = true }
+                            Button("Add a friend", systemImage: "plus") { addingPerson = Fresh() }
                                 .buttonStyle(.receiptChip(isOn: true))
                         }
                         .frame(maxWidth: .infinity)
@@ -85,17 +88,17 @@ struct PeopleView: View {
                 if services.mail.isConnected { ActivityToolbarItem(services: services) }
                 ToolbarItem(placement: .primaryAction) {
                     Menu("Add", systemImage: "plus") {
-                        Button("Add a friend", systemImage: "person.badge.plus") { addingPerson = true }
-                        Button("New group", systemImage: "person.3") { editingGroup = .new }
+                        Button("Add a friend", systemImage: "person.badge.plus") { addingPerson = Fresh() }
+                        Button("New group", systemImage: "person.3") { editingGroup = .new(UUID()) }
                             .disabled(friends.isEmpty)
                     }
                 }
             }
-            .sheet(isPresented: $addingPerson) { NewPersonView() }
+            .sheet(item: $addingPerson) { NewPersonView().id($0.id) }
             .sheet(item: $editingGroup) { target in
                 switch target {
-                case .new: GroupEditorView(group: nil)
-                case .edit(let group): GroupEditorView(group: group)
+                case .new: GroupEditorView(group: nil).id(target.id)
+                case .edit(let group): GroupEditorView(group: group).id(target.id)
                 }
             }
             .errorAlert($error)
