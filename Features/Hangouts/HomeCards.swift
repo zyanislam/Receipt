@@ -58,12 +58,14 @@ struct PersonCapsule: View {
     }
 }
 
-/// What you're owed and what you owe, on a strip of ink-black receipt paper.
+/// What you're owed and what you owe, on a strip of ink-black receipt paper. Every currency gets a line of its own.
 struct BalanceSlip: View {
     let owedToMe: Amounts
     let iOwe: Amounts
 
     @Environment(\.dynamicTypeSize) private var typeSize
+
+    private var hasSeveral: Bool { max(owedToMe.byCurrency.count, iOwe.byCurrency.count) > 1 }
 
     var body: some View {
         TornSlip {
@@ -73,29 +75,75 @@ struct BalanceSlip: View {
                 Text("Nobody owes anyone anything.")
                     .font(Theme.Font.body)
                     .foregroundStyle(Theme.Color.slipSecondary)
+            } else if typeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: Theme.Space.m) {
+                    column(owed, hasSeveral ? Theme.Font.amountLarge : Theme.Font.amountHero)
+                    column(owe, Theme.Font.amountLarge)
+                }
             } else {
-                let layout = typeSize.isAccessibilitySize
-                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Space.m))
-                    : AnyLayout(HStackLayout(alignment: .bottom, spacing: Theme.Space.m))
-                layout {
-                    amount("Owed to you", owedToMe, Theme.Color.slipPositive, Theme.Font.amountHero)
-                    if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
-                    amount("You owe", iOwe, Theme.Color.slipNegative, Theme.Font.amountLarge)
+                // The first one with room for every amount in full.
+                ViewThatFits(in: .horizontal) {
+                    if !hasSeveral { sideBySide(Theme.Font.amountHero, alignment: .bottom) }
+                    sideBySide(Theme.Font.amountLarge, alignment: .top)
+                    VStack(spacing: Theme.Space.m) {
+                        row(owed)
+                        row(owe)
+                    }
                 }
             }
         }
     }
 
-    private func amount(_ title: LocalizedStringKey, _ amounts: Amounts, _ color: Color, _ font: Font) -> some View {
+    private struct Side {
+        let title: LocalizedStringKey
+        let lines: [String]
+        let color: Color
+    }
+
+    private var owed: Side { side("Owed to you", owedToMe, Theme.Color.slipPositive) }
+    private var owe: Side { side("You owe", iOwe, Theme.Color.slipNegative) }
+
+    private func side(_ title: LocalizedStringKey, _ amounts: Amounts, _ color: Color) -> Side {
+        Side(title: title, lines: amounts.isZero ? ["0"] : amounts.lines(), color: amounts.isZero ? Theme.Color.slipSecondary : color)
+    }
+
+    private func sideBySide(_ font: Font, alignment: VerticalAlignment) -> some View {
+        HStack(alignment: alignment, spacing: 0) {
+            column(owed, font)
+            Spacer(minLength: Theme.Space.s)
+            column(owe, Theme.Font.amountLarge)
+        }
+    }
+
+    private func column(_ side: Side, _ font: Font) -> some View {
         VStack(alignment: .leading, spacing: Theme.Space.xs) {
-            Text(title)
-                .font(Theme.Font.label)
-                .tracking(Theme.Tracking.label)
-                .textCase(.uppercase)
-                .foregroundStyle(Theme.Color.slipSecondary)
-            Text(amounts.isZero ? "0" : amounts.formatted())
+            title(side)
+            amounts(side, font)
+        }
+    }
+
+    /// Like a line on a receipt: what it is on the left, how much on the right.
+    private func row(_ side: Side) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: Theme.Space.m) {
+            title(side).fixedSize()
+            Spacer(minLength: 0)
+            VStack(alignment: .trailing, spacing: Theme.Space.xs) { amounts(side, Theme.Font.amountLarge) }
+        }
+    }
+
+    private func title(_ side: Side) -> some View {
+        Text(side.title)
+            .font(Theme.Font.label)
+            .tracking(Theme.Tracking.label)
+            .textCase(.uppercase)
+            .foregroundStyle(Theme.Color.slipSecondary)
+    }
+
+    private func amounts(_ side: Side, _ font: Font) -> some View {
+        ForEach(side.lines, id: \.self) { line in
+            Text(line)
                 .font(font)
-                .foregroundStyle(amounts.isZero ? Theme.Color.slipSecondary : color)
+                .foregroundStyle(side.color)
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
         }

@@ -133,11 +133,14 @@ struct PeopleView: View {
                     .foregroundStyle(Theme.Color.textPrimary)
                     .lineLimit(2)
                 if let amount {
-                    Text(amount.formatted())
-                        .font(Theme.Font.label)
-                        .foregroundStyle(color)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
+                    // A line for each currency.
+                    ForEach(amount.lines(), id: \.self) { line in
+                        Text(line)
+                            .font(Theme.Font.label)
+                            .foregroundStyle(color)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                    }
                 }
             }
             .multilineTextAlignment(.center)
