@@ -94,7 +94,7 @@ A story leaves out who came and who owes whom.
 </tr>
 </table>
 
-**Also in there:** every scanned item and its price kept with the expense · a Home Screen widget · payment links for WhatsApp or any other app · several payers on one bill · bills in another currency, at your own rate · Face ID lock · automatic backups to iCloud Drive · profile photos · tax and tip calculator · saved groups · rounding to whole amounts · search · pop-ups and an activity list · JSON backup and restore · CSV export · a sample hangout to play with (Settings → Try it out).
+**Also in there:** every scanned item and its price kept with the expense · a Home Screen widget · payment links for WhatsApp or any other app · several payers on one bill · bills in another currency, at your own rate · your year in receipts · Face ID lock · automatic backups to iCloud Drive · profile photos · tax and tip calculator · saved groups · rounding to whole amounts · search · pop-ups and an activity list · JSON backup and restore · CSV export · a sample hangout to play with (Settings → Try it out).
 
 ### Optional: payments both sides agree on
 

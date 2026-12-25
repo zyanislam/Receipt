@@ -10,6 +10,7 @@ final class AppServices {
     let hangouts: HangoutService
     let ledger: LedgerService
     let spending: SpendingService
+    let year: YearService
     let settings: AppSettings
     let export: ExportService
     let importer: ImportService
@@ -31,6 +32,7 @@ final class AppServices {
         importer = ImportService(context: context, people: people)
         ledger = LedgerService(context: context, hangouts: hangouts)
         spending = SpendingService(context: context, hangouts: hangouts)
+        year = YearService(context: context, hangouts: hangouts)
         mail = MailService(context: context, hangouts: hangouts, settings: settings, store: mailStore, defaults: defaults)
         lock = AppLock(defaults: defaults)
         widget = WidgetService(context: context, ledger: ledger, lock: lock, folder: widgetFolder)

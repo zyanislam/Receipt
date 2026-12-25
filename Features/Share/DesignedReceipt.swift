@@ -13,7 +13,14 @@ struct DesignedReceipt: View {
     }
 
     private var look: ReceiptLook { design.look }
-    private var words: ReceiptDesign.Words { design.words }
+    private var words: ReceiptDesign.Words {
+        var words = design.words
+        if let items = card.wording?.items { words.items = items }
+        if let total = card.wording?.total { words.total = total }
+        // "Thank you for tonight" is for one evening.
+        if card.wording != nil && (design == .cherry || design == .pop) { words.goodbye = String(localized: "Same again next year?") }
+        return words
+    }
     private var people: String { card.peopleCount == 1 ? String(localized: "1 person") : String(localized: "\(card.peopleCount) people") }
 
     @ViewBuilder
@@ -38,11 +45,11 @@ struct DesignedReceipt: View {
         VStack(alignment: .leading, spacing: Theme.Space.m) {
             HStack(spacing: Theme.Space.s) {
                 mark(Theme.Size.navMark)
-                label(String(localized: "Receipt"), look.ink)
+                label(card.wording?.above ?? String(localized: "Receipt"), look.ink)
             }
             VStack(alignment: .leading, spacing: Theme.Space.xs) {
                 Text(card.title).font(look.title).foregroundStyle(heading)
-                label(card.subtitle)
+                if !card.subtitle.isEmpty { label(card.subtitle) }
             }
             LookRule(look: look)
             bill
@@ -59,14 +66,14 @@ struct DesignedReceipt: View {
         VStack(spacing: Theme.Space.m) {
             VStack(spacing: Theme.Space.m) {
                 VStack(spacing: Theme.Space.xs) {
-                    Text("Thank you for coming to").textCase(.uppercase).font(look.label).foregroundStyle(look.ink)
+                    Text(card.wording?.above ?? String(localized: "Thank you for coming to")).textCase(.uppercase).font(look.label).foregroundStyle(look.ink)
                     Text(card.title).font(look.title).tracking(-1).foregroundStyle(look.accent)
                     HStack {
                         LookRule(look: look)
-                        Text(card.subtitle).font(look.label).foregroundStyle(look.faint).fixedSize()
+                        if !card.subtitle.isEmpty { Text(card.subtitle).font(look.label).foregroundStyle(look.faint).fixedSize() }
                         LookRule(look: look)
                     }
-                    Text(words.goodbye).font(look.body.italic()).foregroundStyle(look.ink).padding(.top, Theme.Space.s)
+                    Text(card.wording?.deck ?? words.goodbye).font(look.body.italic()).foregroundStyle(look.ink).padding(.top, Theme.Space.s)
                 }
                 .multilineTextAlignment(.center)
                 table
@@ -88,7 +95,7 @@ struct DesignedReceipt: View {
         VStack(spacing: Theme.Space.m) {
             Text(card.date).font(look.label).frame(maxWidth: .infinity, alignment: .trailing)
             VStack(spacing: -Theme.Space.s) {
-                Text("our").font(ReceiptLook.script)
+                Text(card.wording?.above.lowercased() ?? String(localized: "our")).font(ReceiptLook.script)
                 Text(card.title).font(look.title).tracking(-1)
             }
             .multilineTextAlignment(.center)
@@ -104,14 +111,16 @@ struct DesignedReceipt: View {
     /// Item and price between two lines, like a menu.
     private var table: some View {
         VStack(alignment: .leading, spacing: Theme.Space.s + 2) {
-            LookRule(look: look)
-            HStack {
-                label(words.items, look.ink)
-                Spacer()
-                if card.items.contains(where: { !$0.amount.isEmpty && $0.amount != "✓" }) { label(String(localized: "Price"), look.ink) }
+            if !card.items.isEmpty {
+                LookRule(look: look)
+                HStack {
+                    label(words.items, look.ink)
+                    Spacer()
+                    if card.wording == nil, card.items.contains(where: { !$0.amount.isEmpty && $0.amount != "✓" }) { label(String(localized: "Price"), look.ink) }
+                }
+                LookRule(look: look)
+                rows(card.items)
             }
-            LookRule(look: look)
-            rows(card.items)
             LookRule(look: look)
             HStack(alignment: .lastTextBaseline) {
                 Text(words.total).font(look.strong).foregroundStyle(look.ink)
@@ -127,9 +136,9 @@ struct DesignedReceipt: View {
     private var ticket: some View {
         VStack(spacing: -0.5) {
             VStack(spacing: Theme.Space.s) {
-                Text(card.kind.emoji).font(ReceiptLook.emoji)
+                Text(card.wording?.emoji ?? card.kind.emoji).font(ReceiptLook.emoji)
                 Text(card.title).font(look.title).foregroundStyle(look.ink)
-                Text(card.isSettled ? words.settled : String(localized: "Thanks for coming!")).font(look.body).foregroundStyle(look.faint)
+                Text(card.wording?.above ?? (card.isSettled ? words.settled : String(localized: "Thanks for coming!"))).font(look.body).foregroundStyle(look.faint)
             }
             .multilineTextAlignment(.center)
             .padding(Theme.Space.l)
@@ -143,9 +152,11 @@ struct DesignedReceipt: View {
                     fact(words.total, card.total)
                 }
                 fact(String(localized: "Guests"), people)
-                VStack(alignment: .leading, spacing: Theme.Space.s) { rows(card.items) }
-                    .padding(Theme.Space.m)
-                    .background(ReceiptLook.ticketPanel, in: RoundedRectangle(cornerRadius: Theme.Radius.tile))
+                if !card.items.isEmpty {
+                    VStack(alignment: .leading, spacing: Theme.Space.s) { rows(card.items) }
+                        .padding(Theme.Space.m)
+                        .background(ReceiptLook.ticketPanel, in: RoundedRectangle(cornerRadius: Theme.Radius.tile))
+                }
                 sharesAndDebts
             }
             .padding(Theme.Space.l)
@@ -172,13 +183,13 @@ struct DesignedReceipt: View {
                     Text("receipt").font(look.strong)
                 }
                 VStack(spacing: Theme.Space.xs) {
-                    Text("We survived").font(look.title.weight(.regular))
+                    Text(card.wording?.above ?? String(localized: "We survived")).font(look.title.weight(.regular))
                     Text(card.title).font(look.title)
-                    Text(card.subtitle).font(look.label).foregroundStyle(look.faint).padding(.top, Theme.Space.xs)
+                    if !card.subtitle.isEmpty { Text(card.subtitle).font(look.label).foregroundStyle(look.faint).padding(.top, Theme.Space.xs) }
                 }
                 .multilineTextAlignment(.center)
                 VStack(alignment: .leading, spacing: Theme.Space.m) {
-                    section(words.items) { rows(card.items) }
+                    if !card.items.isEmpty { section(words.items) { rows(card.items) } }
                     HStack(alignment: .lastTextBaseline) {
                         Text(words.total).font(look.strong)
                         Spacer()
@@ -221,6 +232,7 @@ struct DesignedReceipt: View {
                 box(String(localized: "Guests"), "\(card.peopleCount)")
             }
             .border(look.faint, width: Theme.Stroke.rule)
+            if let above = card.wording?.above { label(above) }
             Text(card.title).font(look.title).foregroundStyle(look.ink)
             bill
             Text(words.goodbye).font(ReceiptLook.sign).foregroundStyle(look.accent)
@@ -246,7 +258,7 @@ struct DesignedReceipt: View {
     private var boarding: some View {
         VStack(spacing: -0.5) {
             HStack {
-                Text("Boarding pass").font(look.strong)
+                Text(card.wording?.above ?? String(localized: "Boarding pass")).font(look.strong)
                 Spacer()
                 mark(Theme.Size.navMark, look.paper)
             }
@@ -300,9 +312,9 @@ struct DesignedReceipt: View {
                 HStack(spacing: Theme.Space.s) {
                     ForEach(0..<min(max(card.peopleCount, 1), 8), id: \.self) { _ in PixelHeart(color: look.accent) }
                 }
-                Text("Game over").textCase(.uppercase).font(look.title).foregroundStyle(look.accent)
+                Text(card.wording?.above ?? String(localized: "Game over")).textCase(.uppercase).font(look.title).foregroundStyle(look.accent)
                 Text(card.title).textCase(.uppercase).font(look.strong).foregroundStyle(ReceiptLook.arcadeScore)
-                label(card.subtitle)
+                if !card.subtitle.isEmpty { label(card.subtitle) }
             }
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity)
@@ -344,9 +356,10 @@ struct DesignedReceipt: View {
         .background(look.paper)
     }
 
-    private var headline: String { String(localized: "\(card.title) ends with one bill") }
+    private var headline: String { card.wording?.headline ?? String(localized: "\(card.title) ends with one bill") }
     private var story: String {
-        card.isSettled ? String(localized: "\(people), and everyone has paid. Experts are stunned.")
+        if let deck = card.wording?.deck { return deck }
+        return card.isSettled ? String(localized: "\(people), and everyone has paid. Experts are stunned.")
                        : String(localized: "\(people) were there. All of them went home happy.")
     }
 
@@ -355,7 +368,7 @@ struct DesignedReceipt: View {
     /// The items, the total, who pays what and who still owes whom.
     private var bill: some View {
         VStack(alignment: .leading, spacing: Theme.Space.m) {
-            section(words.items) { rows(card.items) }
+            if !card.items.isEmpty { section(words.items) { rows(card.items) } }
             HStack(alignment: .lastTextBaseline) {
                 label(words.total, look.ink)
                 Spacer()
@@ -494,7 +507,7 @@ struct ReceiptPicture: View {
     /// At three pixels to a point: a story is exactly 1080 × 1920.
     @MainActor
     static func render(_ card: ShareCard, design: ReceiptDesign, format: ReceiptFormat, showsAmounts: Bool = true, photo: UIImage? = nil, scale: CGFloat = 3) -> UIImage? {
-        let card = format == .story ? card.story(showsAmounts: showsAmounts) : card
+        let card = format == .story && !card.isStory ? card.story(showsAmounts: showsAmounts) : card
         guard let receipt = image(DesignedReceipt(card: card, design: design), scale) else { return nil }
         return image(ReceiptPicture(card: card, design: design, format: format, photo: photo, receipt: Image(uiImage: receipt)), scale)
     }
