@@ -91,7 +91,7 @@ struct YearView: View {
     private func spoken(_ page: YearPage) -> String {
         let card = card(page)
         let lines = card.items.map { [$0.label, $0.amount == "✓" ? "" : $0.amount].filter { !$0.isEmpty }.joined(separator: " ") }
-        return ([card.wording?.above ?? "", card.title] + lines + [[card.wording?.total ?? "", card.total].filter { !$0.isEmpty }.joined(separator: " ")])
+        return ([card.wording?.above ?? "", card.title] + lines + [[card.wording?.total ?? design(page).words.total, card.total].filter { !$0.isEmpty }.joined(separator: " ")])
             .filter { !$0.isEmpty }.joined(separator: ", ")
     }
 
