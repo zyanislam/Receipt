@@ -75,6 +75,7 @@
 		6768EB7F09902D81ECF355C0 /* ShareImageSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F892A36FB9816FFAFF0CD01 /* ShareImageSheet.swift */; };
 		6B611590DCDC2BECE43F4806 /* store-v5.store in Resources */ = {isa = PBXBuildFile; fileRef = A5D56E4AAE59AF83F4C594CC /* store-v5.store */; };
 		6CE6F7C839F5462765E1067C /* store-v3.store in Resources */ = {isa = PBXBuildFile; fileRef = BC210EFC8517BE0227009DEB /* store-v3.store */; };
+		72630A1CEB2D408C320FF42A /* FollowingBinding.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4EED28AB8A313BF3AE52F20 /* FollowingBinding.swift */; };
 		72FDA1F7A4539DFBF3A75B3A /* SharingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21B4109CD2CFECA16EC4CFB0 /* SharingTests.swift */; };
 		732F269DDF31F2F5FC48FE8A /* AddPeopleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFB25954D8CEF615D5491D2B /* AddPeopleView.swift */; };
 		74FD122DEB500A1F34D69BAC /* ReceiptDesign.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06B69352DC3A1660117CB77C /* ReceiptDesign.swift */; };
@@ -370,6 +371,7 @@
 		EFC72B4DCADE87E3C6628896 /* ScanQuestionsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanQuestionsView.swift; sourceTree = "<group>"; };
 		EFEB9C13D4CE72EB94A6F074 /* store-v1.store */ = {isa = PBXFileReference; path = "store-v1.store"; sourceTree = "<group>"; };
 		F29B08B0B6A38ADA31FD5220 /* HangoutSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HangoutSettingsView.swift; sourceTree = "<group>"; };
+		F4EED28AB8A313BF3AE52F20 /* FollowingBinding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FollowingBinding.swift; sourceTree = "<group>"; };
 		F6BB256AC668FAACDB1A15ED /* SpokenText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpokenText.swift; sourceTree = "<group>"; };
 		F8D9760148D3E4C2C5D5597F /* AppServices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppServices.swift; sourceTree = "<group>"; };
 		FA68B95AACEDA37FA9899C3B /* TornPaper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TornPaper.swift; sourceTree = "<group>"; };
@@ -484,6 +486,7 @@
 			children = (
 				6B93A718457BC637F3E6AF05 /* BillCostFields.swift */,
 				D66C5DDCF53E36454EA31136 /* ErrorAlert.swift */,
+				F4EED28AB8A313BF3AE52F20 /* FollowingBinding.swift */,
 				083B57D4C5750E797A378D50 /* GroupPicker.swift */,
 				291402C617069CE5EF00841F /* ItemFields.swift */,
 				7488F4AFE623A2DE5852023D /* WhoHadIt.swift */,
@@ -1016,6 +1019,7 @@
 				107CF14107CB587FD176A720 /* ExportFile.swift in Sources */,
 				39C6AEFAA9BCAB942B78AFD3 /* ExportService.swift in Sources */,
 				3313D8A63666642DF288C123 /* Feedback.swift in Sources */,
+				72630A1CEB2D408C320FF42A /* FollowingBinding.swift in Sources */,
 				4E5B80B2F2B1C6F047546EE8 /* FriendGroup.swift in Sources */,
 				405BF4364A2031D573C304EE /* GroupEditorView.swift in Sources */,
 				D4C280FB736CA29D7292BFF0 /* GroupPicker.swift in Sources */,
