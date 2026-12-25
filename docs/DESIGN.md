@@ -48,6 +48,8 @@ The picture you send is yours to dress up, so it's the one place where the app's
 - A story can be seen by anyone: it only gets what `ShareCard.story` leaves in it. No names, nobody's debts, no payment details.
 - No drawn people. The Bistro's character is a receipt.
 
+**Your year (0.26.0)** uses the same designs with words of its own (`ShareCard.Wording`), one thing per receipt. It only says what's true and kind: a page without enough to say is left out, currencies are never compared or added up, and nobody is ever the slowest.
+
 ## Interaction rules (M8, 22 Dec 2026)
 - Every action is a visible, labelled button. Swipes and long presses only repeat what a button already does.
 - One filled button per screen, pinned to the bottom. When disabled it says what's missing ("Enter an amount").

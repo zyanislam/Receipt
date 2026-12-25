@@ -155,6 +155,11 @@ Each milestone ends with something that works on a phone.
 - [x] PAID is stamped on their row, and bits of receipt fall when the last one pays. With Reduce Motion the stamp only appears and nothing falls
 - [x] A bill started while the last one is still closing no longer replaces it; a friend's name that's typed but not added still comes along (0.25.1)
 
+## M26 — Your year in receipts
+- [x] Up to six story-sized receipts about a year: the numbers, the big one, who you saw most, the usual, the fastest payer and goodbye (`YearService`, `YearPage`, `YearView`)
+- [x] On the home page from 20 December through January, and under Spending → Year at any time
+- [x] Names and amounts are off until you turn them on, also inside titles people typed. Worked out from what's saved; nothing new is stored
+
 ## Later
 - iCloud sync across your devices
 - Settling up in another currency

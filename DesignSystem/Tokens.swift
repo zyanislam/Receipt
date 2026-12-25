@@ -149,6 +149,7 @@ enum Theme {
         static let story = CGSize(width: 360, height: 640)
         /// Where apps put their own buttons over a story.
         static let storyMargin: CGFloat = 70
+        static let yearCard = CGSize(width: 38, height: 64)
         static let designThumbnail = CGSize(width: 66, height: 88)
         static let barcode: CGFloat = 52
         static let mascot = CGSize(width: 96, height: 104)

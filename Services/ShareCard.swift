@@ -40,6 +40,21 @@ struct ShareCard: Equatable {
     /// Made for anyone to see: see `story`.
     var isStory = false
 
+    /// Other words than the design's own, for a receipt that isn't about one evening.
+    struct Wording: Equatable {
+        /// Small, over the title.
+        var above: String
+        /// For a newspaper.
+        var headline: String
+        var deck: String
+        /// Nil keeps the design's word.
+        var items: String?
+        var total: String?
+        var emoji: String
+    }
+
+    var wording: Wording?
+
     static let storyItems = 5
 
     /// The same evening without who was there, who paid and who owes whom.
@@ -63,6 +78,19 @@ struct ShareCard: Equatable {
         }
         return story
     }
+
+    /// One that isn't a hangout: see `YearPage`.
+    init(title: String, items: [Line], total: String, wording: Wording) {
+        self.title = title
+        self.items = items
+        self.total = total
+        self.wording = wording
+        subtitle = ""
+        shares = []
+        transfers = []
+    }
+
+    static let empty = ShareCard(title: "", items: [], total: "", wording: .init(above: "", headline: "", deck: "", items: nil, total: nil, emoji: ""))
 
     init(hangout: Hangout, calculation: Result<HangoutResult, SplitError>, instructions: String,
          locale: Locale = .current) {

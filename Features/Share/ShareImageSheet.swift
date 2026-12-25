@@ -1,4 +1,3 @@
-import Photos
 import PhotosUI
 import SwiftUI
 import UIKit
@@ -71,7 +70,7 @@ struct ShareImageSheet: View {
                     photo = small
                 }
             }
-            .task { await drawThumbnails() }
+            .task { await DesignStrip.draw(card) { thumbnails[$0] = $1 } }
             .sensoryFeedback(.selection, trigger: design)
             .sensoryFeedback(.success, trigger: savedCount)
             .errorAlert($error)
@@ -121,7 +120,7 @@ struct ShareImageSheet: View {
                 }
                 .padding(.horizontal, Theme.Space.m)
             }
-            designs
+            DesignStrip(selected: design, thumbnails: thumbnails) { services.settings.setDesign($0, for: hangout.id) }
             ReceiptActionBar(background: Theme.Color.surface) {
                 Button(isSaved ? "Saved ✓" : "Save photo") { save() }
                     .buttonStyle(.receiptOutline)
@@ -138,67 +137,11 @@ struct ShareImageSheet: View {
         .background(Theme.Color.surface)
     }
 
-    private var designs: some View {
-        ScrollViewReader { scroll in
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: Theme.Space.s + Theme.Space.xs) {
-                    ForEach(ReceiptDesign.allCases) { option in
-                        let isOn = option == design
-                        Button { services.settings.setDesign(option, for: hangout.id) } label: {
-                            VStack(spacing: Theme.Space.xs) {
-                                thumbnail(option)
-                                    .frame(width: Theme.Size.designThumbnail.width, height: Theme.Size.designThumbnail.height)
-                                    .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.tile))
-                                    .overlay {
-                                        RoundedRectangle(cornerRadius: Theme.Radius.tile)
-                                            .strokeBorder(isOn ? Theme.Color.textPrimary : Theme.Color.separator,
-                                                          lineWidth: isOn ? Theme.Stroke.stamp : Theme.Stroke.rule)
-                                    }
-                                Text(option.name)
-                                    .font(Theme.Font.pill)
-                                    .foregroundStyle(isOn ? Theme.Color.textPrimary : Theme.Color.textSecondary)
-                            }
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(option.name)
-                        .accessibilityAddTraits(isOn ? .isSelected : [])
-                        .accessibilityIdentifier("design-\(option.rawValue)")
-                    }
-                }
-                .padding(.horizontal, Theme.Space.m)
-            }
-            .onAppear { scroll.scrollTo(design, anchor: .center) }
-        }
-    }
-
-    @ViewBuilder
-    private func thumbnail(_ option: ReceiptDesign) -> some View {
-        if let image = thumbnails[option] {
-            Image(uiImage: image).resizable().scaledToFill()
-        } else {
-            option.look.paper
-        }
-    }
-
-    /// One at a time, so the sheet opens straight away.
-    private func drawThumbnails() async {
-        for option in ReceiptDesign.allCases {
-            await Task.yield()
-            if Task.isCancelled { return }
-            thumbnails[option] = ReceiptPicture.render(card, design: option, format: .story, scale: 1)
-        }
-    }
-
-    /// Only asks to add photos, never to see them.
     private func save() {
         guard let data = image?.pngData() else { return }
         Task {
-            guard await PHPhotoLibrary.requestAuthorization(for: .addOnly) == .authorized else {
-                error = ServiceError.photosDenied
-                return
-            }
             do {
-                try await PhotoSaver.save(data)
+                try await PhotoSaver.save([data])
                 isSaved = true
                 savedCount += 1
             } catch { self.error = error }
@@ -208,15 +151,6 @@ struct ShareImageSheet: View {
     private var card: ShareCard {
         ShareCard(hangout: hangout, calculation: services.hangouts.calculate(hangout),
                   instructions: services.settings.paymentInstructions)
-    }
-}
-
-/// Photos calls back on a queue of its own, so this can't belong to the screen.
-private enum PhotoSaver {
-    static func save(_ data: Data) async throws {
-        try await PHPhotoLibrary.shared().performChanges {
-            PHAssetCreationRequest.forAsset().addResource(with: .photo, data: data, options: nil)
-        }
     }
 }
 

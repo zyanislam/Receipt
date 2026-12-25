@@ -11,6 +11,7 @@ struct SpendingView: View {
     @State private var span: SpendingPeriod.Span
     @State private var currency: String?
     @State private var selected: Date?
+    @State private var lookingBack: YearSummary?
     /// Goes to a hangout or a friend.
     private let open: (SpendingLink) -> Void
 
@@ -34,6 +35,7 @@ struct SpendingView: View {
                 let formatter = MoneyFormatter(currencyCode: code)
                 choices(currencies, code)
                 slip(period, periods, code, formatter)
+                lookBack(period)
                 kinds(period, formatter)
                 friends(period, formatter)
                 hangoutRows(period, formatter)
@@ -52,6 +54,9 @@ struct SpendingView: View {
         .receiptList(paper: Theme.Color.surface)
         .navigationTitle("Spending")
         .navigationBarTitleDisplayMode(.large)
+        .sheet(isPresented: Binding(get: { lookingBack != nil }, set: { if !$0 { lookingBack = nil } })) {
+            if let lookingBack { YearView(summary: lookingBack) }
+        }
         .animation(.snappy, value: selected)
         .sensoryFeedback(.selection, trigger: selected)
     }
@@ -69,6 +74,16 @@ struct SpendingView: View {
             }
         }
         .receiptRow(rule: false, vertical: 0)
+    }
+
+    /// A whole year can be looked back on at any time.
+    @ViewBuilder
+    private func lookBack(_ period: SpendingPeriod) -> some View {
+        if span == .year, let summary = services.year.summary(of: Calendar.current.component(.year, from: period.start)) {
+            Button("\(String(summary.year)) in receipts", systemImage: "rectangle.stack") { lookingBack = summary }
+                .buttonStyle(.receiptChip())
+                .receiptRow(rule: false, vertical: 0)
+        }
     }
 
     private func chip(_ title: String, isOn: Bool, pick: @escaping () -> Void) -> some View {

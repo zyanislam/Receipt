@@ -11,6 +11,7 @@ struct HangoutsView: View {
 
     @State private var path = NavigationPath()
     @State private var showingNew = false
+    @State private var lookingBack: LookBack?
     @State private var pendingDelete: Hangout?
     @State private var error: Error?
     @State private var query = ""
@@ -22,6 +23,17 @@ struct HangoutsView: View {
     }
 
     private struct SpendingRoute: Hashable {}
+
+    private struct LookBack: Identifiable {
+        let summary: YearSummary
+        var id: Int { summary.year }
+    }
+
+    /// The year to look back on, unless you put it away.
+    private var yearSummary: YearSummary? {
+        guard let year = YearService.inSeason(), services.settings.hiddenYear < year else { return nil }
+        return services.year.summary(of: year)
+    }
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -50,6 +62,7 @@ struct HangoutsView: View {
                     }
                 }
                 .navigationDestination(for: SettleRoute.self) { SettleView(hangout: $0.hangout) }
+                .sheet(item: $lookingBack) { YearView(summary: $0.summary) }
                 .sheet(isPresented: $showingNew) {
                     NewHangoutView { path.append($0) }
                 }
@@ -96,6 +109,14 @@ struct HangoutsView: View {
                     if !strip.isEmpty {
                         PeopleStrip(rows: strip) { path.append($0) }
                             .receiptRow(rule: false, vertical: Theme.Space.xs, horizontal: 0)
+                    }
+                    if let year = yearSummary {
+                        YearInvitation(summary: year) {
+                            lookingBack = LookBack(summary: year)
+                        } hide: {
+                            withAnimation(.snappy) { services.settings.hiddenYear = year.year }
+                        }
+                        .receiptRow(rule: false, vertical: Theme.Space.xs + 2)
                     }
                 }
                 if open.isEmpty && settled.isEmpty {

@@ -79,6 +79,11 @@ final class AppSettings {
         defaults.set(design.rawValue, forKey: Keys.design)
     }
 
+    /// The last year whose look back you put away on the home page. It's still under Spending.
+    var hiddenYear: Int {
+        didSet { defaults.set(hiddenYear, forKey: Keys.hiddenYear) }
+    }
+
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         currencyCode = defaults.string(forKey: Keys.currency) ?? Locale.current.currency?.identifier ?? "USD"
@@ -87,6 +92,7 @@ final class AppSettings {
         paymentInstructions = defaults.string(forKey: Keys.instructions) ?? ""
         appearance = defaults.string(forKey: Keys.appearance).flatMap(Appearance.init(rawValue:)) ?? .system
         receiptDesign = defaults.string(forKey: Keys.design).flatMap(ReceiptDesign.init(rawValue:)) ?? .classic
+        hiddenYear = defaults.integer(forKey: Keys.hiddenYear)
         hangoutDesigns = defaults.dictionary(forKey: Keys.designs) as? [String: String] ?? [:]
     }
 
@@ -102,6 +108,7 @@ final class AppSettings {
         static let instructions = "settings.paymentInstructions"
         static let appearance = "settings.appearance"
         static let design = "settings.receiptDesign"
+        static let hiddenYear = "settings.hiddenYear"
         static let designs = "settings.hangoutDesigns"
     }
 }
