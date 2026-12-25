@@ -141,6 +141,7 @@ Each milestone ends with something that works on a phone.
 - [x] The next bill in that currency starts from the last rate
 - [x] A scanned receipt's currency is read from it, and it can't be saved until you've said what it cost
 - [x] Schema version 8, backup format 8
+- [x] On the home page and under a friend, every currency has a line of its own, so no amount is cut off (0.26.1)
 
 ## M23 — Receipts worth posting
 - [x] Ten designs for the shared receipt, each with its own shape, lettering and words (`ReceiptDesign`, `ReceiptLook`, `DesignedReceipt`)
