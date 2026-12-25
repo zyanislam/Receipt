@@ -23,7 +23,8 @@ struct SettleView: View {
     struct PaymentTarget: Identifiable {
         var transfer: Transfer
         var kind: Payment.Kind
-        var id: String { "\(transfer.from.rawValue)-\(transfer.to.rawValue)-\(kind.rawValue)" }
+        /// With the amount: after part of it was paid, the rest is a new question.
+        var id: String { "\(transfer.from.rawValue)-\(transfer.to.rawValue)-\(kind.rawValue)-\(transfer.amount.minor)" }
     }
 
     /// Someone to email who has no address yet.
@@ -190,6 +191,7 @@ struct SettleView: View {
         .paymentLinkSheet($link)
         .sheet(item: $paying) { target in
             PaymentSheet(hangout: hangout, transfer: target.transfer, kind: target.kind)
+                .id(target.id)
         }
         .errorAlert($error)
     }

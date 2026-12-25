@@ -31,7 +31,7 @@ struct AddPeopleView: View {
                         TextField("Add someone new", text: $newName)
                             .submitLabel(.done)
                             .onSubmit(addPerson)
-                        if !newName.trimmingCharacters(in: .whitespaces).isEmpty {
+                        if hasTypedName {
                             Button("Add", action: addPerson)
                         }
                     }
@@ -49,7 +49,7 @@ struct AddPeopleView: View {
                     Button("Cancel") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Add", action: save).disabled(selected.isEmpty)
+                    Button("Add", action: save).disabled(selected.isEmpty && !hasTypedName)
                 }
             }
             .errorAlert($error)
@@ -61,8 +61,11 @@ struct AddPeopleView: View {
         return people.filter { !members.contains($0.id) }
     }
 
+    /// Typed but not added yet. It still counts when you press Add at the top.
+    private var hasTypedName: Bool { !newName.trimmingCharacters(in: .whitespaces).isEmpty }
+
     private func addPerson() {
-        guard !newName.trimmingCharacters(in: .whitespaces).isEmpty else { return }
+        guard hasTypedName else { return }
         do {
             selected.insert(try services.people.add(name: newName).id)
             newName = ""
@@ -73,7 +76,8 @@ struct AddPeopleView: View {
 
     private func save() {
         do {
-            try services.hangouts.addMembers(available.filter { selected.contains($0.id) }, to: hangout)
+            let typed = hasTypedName ? try services.people.add(name: newName) : nil
+            try services.hangouts.addMembers(available.filter { selected.contains($0.id) && $0.id != typed?.id } + [typed].compactMap { $0 }, to: hangout)
             dismiss()
         } catch {
             self.error = error

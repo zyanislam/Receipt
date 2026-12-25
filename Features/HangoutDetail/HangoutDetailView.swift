@@ -30,12 +30,14 @@ struct HangoutDetailView: View {
     }
 
     enum ExpenseSheet: Identifiable {
-        case new
+        /// Its own id each time. With the same one, a new bill started while the last was still closing got that one's
+        /// contents, and saving it replaced the last bill.
+        case new(UUID)
         case edit(Expense)
 
         var id: String {
             switch self {
-            case .new: "new"
+            case .new(let id): id.uuidString
             case .edit(let expense): expense.id.uuidString
             }
         }
@@ -155,7 +157,7 @@ struct HangoutDetailView: View {
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
                 ReceiptActionBar {
-                    Button(hasExpenses ? "Expense" : "Add expense", systemImage: "plus") { expenseSheet = .new }
+                    Button(hasExpenses ? "Expense" : "Add expense", systemImage: "plus") { expenseSheet = .new(UUID()) }
                         .accessibilityLabel("Add expense")
                         .buttonStyle(hasExpenses ? .receiptOutline : .receipt)
                     if hasExpenses {
@@ -195,12 +197,16 @@ struct HangoutDetailView: View {
             HangoutSettingsView(hangout: hangout)
         }
         .sheet(item: $expenseSheet) { sheet in
-            switch sheet {
-            case .new:
-                ExpenseEditorView(model: ExpenseEditorModel(hangout: hangout, expense: nil, service: services.hangouts))
-            case .edit(let expense):
-                ExpenseEditorView(model: ExpenseEditorModel(hangout: hangout, expense: expense, service: services.hangouts))
+            Group {
+                switch sheet {
+                case .new:
+                    ExpenseEditorView(model: ExpenseEditorModel(hangout: hangout, expense: nil, service: services.hangouts))
+                case .edit(let expense):
+                    ExpenseEditorView(model: ExpenseEditorModel(hangout: hangout, expense: expense, service: services.hangouts))
+                }
             }
+            // A sheet that's opened while it's still closing keeps what was typed in it, unless it's told it's another one.
+            .id(sheet.id)
         }
         .sheet(isPresented: $scanning) {
             ScanView(model: ScanModel(hangout: hangout, service: services.receipts))
