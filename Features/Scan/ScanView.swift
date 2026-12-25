@@ -20,8 +20,8 @@ struct ScanView: View {
             Group {
                 if let progress = model.progress {
                     working(progress)
-                } else if model.receipts.count == 1 {
-                    review(0)
+                } else if model.receipts.count == 1, let receipt = model.receipts.first {
+                    review(receipt)
                 } else {
                     list
                 }
@@ -30,7 +30,7 @@ struct ScanView: View {
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: UUID.self) { id in
-                if let index = model.receipts.firstIndex(where: { $0.id == id }) { review(index) }
+                if let receipt = model.receipts.first(where: { $0.id == id }) { review(receipt) }
             }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -84,9 +84,9 @@ struct ScanView: View {
         }
     }
 
-    private func review(_ index: Int) -> some View {
-        ScanReviewView(model: model, receipt: $model.receipts[index]) { usingCamera in
-            addPhotos(to: model.receipts[index].id, usingCamera: usingCamera)
+    private func review(_ receipt: ScanModel.Receipt) -> some View {
+        ScanReviewView(model: model, receipt: $model.receipts.following(receipt)) { usingCamera in
+            addPhotos(to: receipt.id, usingCamera: usingCamera)
         }
     }
 

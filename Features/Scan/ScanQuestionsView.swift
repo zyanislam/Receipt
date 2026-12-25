@@ -19,7 +19,7 @@ struct ScanQuestionsView: View {
                     switch question {
                     case .total: total
                     case .shop: shop
-                    case .item(let id): if let index = receipt.items.firstIndex(where: { $0.id == id }) { item($receipt.items[index]) }
+                    case .item(let id): if let value = receipt.items.first(where: { $0.id == id }) { item($receipt.items.following(value)) }
                     case .gap(let gap): self.gap(gap)
                     }
                     Section {
