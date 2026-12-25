@@ -21,6 +21,14 @@ struct RootView: View {
         .tint(Theme.Color.textPrimary)
         .background(Theme.Color.background)
         .sheet(isPresented: $router.showsActivity) { ActivityView().tint(Theme.Color.textPrimary) }
+        .sheet(item: $router.checking) { target in
+            NavigationStack {
+                PicksPage(billID: target.billID)
+                    .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { router.checking = nil } } }
+            }
+            .tint(Theme.Color.textPrimary)
+            .id(target.id)
+        }
         .sheet(item: $router.settling) { target in
             NavigationStack {
                 Group {

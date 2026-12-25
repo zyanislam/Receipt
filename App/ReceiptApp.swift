@@ -30,6 +30,7 @@ struct ReceiptApp: App {
             // Set before launch finishes, so tapping a notification can open the app.
             let notifier = Notifier(router: services.router)
             services.mail.onNews = { notifier.post($0) }
+            services.mail.onPicks = { notifier.post($0) }
             self.notifier = notifier
         } catch {
             fatalError("Could not open the Receipt store: \(error)")
@@ -81,7 +82,7 @@ struct ReceiptApp: App {
             await services.mail.refresh()
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(15))
-                if !Task.isCancelled && !services.mail.requests.isEmpty { await services.mail.refresh() }
+                if !Task.isCancelled && services.mail.isWaiting { await services.mail.refresh() }
             }
         case .background:
             scheduleIfWaiting()
@@ -108,6 +109,6 @@ struct ReceiptApp: App {
 
     /// Only while someone still has something to answer.
     private func scheduleIfWaiting() {
-        if services.mail.isConnected && !services.mail.requests.isEmpty { notifier.scheduleRefresh() }
+        if services.mail.isConnected && services.mail.isWaiting { notifier.scheduleRefresh() }
     }
 }

@@ -47,6 +47,23 @@ export interface NewRequest {
   byLink: boolean;
 }
 
+/** What the app sends so friends can say what they had. */
+export interface NewBill {
+  title: string;
+  /** Whose app this is. */
+  ownerName: string;
+  /** Everyone sharing the bill. The owner picks in the app, so the page doesn't offer their name. */
+  people: { id: string; name: string; isOwner: boolean }[];
+  /** `id` is made by the app from what's printed, so it stays the same when the list is sent again. */
+  lines: { id: string; title: string; priceText: string; /** Who the owner says had it. */ pickedBy: string[] }[];
+}
+
+/** An open bill, with what each person who answered had. */
+export interface Bill extends NewBill {
+  id: string;
+  answers: { person: string; lines: string[]; at: number }[];
+}
+
 export interface Row extends Record<string, SqlStorageValue> {
   id: string;
   hangoutID: string;

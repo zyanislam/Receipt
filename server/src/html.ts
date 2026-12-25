@@ -17,7 +17,15 @@ form{margin:0 0 12px}
 button{width:100%;min-height:50px;font:inherit;font-weight:700;border:2px solid var(--ink);background:var(--ink);color:var(--paper);cursor:pointer}
 button.plain{background:none;color:var(--ink)}
 button.link{border:0;background:none;color:var(--soft);font-weight:400;font-size:13px;text-decoration:underline;min-height:44px}
-button:focus-visible{outline:3px solid #2747d9;outline-offset:3px}`;
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #2747d9;outline-offset:3px}
+.list{margin:20px 0;padding:0;border-block:1px dashed var(--line);list-style:none}
+.name,label{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:10px 0;color:var(--ink);text-decoration:none;cursor:pointer}
+.name{justify-content:space-between;font-weight:700}
+.what{flex:1;min-width:0;overflow-wrap:anywhere}
+small{display:block;font-size:13px;font-weight:400;color:var(--soft)}
+input[type=checkbox]{flex:none;width:24px;height:24px;margin:0;accent-color:var(--ink)}
+:checked+.what{font-weight:700}
+a.link{display:inline-block;padding:12px 0;color:var(--soft);font-size:13px}`;
 
 export function page(title: string, body: string, status = 200): Response {
   return new Response(

@@ -162,6 +162,13 @@ Each milestone ends with something that works on a phone.
 - [x] On the home page from 20 December through January, and under Spending → Year at any time
 - [x] Names and amounts are off until you turn them on, also inside titles people typed. Worked out from what's saved; nothing new is stored
 
+## M27 — Friends pick their items
+- [x] One link for the whole group: friends tap their name and tick what they had, with no app or account (`server/src/bill.ts`, `MailService+Picks`)
+- [x] Nothing changes until you've looked at it: tick your own, fix what's wrong, see what everyone's part comes to, then use it (`BillPicks`, `PicksModel`, `PicksPage`)
+- [x] An answer changes only that person's part. Sending a fixed bill again keeps the link and the other answers
+- [x] What was online is deleted once the picks are used, or after 30 days
+- [ ] Update the online service (`npx wrangler deploy`)
+
 ## Later
 - iCloud sync across your devices
 - Settling up in another currency

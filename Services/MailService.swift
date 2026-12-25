@@ -41,8 +41,8 @@ struct PaymentRequest: Codable, Equatable, Identifiable, Sendable {
     }
 }
 
-/// A friend's own page for one payment, for you to send however you like.
-struct PaymentLink: Equatable, Identifiable, Sendable {
+/// A page for a friend, or for everyone on a bill, for you to send however you like.
+struct FriendLink: Equatable, Identifiable, Sendable {
     var url: URL
     var message: String
     var id: URL { url }
@@ -60,21 +60,32 @@ final class MailService {
     private(set) var connection: MailConnection?
     /// Requests nobody has finished yet.
     private(set) var requests: [PaymentRequest] = []
+    /// Bills friends are picking their items from. See MailService+Picks.
+    private(set) var asks: [BillAsk] = []
+    /// When you last looked at a bill's answers, by its id.
+    var looked: [String: Double] {
+        didSet { defaults.set(looked, forKey: Keys.looked) }
+    }
     /// Why the last refresh failed, if it did.
     private(set) var problem: MailError?
 
     var isConnected: Bool { connection != nil }
+    /// Someone still has something to answer, so it's worth asking the service often.
+    var isWaiting: Bool { !requests.isEmpty || !asks.isEmpty }
 
     /// What friends answered lately.
     let activity: ActivityLog
     /// Called with news you haven't seen, to show pop-ups.
     @ObservationIgnored var onNews: ([(activity: Activity, hangout: Hangout)]) -> Void = { _ in }
+    @ObservationIgnored var onPicks: ([(news: PickNews, hangout: Hangout)]) -> Void = { _ in }
+    /// The bill whose answers are on screen: they show up there, so they aren't news.
+    @ObservationIgnored var lookingAt: UUID?
 
     @ObservationIgnored private let context: ModelContext
     @ObservationIgnored private let hangouts: HangoutService
     @ObservationIgnored private let settings: AppSettings
     @ObservationIgnored private let store: MailConnectionStore
-    @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored let defaults: UserDefaults
     @ObservationIgnored private let transport: Transport
     @ObservationIgnored private var refreshing = false
     @ObservationIgnored private var refreshAgain = false
@@ -88,10 +99,11 @@ final class MailService {
         self.defaults = defaults
         self.transport = transport ?? Self.network
         activity = ActivityLog(defaults: defaults)
+        looked = defaults.dictionary(forKey: Keys.looked) as? [String: Double] ?? [:]
         connection = store.load()
-        if connection != nil, let data = defaults.data(forKey: Keys.requests) {
-            requests = (try? JSONDecoder().decode([PaymentRequest].self, from: data)) ?? []
-        }
+        guard connection != nil else { return }
+        requests = defaults.data(forKey: Keys.requests).flatMap { try? JSONDecoder().decode([PaymentRequest].self, from: $0) } ?? []
+        asks = defaults.data(forKey: Keys.asks).flatMap { try? JSONDecoder().decode([BillAsk].self, from: $0) } ?? []
     }
 
     // MARK: Connecting
@@ -111,15 +123,17 @@ final class MailService {
         connection = nil
         problem = nil
         keep([])
+        keep(asks: [])
     }
 
-    /// Deletes every request, name and address from the service. Links already emailed stop working.
+    /// Deletes every request, bill, name and address from the service. Links already emailed stop working.
     func deleteEverythingOnline() async throws {
         // Payments confirmed since the last look would be lost otherwise.
         await refresh()
         if let problem { throw problem }
         _ = try await call("DELETE", "")
         keep([])
+        keep(asks: [])
     }
 
     // MARK: Asking
@@ -163,7 +177,7 @@ final class MailService {
     }
 
     /// The page of whoever acts next, to send yourself. Nobody is emailed, and no address is needed.
-    func link(for transfer: Transfer, kind: Payment.Kind = .settlement, in hangout: Hangout) async throws -> PaymentLink {
+    func link(for transfer: Transfer, kind: Payment.Kind = .settlement, in hangout: Hangout) async throws -> FriendLink {
         guard let payer = hangout.person(transfer.from.rawValue), let receiver = hangout.person(transfer.to.rawValue),
               let me = try me() else { throw ServiceError.invalidPayment }
         guard me.name != PeopleService.defaultMyName else { throw MailError.yourName }
@@ -184,7 +198,7 @@ final class MailService {
         let url = try await pageURL(id)
         await refresh()
         let title = hangout.title, amount = hangout.formatter.string(transfer.amount)
-        return PaymentLink(url: url, message: payer.isMe
+        return FriendLink(url: url, message: payer.isMe
             ? String(localized: "Hi \(receiver.name), I've paid you \(amount) for \(title). Could you confirm it arrived?")
             : receiver.isMe
             ? String(localized: "Hi \(payer.name), your share of \(title) is \(amount). You can see it and mark it paid here:")
@@ -192,12 +206,12 @@ final class MailService {
     }
 
     /// For a payment someone says they made: the receiver's page, to confirm it.
-    func link(for claim: PaymentRequest, in hangout: Hangout) async throws -> PaymentLink {
+    func link(for claim: PaymentRequest, in hangout: Hangout) async throws -> FriendLink {
         guard let payer = hangout.person(claim.payerID), let receiver = hangout.person(claim.receiverID) else {
             throw ServiceError.invalidPayment
         }
         let url = try await pageURL(claim.id), amount = hangout.formatter.string(claim.amount)
-        return PaymentLink(url: url, message: payer.isMe
+        return FriendLink(url: url, message: payer.isMe
             ? String(localized: "Hi \(receiver.name), I've paid you \(amount) for \(hangout.title). Could you confirm it arrived?")
             : String(localized: "Hi \(receiver.name), \(payer.name) says they've paid you \(amount) for \(hangout.title). Could you confirm it arrived?"))
     }
@@ -253,8 +267,8 @@ final class MailService {
         }
     }
 
-    /// For the bell and the app icon: payments to confirm, and news you haven't looked at.
-    var newCount: Int { toConfirm.count + updates.filter { !$0.activity.isRead }.count }
+    /// For the bell and the app icon: payments to confirm, and answers you haven't looked at.
+    var newCount: Int { toConfirm.count + updates.filter { !$0.activity.isRead }.count + picks().filter { isNew($0.ask) }.count }
 
     // MARK: Answering in the app
 
@@ -322,7 +336,8 @@ final class MailService {
         let using = connection
         let data = try await call("GET", "")
         guard connection == using else { return }
-        guard let list = try? JSONDecoder().decode(List.self, from: data).requests else { throw MailError.server }
+        guard let answer = try? JSONDecoder().decode(List.self, from: data) else { throw MailError.server }
+        let list = answer.requests
 
         let before = Dictionary(uniqueKeysWithValues: requests.map { ($0.id, $0.state) })
         var news: [(activity: Activity, hangout: Hangout)] = []
@@ -360,6 +375,8 @@ final class MailService {
         keep(active)
         activity.add(news.map(\.activity))
         if !news.isEmpty { onNews(news) }
+        // An older service doesn't mention bills.
+        for id in try update(bills: answer.bills ?? []) { _ = try await call("POST", "/\(id.uuidString)/close", of: "bills") }
         for (request, actions) in messages {
             for action in actions { _ = try await call("POST", "/\(request.id.uuidString)/\(action)") }
         }
@@ -414,7 +431,13 @@ final class MailService {
         return try context.fetch(descriptor).first
     }
 
-    private func me() throws -> Person? {
+    func expense(_ id: UUID) throws -> Expense? {
+        var descriptor = FetchDescriptor<Expense>(predicate: #Predicate { $0.id == id })
+        descriptor.fetchLimit = 1
+        return try context.fetch(descriptor).first
+    }
+
+    func me() throws -> Person? {
         try context.fetch(FetchDescriptor<Person>(predicate: #Predicate { $0.isMe })).first
     }
 
@@ -423,22 +446,38 @@ final class MailService {
         defaults.set(try? JSONEncoder().encode(new), forKey: Keys.requests)
     }
 
+    func keep(asks new: [BillAsk]) {
+        if asks != new { asks = new }
+        defaults.set(try? JSONEncoder().encode(new), forKey: Keys.asks)
+    }
+
+    /// Bills that are done here but may still be open online, because it couldn't be reached.
+    var finished: Set<UUID> {
+        get { Set((defaults.stringArray(forKey: Keys.finished) ?? []).compactMap(UUID.init)) }
+        set { defaults.set(newValue.map(\.uuidString).sorted(), forKey: Keys.finished) }
+    }
+
     /// Requests already turned into payments, so undoing one doesn't bring it back.
     private var handled: Set<UUID> {
         get { Set((defaults.stringArray(forKey: Keys.handled) ?? []).compactMap(UUID.init)) }
         set { defaults.set(newValue.map(\.uuidString).sorted(), forKey: Keys.handled) }
     }
 
-    private enum Keys {
+    enum Keys {
         static let requests = "mail.requests"
         static let handled = "mail.handled"
+        static let asks = "mail.bills"
+        static let finished = "mail.bills.finished"
+        static let looked = "mail.bills.looked"
+        static let said = "mail.bills.said"
     }
 
     private struct List: Decodable {
         var requests: [PaymentRequest]
+        var bills: [BillAsk]?
     }
 
-    private struct Page: Decodable {
+    struct Page: Decodable {
         var link: URL
     }
 
@@ -461,10 +500,10 @@ final class MailService {
         var byLink = false
     }
 
-    private func call(_ method: String, _ path: String, body: Data? = nil, on other: MailConnection? = nil,
-                      person: String = "", forLink: Bool = false) async throws -> Data {
+    func call(_ method: String, _ path: String, of kind: String = "requests", body: Data? = nil, on other: MailConnection? = nil,
+              person: String = "", forLink: Bool = false) async throws -> Data {
         guard let connection = other ?? connection else { throw MailError.wrongKey }
-        var request = URLRequest(url: connection.url.appending(path: "v1/requests\(path)"))
+        var request = URLRequest(url: connection.url.appending(path: "v1/\(kind)\(path)"))
         request.httpMethod = method
         request.setValue("Bearer \(connection.key)", forHTTPHeaderField: "Authorization")
         if let body {

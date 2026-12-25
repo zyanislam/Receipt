@@ -70,9 +70,12 @@ struct EmailSettingsView: View {
             }
 
             Section {
-                Text("When you ask someone, your service keeps both names, the amount, the hangout's title, how to pay you, and email addresses it may write to. Someone you only send a link to isn't emailed, and their address stays here. Anyone with the link can open that page. It deletes them 30 days after the payment is finished, or 90 days after the last answer.")
-                    .font(Theme.Font.subheadline)
-                    .foregroundStyle(Theme.Color.textSecondary)
+                Group {
+                    Text("When you ask someone, your service keeps both names, the amount, the hangout's title, how to pay you, and email addresses it may write to. Someone you only send a link to isn't emailed, and their address stays here. Anyone with the link can open that page. It deletes them 30 days after the payment is finished, or 90 days after the last answer.")
+                    Text("When you let friends pick, it keeps the bill's title, its items and prices, and the names of everyone on it. No photo, total or email addresses. They're deleted as soon as you use the picks, or after 30 days.")
+                }
+                .font(Theme.Font.subheadline)
+                .foregroundStyle(Theme.Color.textSecondary)
             } header: {
                 Text("What goes online")
             }

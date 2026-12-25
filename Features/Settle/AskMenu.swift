@@ -21,8 +21,8 @@ struct AskMenu: View {
 }
 
 /// The iPhone's share sheet, for a link that's made only once you ask for it.
-struct PaymentLinkSheet: UIViewControllerRepresentable {
-    let link: PaymentLink
+struct FriendLinkSheet: UIViewControllerRepresentable {
+    let link: FriendLink
 
     func makeUIViewController(context: Context) -> UIActivityViewController {
         // Apart, because some apps take only the link.
@@ -34,10 +34,10 @@ struct PaymentLinkSheet: UIViewControllerRepresentable {
 
     /// The message or the link. Copying gives one text with both, or pasting could lose the link.
     private final class Item: NSObject, UIActivityItemSource {
-        let link: PaymentLink
+        let link: FriendLink
         let isLink: Bool
 
-        init(link: PaymentLink, isLink: Bool) {
+        init(link: FriendLink, isLink: Bool) {
             self.link = link
             self.isLink = isLink
         }
@@ -55,9 +55,9 @@ struct PaymentLinkSheet: UIViewControllerRepresentable {
 }
 
 extension View {
-    func paymentLinkSheet(_ link: Binding<PaymentLink?>) -> some View {
+    func friendLinkSheet(_ link: Binding<FriendLink?>) -> some View {
         sheet(item: link) {
-            PaymentLinkSheet(link: $0)
+            FriendLinkSheet(link: $0)
                 .presentationDetents([.medium, .large])
                 .ignoresSafeArea()
         }

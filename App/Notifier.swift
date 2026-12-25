@@ -38,6 +38,19 @@ final class Notifier: NSObject {
         }
     }
 
+    /// One per bill: "2 of 3 so far" replaces "1 of 3 so far".
+    func post(_ news: [(news: PickNews, hangout: Hangout)]) {
+        for (news, hangout) in news {
+            let content = UNMutableNotificationContent()
+            content.title = news.title
+            content.body = news.body
+            content.sound = .default
+            content.threadIdentifier = hangout.id.uuidString
+            content.userInfo = ["bill": news.billID.uuidString]
+            center.add(UNNotificationRequest(identifier: news.billID.uuidString, content: content, trigger: nil))
+        }
+    }
+
     /// The number on the app icon.
     func showCount(_ count: Int) {
         center.setBadgeCount(count)
@@ -62,9 +75,11 @@ extension Notifier: UNUserNotificationCenterDelegate {
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
                                             withCompletionHandler completionHandler: @escaping () -> Void) {
-        let hangoutID = (response.notification.request.content.userInfo["hangout"] as? String).flatMap(UUID.init)
+        let info = response.notification.request.content.userInfo
+        let hangoutID = (info["hangout"] as? String).flatMap(UUID.init), billID = (info["bill"] as? String).flatMap(UUID.init)
         MainActor.assumeIsolated {
             if let hangoutID { router.settle(hangoutID) }
+            if let billID { router.check(billID) }
         }
         completionHandler()
     }

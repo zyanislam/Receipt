@@ -3,8 +3,11 @@ import SwiftUI
 struct ExpenseEditorView: View {
     @State var model: ExpenseEditorModel
 
+    @Environment(AppServices.self) private var services
     @Environment(\.dismiss) private var dismiss
     @State private var error: Error?
+    @State private var link: FriendLink?
+    @State private var makingLink = false
     @State private var confirmingDelete = false
     @State private var rulesFor: Person?
     @State private var showsAllItems = false
@@ -160,6 +163,7 @@ struct ExpenseEditorView: View {
                 }
                 Button("Add an item", systemImage: "plus") { openItem = model.addItem() }
             }
+            if let expense = model.expense, services.mail.canAsk(about: expense) { pickRow(expense) }
         } header: {
             HStack {
                 Text("Items")
@@ -181,6 +185,34 @@ struct ExpenseEditorView: View {
         }
         .animation(.snappy, value: openItem)
         .sheet(isPresented: $showingPhoto) { PhotoSheet(photos: [model.receiptPhoto].compactMap { $0 }) }
+    }
+
+    /// Saves first, so friends see what's on screen.
+    private func pickRow(_ expense: Expense) -> some View {
+        let ask = services.mail.ask(about: expense)
+        return Button {
+            Task {
+                makingLink = true
+                defer { makingLink = false }
+                do {
+                    try model.save()
+                    link = try await services.mail.pickLink(for: expense)
+                } catch { self.error = error }
+            }
+        } label: {
+            Label {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(ask == nil ? "Let friends pick" : "Send the link again")
+                    ReceiptCaption(ask.map(PicksProgress.text) ?? String(localized: "One link: they tick what they had"))
+                }
+            } icon: {
+                Image(systemName: "checklist")
+            }
+        }
+        .disabled(!model.canSave || makingLink)
+        .friendLinkSheet($link)
+        // It's saved and sent, so there's nothing left to do here.
+        .onChange(of: link) { old, new in if old != nil && new == nil { dismiss() } }
     }
 
     @ViewBuilder

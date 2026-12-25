@@ -94,7 +94,7 @@ A story leaves out who came and who owes whom.
 </tr>
 </table>
 
-**Also in there:** every scanned item and its price kept with the expense · a Home Screen widget · payment links for WhatsApp or any other app · several payers on one bill · bills in another currency, at your own rate · your year in receipts · Face ID lock · automatic backups to iCloud Drive · profile photos · tax and tip calculator · saved groups · rounding to whole amounts · search · pop-ups and an activity list · JSON backup and restore · CSV export · a sample hangout to play with (Settings → Try it out).
+**Also in there:** every scanned item and its price kept with the expense · a Home Screen widget · payment links for WhatsApp or any other app · friends tick what they had on their own phone, with one link · several payers on one bill · bills in another currency, at your own rate · your year in receipts · Face ID lock · automatic backups to iCloud Drive · profile photos · tax and tip calculator · saved groups · rounding to whole amounts · search · pop-ups and an activity list · JSON backup and restore · CSV export · a sample hangout to play with (Settings → Try it out).
 
 ### Optional: payments both sides agree on
 
@@ -108,6 +108,8 @@ flowchart LR
     D -- "Yes, I got it" --> E["Paid ✓"]
     D -- "Not yet" --> B
 ```
+
+The same service lets friends say what they had: scan the bill, drop one link in the group chat, and everyone ticks their own items. You check it before anything changes.
 
 It runs on your own free Cloudflare account and sends from your own Gmail.
 
@@ -187,7 +189,7 @@ flowchart TD
 
 ## Privacy
 
-No account, no ads, no tracking. Everything stays on your iPhone, receipt photos included. If you connect the email service, only the payments you email about go online, to your own server, and they're deleted 30 days after they're settled, or after 90 days without an answer.
+No account, no ads, no tracking. Everything stays on your iPhone, receipt photos included. If you connect the email service, only what you ask friends about goes online, to your own server. Payments are deleted 30 days after they're settled, or after 90 days without an answer. A bill friends pick from (its items, prices and their names, never the photo) is deleted as soon as you use their picks, or after 30 days.
 
 ## Contributing
 

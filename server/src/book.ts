@@ -1,7 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { LINK_LENGTH, signature } from "./links.ts";
 import { compose, recipient, send, type MailKind } from "./mail.ts";
-import type { Env, NewRequest, Role, Row, State } from "./types.ts";
+import type { Bill, Env, NewBill, NewRequest, Role, Row, State } from "./types.ts";
 
 const DAY = 86_400_000;
 /** However often two people go back and forth, one request never sends more than this. */
@@ -29,6 +29,10 @@ export class Book extends DurableObject<Env> {
         mailedAt INTEGER, reminders INTEGER NOT NULL DEFAULT 0, mails INTEGER NOT NULL DEFAULT 0
       );
       CREATE TABLE IF NOT EXISTS stopped (email TEXT PRIMARY KEY);
+      CREATE TABLE IF NOT EXISTS bills (id TEXT PRIMARY KEY, content TEXT, updatedAt INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS answers (
+        bill TEXT NOT NULL, person TEXT NOT NULL, lines TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (bill, person)
+      );
     `);
   }
 
@@ -136,6 +140,8 @@ export class Book extends DurableObject<Env> {
     const now = Date.now();
     this.sql.exec("DELETE FROM requests WHERE state IN ('done', 'closed') AND updatedAt < ?", now - 30 * DAY);
     this.sql.exec("DELETE FROM requests WHERE updatedAt < ?", now - 90 * DAY);
+    this.sql.exec("DELETE FROM bills WHERE updatedAt < ?", now - 30 * DAY);
+    this.sql.exec("DELETE FROM answers WHERE bill NOT IN (SELECT id FROM bills)");
     const due = this.sql
       .exec<Row>(
         `SELECT * FROM requests WHERE state IN ('open', 'claimed') AND reminders < ? AND (mailedAt IS NULL OR mailedAt <= ?)`,
@@ -148,9 +154,71 @@ export class Book extends DurableObject<Env> {
     }
   }
 
-  /** Forgets every request. People who stopped emails stay stopped. */
+  /** Forgets every request and bill. People who stopped emails stay stopped. */
   deleteEverything(): void {
     this.sql.exec("DELETE FROM requests");
+    this.sql.exec("DELETE FROM bills");
+    this.sql.exec("DELETE FROM answers");
+  }
+
+  // Bills friends say what they had on
+
+  /** Puts a bill's page online, or brings it up to date: whoever answered already has. */
+  async putBill(id: string, bill: NewBill, origin: string): Promise<string> {
+    this.sql.exec(
+      `INSERT INTO bills (id, content, updatedAt) VALUES (?, ?, ?)
+       ON CONFLICT (id) DO UPDATE SET content = excluded.content, updatedAt = excluded.updatedAt`,
+      id, JSON.stringify(bill), Date.now(),
+    );
+    // Someone taken off the bill.
+    for (const { person } of this.answers(id)) {
+      if (!bill.people.some((p) => p.id === person)) this.sql.exec("DELETE FROM answers WHERE bill = ? AND person = ?", id, person);
+    }
+    this.ctx.storage.kv.put("origin", origin);
+    return `${origin}/b/${id}/${(await signature(this.env.APP_KEY, id, "bill")).slice(0, LINK_LENGTH)}`;
+  }
+
+  /** "closed" once the owner has used the answers. Null if it was never here, or is long gone. */
+  getBill(id: string): Bill | "closed" | null {
+    const row = this.sql.exec<{ content: string | null }>("SELECT content FROM bills WHERE id = ?", id).toArray()[0];
+    if (!row) return null;
+    if (row.content === null) return "closed";
+    const bill = JSON.parse(row.content) as NewBill;
+    const known = new Set(bill.lines.map((l) => l.id));
+    // Items that changed since are asked about again.
+    return { id, ...bill, answers: this.answers(id).map((a) => ({ ...a, lines: a.lines.filter((l) => known.has(l)) })) };
+  }
+
+  /** For the app: ids only, it has the names. */
+  listBills() {
+    return this.sql
+      .exec<{ id: string }>("SELECT id FROM bills WHERE content IS NOT NULL ORDER BY id")
+      .toArray()
+      .map(({ id }) => this.getBill(id) as Bill)
+      .map((b) => ({ id: b.id, people: b.people.filter((p) => !p.isOwner).map((p) => p.id), lines: b.lines.map((l) => l.id), answers: b.answers }));
+  }
+
+  /** What one person had. Replaces only their own earlier answer, so two people at once both count. */
+  answerBill(id: string, person: string, lines: string[]): void {
+    const bill = this.getBill(id);
+    if (!bill || bill === "closed" || !bill.people.some((p) => p.id === person && !p.isOwner)) return;
+    const picked = bill.lines.map((l) => l.id).filter((l) => lines.includes(l));
+    const now = Date.now();
+    this.sql.exec("INSERT OR REPLACE INTO answers (bill, person, lines, at) VALUES (?, ?, ?, ?)", id, person, JSON.stringify(picked), now);
+    this.sql.exec("UPDATE bills SET updatedAt = ? WHERE id = ?", now, id);
+  }
+
+  /** Forgets everything on it straight away. Only its id stays a while, so the link can say it's done. */
+  closeBill(id: string): void {
+    this.sql.exec("DELETE FROM answers WHERE bill = ?", id);
+    this.sql.exec("UPDATE bills SET content = NULL, updatedAt = ? WHERE id = ?", Date.now(), id);
+  }
+
+  private answers(bill: string): Bill["answers"] {
+    return this.sql
+      .exec<{ person: string; lines: string; at: number }>("SELECT person, lines, at FROM answers WHERE bill = ? ORDER BY at, person", bill)
+      .toArray()
+      .map((a) => ({ person: a.person, lines: JSON.parse(a.lines) as string[], at: a.at }));
   }
 
   // Helpers

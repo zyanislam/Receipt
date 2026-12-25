@@ -16,7 +16,7 @@ struct SettleView: View {
     @State private var sending: Set<String> = []
     @State private var needsEmail: EmailTarget?
     @State private var emailText = ""
-    @State private var link: PaymentLink?
+    @State private var link: FriendLink?
     @State private var emailingEveryone = false
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -52,9 +52,15 @@ struct SettleView: View {
                     .foregroundStyle(Theme.Color.negative)
                     .receiptRow()
             case .success(let result):
+                let picking = services.mail.picks(in: hangout).map(\.expense.title)
                 let claims = services.mail.claims(in: hangout)
                 // First: it's what a notification opens this page for.
                 ConfirmSection(hangout: hangout, error: $error)
+                if !picking.isEmpty {
+                    Text("Friends are still picking what they had: \(picking.formatted(.list(type: .and))). These amounts may change.")
+                        .receiptFooter()
+                        .receiptRow()
+                }
                 let others = claims.filter { hangout.person($0.receiverID)?.isMe != true }
                 if !others.isEmpty {
                     Section {
@@ -188,7 +194,7 @@ struct SettleView: View {
         .sheet(isPresented: $showingImage) {
             ShareImageSheet(hangout: hangout)
         }
-        .paymentLinkSheet($link)
+        .friendLinkSheet($link)
         .sheet(item: $paying) { target in
             PaymentSheet(hangout: hangout, transfer: target.transfer, kind: target.kind)
                 .id(target.id)

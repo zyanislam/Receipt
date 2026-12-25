@@ -1,11 +1,14 @@
 import type { Role } from "./types.ts";
 
+/** One page for the whole group, instead of one per person. */
+export type Page = Role | "bill";
+
 const encoder = new TextEncoder();
 
-/** The link only this person gets. It can't be guessed or made without APP_KEY. */
-export async function signature(key: string, id: string, role: Role): Promise<string> {
+/** The part of a link that proves it came from the owner. It can't be guessed or made without APP_KEY. */
+export async function signature(key: string, id: string, page: Page): Promise<string> {
   const hmacKey = await crypto.subtle.importKey("raw", encoder.encode(key), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const bytes = new Uint8Array(await crypto.subtle.sign("HMAC", hmacKey, encoder.encode(`link:${id}:${role}`)));
+  const bytes = new Uint8Array(await crypto.subtle.sign("HMAC", hmacKey, encoder.encode(`link:${id}:${page}`)));
   return [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
