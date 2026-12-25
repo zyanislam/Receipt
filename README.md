@@ -83,12 +83,12 @@ A story leaves out who came and who owes whom.
 <td valign="top"><b>The whole evening's</b><br>Add as many receipts as you have. All of it is read on the iPhone, and each photo is kept, so you can search for "pizza" a year from now.</td>
 </tr>
 <tr>
-<td width="33%" align="center"><img src="docs/screenshots/paid.png" alt="A hangout with PAID stamped across Leo's row" width="250"></td>
+<td width="33%" align="center"><img src="docs/screenshots/paid.png" alt="A hangout with a blue tick on Leo's row, who just paid" width="250"></td>
 <td width="33%" align="center"><img src="docs/screenshots/spending.png" alt="Spending: December's total and a bar for each month on a torn black slip, then what it went on and who with" width="250"></td>
 <td width="33%" align="center"><img src="docs/screenshots/story.png" alt="A story-sized receipt that looks like a boarding pass from home to Friday dinner" width="250"></td>
 </tr>
 <tr>
-<td valign="top"><b>Swipe to settle</b><br>Swipe a friend's row and their tab is stamped PAID. When the last one pays, bits of receipt fall down the page.</td>
+<td valign="top"><b>Swipe to settle</b><br>Swipe a friend's row and a tick shows it's paid. When the last one pays, bits of receipt fall down the page.</td>
 <td valign="top"><b>See where it goes</b><br>Your own share by month or year: what it was for, and who you were with.</td>
 <td valign="top"><b>Made for stories</b><br>Full screen, with your photo behind it if you like. Hide the amounts and the total is "Priceless".</td>
 </tr>

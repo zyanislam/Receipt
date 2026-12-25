@@ -11,7 +11,7 @@ struct BalanceWidgetView: View {
                 if !balance.owedToYou.isEmpty { amount("Owed to you", balance.owedToYou, Theme.Color.slipPositive) }
                 if !balance.owedToYou.isEmpty && !balance.youOwe.isEmpty { Spacer(minLength: Theme.Space.s) }
                 if !balance.youOwe.isEmpty { amount("You owe", balance.youOwe, Theme.Color.slipNegative) }
-            case .square: message("checkmark.seal.fill", "All square")
+            case .square: message("checkmark.circle.fill", "All square")
             case .empty: message("receipt", "Nothing to split yet")
             case .hidden: message("lock.fill", "Open Receipt to see your balance")
             }

@@ -10,8 +10,8 @@ struct SettleView: View {
     @State private var paying: PaymentTarget?
     @State private var showingImage = false
     @State private var justPaid: JustPaid?
-    /// The payment being stamped.
-    @State private var stamped: UUID?
+    /// The payment that was just made.
+    @State private var ticked: UUID?
     @State private var timesAllSquare = 0
     @State private var sending: Set<String> = []
     @State private var needsEmail: EmailTarget?
@@ -80,7 +80,7 @@ struct SettleView: View {
                 }
                 if result.transfers.isEmpty {
                     VStack(spacing: Theme.Space.l) {
-                        SettledStamp()
+                        AllSquare()
                         Text("Nobody owes anything for \(hangout.title).")
                             .font(Theme.Font.body)
                             .foregroundStyle(Theme.Color.textSecondary)
@@ -123,7 +123,7 @@ struct SettleView: View {
                             TransferLabel(from: payment.fromID, to: payment.toID,
                                           amount: Money(minor: payment.amountMinor), hangout: hangout,
                                           formatter: formatter, payment: payment)
-                                .paidStamp(stamped == payment.id)
+                                .paidTick(ticked == payment.id)
                         }
                         .receiptRow()
                         .accessibilityHint("Marks this as not paid")
@@ -351,11 +351,11 @@ struct SettleView: View {
             let message = TransferLabel.spoken(from: transfer.from.rawValue, to: transfer.to.rawValue, amount: transfer.amount,
                                                hangout: hangout, formatter: formatter, done: true)
             justPaid = JustPaid(payment: payment, message: message)
-            stamped = payment.id
+            ticked = payment.id
             if (try? services.hangouts.calculate(hangout).get())?.transfers.isEmpty == true { timesAllSquare += 1 }
             Task {
                 try? await Task.sleep(for: .seconds(1.6))
-                if stamped == payment.id { stamped = nil }
+                if ticked == payment.id { ticked = nil }
             }
             AccessibilityNotification.Announcement(message).post()
         } catch {

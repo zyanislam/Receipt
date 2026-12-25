@@ -70,7 +70,7 @@ struct BalanceSlip: View {
     var body: some View {
         TornSlip {
             if owedToMe.isZero && iOwe.isZero {
-                Label("All square", systemImage: "checkmark.seal.fill")
+                Label("All square", systemImage: "checkmark.circle.fill")
                     .font(Theme.Font.title)
                 Text("Nobody owes anyone anything.")
                     .font(Theme.Font.body)

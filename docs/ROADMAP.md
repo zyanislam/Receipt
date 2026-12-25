@@ -65,7 +65,7 @@ Each milestone ends with something that works on a phone.
 
 ## M8 — Friendlier to use
 - [x] Amounts never wrap; whole amounts drop ".00"
-- [x] Settle up: Mark paid, Paid part and Remind on every row, Undo bar, "All square" stamp
+- [x] Settle up: Mark paid, Paid part and Remind on every row, Undo bar, "All square" at the end
 - [x] Save buttons say what's missing; payer and name chips in the expense editor
 - [x] First-run screen, All/Unpaid filter, paid meter, swipe or long-press to settle
 - [x] Appearance setting: System, Light or Dark
@@ -153,7 +153,8 @@ Each milestone ends with something that works on a phone.
 
 ## M25 — Swipe to settle
 - [x] Swipe a friend to the left in a hangout, or hold their row, to mark everything they owe there as paid, with Undo
-- [x] PAID is stamped on their row, and bits of receipt fall when the last one pays. With Reduce Motion the stamp only appears and nothing falls
+- [x] Their row shows it's paid, and bits of receipt fall when the last one pays. With Reduce Motion nothing moves or falls
+- [x] A round tick that draws itself takes the place of the PAID and "All square" stamps, and the seals elsewhere are plain ticks (0.27.1)
 - [x] A bill started while the last one is still closing no longer replaces it; a friend's name that's typed but not added still comes along (0.25.1)
 - [x] Saving a scanned receipt with the keyboard still open no longer closes the app (0.25.2)
 

@@ -122,7 +122,7 @@ struct HangoutsView: View {
                 if open.isEmpty && settled.isEmpty {
                     Group {
                         if query.isEmpty {
-                            ContentUnavailableView("All settled", systemImage: "checkmark.seal",
+                            ContentUnavailableView("All settled", systemImage: "checkmark.circle",
                                                    description: Text("Nobody owes anything right now."))
                             if unpaidOnly {
                                 Button("Show settled") { unpaidOnly = false }

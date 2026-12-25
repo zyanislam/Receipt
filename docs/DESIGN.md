@@ -56,7 +56,7 @@ The picture you send is yours to dress up, so it's the one place where the app's
 - Monospaced capitals are for captions and headers; buttons and chips use sentence case.
 - Say balances in words ("You owe 1,200"), never a bare + or −. In a list, let the heading say it once (People: "Owes you", "You owe").
 - Explain only what isn't obvious; a list row is a name and an amount.
-- Settling is the moment to celebrate: a stamp when one person pays, falling paper when everyone has. Only when a payment was added, never because a bill changed. Nothing else in the app moves for fun.
+- Settling is the moment to celebrate: a round tick that draws itself when one person pays, falling paper when everyone has. No rubber stamps or tilted badges (26 Dec 2026). Only when a payment was added, never because a bill changed. Nothing else in the app moves for fun.
 - Anything marked by mistake can be undone straight away (`UndoBar`).
 - Something only you can answer gets an `AttentionCard`: solid blue, a big amount, full-size buttons. Nothing else is that loud.
 - Colour means money (blue is owed to you, orange is what you owe) or a real photo. Initials, pictures and everything else are ink and grey.

@@ -97,7 +97,7 @@ struct ReceiptCamera: View {
             Circle()
                 .fill(Theme.Color.onCamera)
                 .padding(Theme.Space.xs + 2)
-                .overlay { Circle().strokeBorder(Theme.Color.onCamera, lineWidth: Theme.Stroke.stamp) }
+                .overlay { Circle().strokeBorder(Theme.Color.onCamera, lineWidth: Theme.Stroke.heavy) }
                 .frame(width: Theme.Size.shutter, height: Theme.Size.shutter)
                 .opacity(camera.isTaking ? 0.4 : 1)
         }

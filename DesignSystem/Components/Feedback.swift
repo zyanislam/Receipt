@@ -24,49 +24,74 @@ struct UndoBar: View {
     }
 }
 
-/// A rubber stamp coming down on the paper.
-struct RubberStamp: View {
-    let text: LocalizedStringKey
-    var font = Theme.Font.amountLarge
+/// A round tick that draws itself: somebody just paid, or nobody owes anything.
+/// It's complete before and after the animation, so a missed animation never leaves a gap.
+struct PaidTick: View {
+    var size = Theme.Size.paidTick
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var landed = false
+    @State private var appeared = false
+
+    private struct Drawing { var scale = 1.0, line = 1.0 }
 
     var body: some View {
-        Text(text)
-            .font(font)
-            .textCase(.uppercase)
-            .foregroundStyle(Theme.Color.accent)
-            .padding(.horizontal, Theme.Space.m)
-            .padding(.vertical, Theme.Space.xs + 2)
-            .overlay {
-                RoundedRectangle(cornerRadius: Theme.Radius.avatar)
-                    .strokeBorder(Theme.Color.accent, lineWidth: Theme.Stroke.stamp)
+        Color.clear
+            .frame(width: size, height: size)
+            .keyframeAnimator(initialValue: Drawing(), trigger: appeared) { space, drawing in
+                space.overlay {
+                    Circle()
+                        .fill(Theme.Color.attention)
+                        .overlay {
+                            TickShape()
+                                .trim(from: 0, to: drawing.line)
+                                .stroke(Theme.Color.onAttention, style: StrokeStyle(lineWidth: size * 0.1, lineCap: .round, lineJoin: .round))
+                        }
+                        .scaleEffect(drawing.scale)
+                }
+            } keyframes: { _ in
+                KeyframeTrack(\.scale) {
+                    MoveKeyframe(0.4)
+                    SpringKeyframe(1, duration: 0.4, spring: .bouncy)
+                }
+                KeyframeTrack(\.line) {
+                    MoveKeyframe(0)
+                    LinearKeyframe(0, duration: 0.15)
+                    CubicKeyframe(1, duration: 0.25)
+                }
             }
-            .rotationEffect(.degrees(-6))
-            .scaleEffect(landed || reduceMotion ? 1 : 1.8)
-            .opacity(landed ? 1 : 0)
-            .onAppear {
-                withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(duration: 0.35, bounce: 0.3)) { landed = true }
-            }
+            .onAppear { if !reduceMotion { appeared = true } }
+            .accessibilityHidden(true)
+    }
+}
+
+/// Drawn the way you'd write it: down, then up.
+private struct TickShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        func point(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: rect.minX + rect.width * x, y: rect.minY + rect.height * y) }
+        var path = Path()
+        path.move(to: point(0.29, 0.52))
+        path.addLine(to: point(0.44, 0.67))
+        path.addLine(to: point(0.72, 0.36))
+        return path
     }
 }
 
 /// Once nobody owes anything.
-struct SettledStamp: View {
-    var body: some View { RubberStamp(text: "All square") }
+struct AllSquare: View {
+    var body: some View {
+        VStack(spacing: Theme.Space.m) {
+            PaidTick(size: Theme.Size.paidTickLarge)
+            Text("All square").font(Theme.Font.title)
+        }
+    }
 }
 
 extension View {
-    /// Stamps PAID over a row whose debt was just paid. The row fades a little, so the stamp can be read.
-    func paidStamp(_ isOn: Bool) -> some View {
+    /// Shows a tick over a row whose debt was just paid. The row fades a little, so the tick stands out.
+    func paidTick(_ isOn: Bool) -> some View {
         opacity(isOn ? 0.25 : 1)
             .overlay {
-                if isOn {
-                    RubberStamp(text: "Paid")
-                        .transition(.opacity)
-                        .accessibilityHidden(true)
-                }
+                if isOn { PaidTick().transition(.opacity) }
             }
             .animation(.easeOut(duration: 0.25), value: isOn)
     }

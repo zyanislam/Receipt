@@ -21,7 +21,7 @@ struct DesignStrip: View {
                                     .overlay {
                                         RoundedRectangle(cornerRadius: Theme.Radius.tile)
                                             .strokeBorder(isOn ? Theme.Color.textPrimary : Theme.Color.separator,
-                                                          lineWidth: isOn ? Theme.Stroke.stamp : Theme.Stroke.rule)
+                                                          lineWidth: isOn ? Theme.Stroke.heavy : Theme.Stroke.rule)
                                     }
                                 Text(option.name)
                                     .font(Theme.Font.pill)
