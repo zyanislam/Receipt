@@ -11,6 +11,9 @@ struct HangoutDetailView: View {
     @State private var showingSettings = false
     @State private var showingImage = false
     @State private var scanning = false
+    @State private var choosingPayer: Choosing?
+    /// Whoever "Who's paying?" came up with, until their bill opens.
+    @State private var nextPayer: UUID?
     @State private var error: Error?
     /// The last tab settled here, for the Undo bar.
     @State private var justSettled: JustSettled?
@@ -29,15 +32,18 @@ struct HangoutDetailView: View {
         var payments: Int
     }
 
+    /// Its own id each time, so it always starts fresh.
+    private struct Choosing: Identifiable { let id = UUID() }
+
     enum ExpenseSheet: Identifiable {
         /// Its own id each time. With the same one, a new bill started while the last was still closing got that one's
         /// contents, and saving it replaced the last bill.
-        case new(UUID)
+        case new(UUID, payer: UUID? = nil)
         case edit(Expense)
 
         var id: String {
             switch self {
-            case .new(let id): id.uuidString
+            case .new(let id, _): id.uuidString
             case .edit(let expense): expense.id.uuidString
             }
         }
@@ -94,6 +100,8 @@ struct HangoutDetailView: View {
                 }
                 ChipRow {
                     Button("Scan receipts", systemImage: "camera") { scanning = true }
+                        .buttonStyle(.receiptChip())
+                    Button("Who's paying?", systemImage: "dice") { choosingPayer = Choosing() }
                         .buttonStyle(.receiptChip())
                     if let count = hangout.receipts?.count, count > 0 {
                         NavigationLink {
@@ -202,14 +210,23 @@ struct HangoutDetailView: View {
         .sheet(item: $expenseSheet) { sheet in
             Group {
                 switch sheet {
-                case .new:
-                    ExpenseEditorView(model: ExpenseEditorModel(hangout: hangout, expense: nil, service: services.hangouts))
+                case .new(_, let payer):
+                    ExpenseEditorView(model: ExpenseEditorModel(hangout: hangout, expense: nil, service: services.hangouts, payer: payer))
                 case .edit(let expense):
                     ExpenseEditorView(model: ExpenseEditorModel(hangout: hangout, expense: expense, service: services.hangouts))
                 }
             }
             // A sheet that's opened while it's still closing keeps what was typed in it, unless it's told it's another one.
             .id(sheet.id)
+        }
+        .sheet(item: $choosingPayer) {
+            // One sheet at a time: the bill opens once this one has gone.
+            guard let payer = nextPayer else { return }
+            nextPayer = nil
+            expenseSheet = .new(UUID(), payer: payer)
+        } content: { choosing in
+            WhoPaysView(model: WhoPaysModel(hangout: hangout, service: services.hangouts)) { nextPayer = $0.id }
+                .id(choosing.id)
         }
         .sheet(isPresented: $scanning) {
             ScanView(model: ScanModel(hangout: hangout, service: services.receipts))

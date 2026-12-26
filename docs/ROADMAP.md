@@ -170,6 +170,11 @@ Each milestone ends with something that works on a phone.
 - [x] What was online is deleted once the picks are used, or after 30 days
 - [x] The online service has it (26 December 2026). Requests and links made by the version before keep working
 
+## M28 — Who's paying?
+- [x] Everyone round the table: a ring goes round and stops at whoever gets this bill (`WhoPaysModel`, `WhoPaysView`)
+- [x] By luck, the same chance for everyone, or whoever owes the most. When people owe the same, or nobody owes anything, it says that luck decides
+- [x] Tap someone to leave them out. The new bill starts with them paying; nothing is saved until you save it
+
 ## Later
 - iCloud sync across your devices
 - Settling up in another currency

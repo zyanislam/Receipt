@@ -133,6 +133,10 @@ enum Theme {
         /// One line cut out of a receipt's photo.
         static let lineStrip: CGFloat = 72
         static let shutter: CGFloat = 74
+        /// "Who's paying?": the widest the table gets, the bill in the middle, and each profile circle round it.
+        static let table: CGFloat = 400
+        static let tableBill: CGFloat = 150
+        static let seat: CGFloat = 60
         /// A hangout's picture.
         static let tile: CGFloat = 46
         static let selectionMark: CGFloat = 30

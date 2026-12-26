@@ -39,7 +39,7 @@ Rules:
 ```
 App/                 ReceiptApp (@main), AppServices (one of each service), RootView (the tabs), Router, Notifier, LockWindow
 Features/            one folder per screen: Hangouts (home), HangoutDetail, ExpenseEditor, Rules, Breakdown, Settle,
-                     Scan, Picks, Spending, People, Share, Activity, Settings
+                     Scan, Picks, WhoPays, Spending, People, Share, Activity, Settings
 Services/            HangoutService, PeopleService, LedgerService (balances with everyone), SpendingService,
                      ReceiptReader + ReceiptParser (photo → text → items), MailService, BackupService, AppLock,
                      WidgetService, Export/ImportService, MoneyFormatter…
