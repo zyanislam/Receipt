@@ -63,6 +63,7 @@ Rules can be combined, e.g. *I pay fixed 600, Tia is excluded, Ana has an extra 
 
 - Default: **you paid** each expense (the common case).
 - Any member can be set as the payer of an expense (Ana paid for the cab).
+- *Who's paying?* on a hangout picks the payer of the next bill: by luck, with the same chance for everyone, or whoever owes the most in this hangout. It only fills in the payer, and saves nothing itself.
 - Settlement then nets everything so the fewest payments are needed (option: show direct debts per expense instead).
 - Multiple payers for one bill is a later feature (see [ROADMAP.md](ROADMAP.md)).
 

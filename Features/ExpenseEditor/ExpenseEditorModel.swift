@@ -43,7 +43,8 @@ final class ExpenseEditorModel {
     var taxText: String { didSet { cost.setBill(billAmount) } }
     var tipText: String { didSet { cost.setBill(billAmount) } }
 
-    init(hangout: Hangout, expense: Expense?, service: HangoutService) {
+    /// - Parameter payer: who pays a new bill, when that's known already. Otherwise it's you.
+    init(hangout: Hangout, expense: Expense?, service: HangoutService, payer: UUID? = nil) {
         self.hangout = hangout
         self.expense = expense
         self.service = service
@@ -72,7 +73,7 @@ final class ExpenseEditorModel {
         } else {
             title = ""
             amountText = ""
-            payerID = (members.first(where: \.isMe) ?? members.first)?.id ?? UUID()
+            payerID = (members.first { $0.id == payer } ?? members.first(where: \.isMe) ?? members.first)?.id ?? UUID()
             participantIDs = Set(members.map(\.id))
         }
 
