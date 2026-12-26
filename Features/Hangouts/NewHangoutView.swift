@@ -14,6 +14,7 @@ struct NewHangoutView: View {
     @State private var selected: Set<UUID> = []
     @State private var newName = ""
     @State private var error: Error?
+    @State private var once = Once()
     @FocusState private var addingPerson: Bool
 
     var body: some View {
@@ -102,12 +103,14 @@ struct NewHangoutView: View {
 
     private func create() {
         do {
-            // The list of people only catches up later, so the new one is added here.
-            let typed = hasTypedName ? try services.people.add(name: newName) : nil
-            let chosen = sortedPeople.filter { selected.contains($0.id) && $0.id != typed?.id } + [typed].compactMap { $0 }
-            let hangout = try services.hangouts.create(title: title, date: date, people: chosen)
-            dismiss()
-            onCreate(hangout)
+            try once.run {
+                // The list of people only catches up later, so the new one is added here.
+                let typed = hasTypedName ? try services.people.add(name: newName) : nil
+                let chosen = sortedPeople.filter { selected.contains($0.id) && $0.id != typed?.id } + [typed].compactMap { $0 }
+                let hangout = try services.hangouts.create(title: title, date: date, people: chosen)
+                dismiss()
+                onCreate(hangout)
+            }
         } catch {
             self.error = error
         }

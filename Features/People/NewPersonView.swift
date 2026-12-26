@@ -8,6 +8,7 @@ struct NewPersonView: View {
     @State private var email = ""
     @State private var photo: Data?
     @State private var error: Error?
+    @State private var once = Once()
     @FocusState private var nameIsFocused: Bool
 
     var body: some View {
@@ -38,8 +39,10 @@ struct NewPersonView: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Add") {
                         do {
-                            try services.people.add(name: name, email: email, photo: photo)
-                            dismiss()
+                            try once.run {
+                                try services.people.add(name: name, email: email, photo: photo)
+                                dismiss()
+                            }
                         } catch { self.error = error }
                     }
                     .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)

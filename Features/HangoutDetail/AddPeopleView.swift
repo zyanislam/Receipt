@@ -13,6 +13,7 @@ struct AddPeopleView: View {
     @State private var selected: Set<UUID> = []
     @State private var newName = ""
     @State private var error: Error?
+    @State private var once = Once()
 
     var body: some View {
         NavigationStack {
@@ -76,9 +77,11 @@ struct AddPeopleView: View {
 
     private func save() {
         do {
-            let typed = hasTypedName ? try services.people.add(name: newName) : nil
-            try services.hangouts.addMembers(available.filter { selected.contains($0.id) && $0.id != typed?.id } + [typed].compactMap { $0 }, to: hangout)
-            dismiss()
+            try once.run {
+                let typed = hasTypedName ? try services.people.add(name: newName) : nil
+                try services.hangouts.addMembers(available.filter { selected.contains($0.id) && $0.id != typed?.id } + [typed].compactMap { $0 }, to: hangout)
+                dismiss()
+            }
         } catch {
             self.error = error
         }

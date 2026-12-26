@@ -154,6 +154,7 @@ Each milestone ends with something that works on a phone.
 ## M25 — Swipe to settle
 - [x] Swipe a friend to the left in a hangout, or hold their row, to mark everything they owe there as paid, with Undo
 - [x] Their row shows it's paid, and bits of receipt fall when the last one pays. With Reduce Motion nothing moves or falls
+- [x] Pressing a save button twice in a row saves once: it could make two hangouts, or count a payment twice (0.27.2)
 - [x] A round tick that draws itself takes the place of the PAID and "All square" stamps, and the seals elsewhere are plain ticks (0.27.1)
 - [x] A bill started while the last one is still closing no longer replaces it; a friend's name that's typed but not added still comes along (0.25.1)
 - [x] Saving a scanned receipt with the keyboard still open no longer closes the app (0.25.2)
