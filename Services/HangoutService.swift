@@ -330,6 +330,12 @@ final class HangoutService {
         )
     }
 
+    /// This is still to be paid, exactly as it was shown.
+    func isOpen(_ transfer: Transfer, kind: Payment.Kind = .settlement, in hangout: Hangout) -> Bool {
+        guard case .success(let result) = calculate(hangout) else { return false }
+        return (kind == .iou ? result.ious : result.transfers).contains(transfer)
+    }
+
     /// Records that a transfer was paid in full. `kind: .iou` checks off a coverage IOU.
     @discardableResult
     func checkOff(_ transfer: Transfer, kind: Payment.Kind = .settlement, in hangout: Hangout) throws -> Payment {

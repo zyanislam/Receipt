@@ -14,6 +14,7 @@ struct PaymentSheet: View {
     @State private var note = ""
     @State private var paidAt = Date.now
     @State private var error: Error?
+    @State private var once = Once()
 
     init(hangout: Hangout, transfer: Transfer, kind: Payment.Kind) {
         self.hangout = hangout
@@ -91,12 +92,14 @@ struct PaymentSheet: View {
     private func save(_ amount: Money?) {
         guard let amount else { return }
         do {
-            try services.hangouts.record(
-                PaymentDraft(from: transfer.from.rawValue, to: transfer.to.rawValue, amount: amount,
-                             kind: kind, method: method, note: note, paidAt: paidAt),
-                in: hangout
-            )
-            dismiss()
+            try once.run {
+                try services.hangouts.record(
+                    PaymentDraft(from: transfer.from.rawValue, to: transfer.to.rawValue, amount: amount,
+                                 kind: kind, method: method, note: note, paidAt: paidAt),
+                    in: hangout
+                )
+                dismiss()
+            }
         } catch {
             self.error = error
         }

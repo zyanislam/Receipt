@@ -16,6 +16,7 @@ iOS app (SwiftUI + SwiftData) for splitting hangout costs. Read `docs/` before c
 - A shared story is public: draw only what `ShareCard.story` leaves in. The photo behind a receipt is never kept.
 - A sheet with something to type in gets `.id(…)` from its own item, with a new id each time it's opened. SwiftUI otherwise keeps what was typed when it's opened while still closing: a new bill replaced the last one (0.25.1).
 - Never bind a field to `$list[index]`: use `$list.following(value)`. A field that's still being typed in reads its text once more when it closes, and crashed when its row had just gone (0.25.2).
+- A page that saves something new and closes does it through `Once`: its buttons still work while it slides away, and a quick second press saved it again (0.27.2). "Mark paid" checks `isOpen` first.
 - Archive people, don't delete them.
 - Changing the JSON export format means bumping `ExportArchive.version` and teaching `ImportService` to read the old one.
 - Models are versioned: never edit a shipped schema (`SchemaV1.swift` to `SchemaV7.swift`). To change a model, freeze the current version in its own file, add the next one and a migration stage, and add a store made by the old app to `ReceiptTests/Fixtures`.
