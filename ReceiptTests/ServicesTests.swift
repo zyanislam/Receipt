@@ -93,6 +93,37 @@ struct ServicesTests {
         #expect(!hangouts.status(for: hangout).isSettled)
     }
 
+    /// "Mark paid" pressed twice: the second time it isn't open any more.
+    @Test func aPaidTransferIsNotOpen() throws {
+        let hangout = try hangouts.create(title: "Dinner", date: .now, people: [me, ana, rafi, sam])
+        let expense = try dinner(hangout)
+        let transfers = try hangouts.calculate(hangout).get().transfers
+        let anaPays = try #require(transfers.first { $0.from == MemberID(ana.id) })
+        #expect(transfers.allSatisfy { hangouts.isOpen($0, in: hangout) })
+        #expect(!hangouts.isOpen(anaPays, kind: .iou, in: hangout), "it's no IOU")
+
+        let payment = try hangouts.checkOff(anaPays, in: hangout)
+        #expect(!hangouts.isOpen(anaPays, in: hangout))
+        #expect(transfers.filter { hangouts.isOpen($0, in: hangout) }.count == 2, "the others still are")
+        try hangouts.undo(payment)
+        #expect(hangouts.isOpen(anaPays, in: hangout))
+        // The bill went away, or part was paid: what's on the screen is no longer what's owed.
+        try hangouts.record(PaymentDraft(from: ana.id, to: me.id, amount: Money(minor: 100)), in: hangout)
+        #expect(!hangouts.isOpen(anaPays, in: hangout))
+        try hangouts.delete(expense)
+        #expect(transfers.allSatisfy { !hangouts.isOpen($0, in: hangout) })
+    }
+
+    @Test func savingHappensOnce() throws {
+        struct Problem: Error {}
+        var once = Once(), times = 0
+        #expect(throws: Problem.self) { try once.run { throw Problem() } }
+        #expect(!once.isDone, "it can be tried again")
+        once.run { times += 1 }
+        once.run { times += 1 }
+        #expect(times == 1 && once.isDone)
+    }
+
     @Test func editingAfterPaymentShowsWhatsLeft() throws {
         let hangout = try hangouts.create(title: "Dinner", date: .now, people: [me, ana, rafi, sam])
         let expense = try dinner(hangout)

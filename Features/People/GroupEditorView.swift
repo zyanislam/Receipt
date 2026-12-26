@@ -14,6 +14,7 @@ struct GroupEditorView: View {
     @State private var selected: [UUID]
     @State private var confirmingDelete = false
     @State private var error: Error?
+    @State private var once = Once()
 
     init(group: FriendGroup?) {
         self.group = group
@@ -86,9 +87,11 @@ struct GroupEditorView: View {
 
     private func save() {
         do {
-            let chosen = selected.compactMap { id in people.first { $0.id == id } }
-            try services.people.saveGroup(group, name: name, people: chosen)
-            dismiss()
+            try once.run {
+                let chosen = selected.compactMap { id in people.first { $0.id == id } }
+                try services.people.saveGroup(group, name: name, people: chosen)
+                dismiss()
+            }
         } catch {
             self.error = error
         }

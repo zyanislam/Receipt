@@ -346,6 +346,8 @@ struct SettleView: View {
     }
 
     private func markPaid(_ transfer: Transfer, kind: Payment.Kind, formatter: MoneyFormatter) {
+        // A second press on a row that's on its way out would count it twice.
+        guard services.hangouts.isOpen(transfer, kind: kind, in: hangout) else { return }
         do {
             let payment = try services.hangouts.checkOff(transfer, kind: kind, in: hangout)
             let message = TransferLabel.spoken(from: transfer.from.rawValue, to: transfer.to.rawValue, amount: transfer.amount,
